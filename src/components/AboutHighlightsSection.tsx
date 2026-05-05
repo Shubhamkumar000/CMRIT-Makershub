@@ -12,22 +12,21 @@ const AboutHighlightsSection = () => {
     <section id="about" className="relative py-20">
       <div className="w-full px-3 sm:px-5 lg:px-8">
         <div className="w-full overflow-hidden rounded-2xl border border-border/40 bg-card/85 p-4 backdrop-blur-md md:p-8 lg:rounded-3xl lg:p-10">
-          <div className="grid items-stretch gap-6 lg:grid-cols-[2.2fr_1fr]">
-            <div className="space-y-4 bg-white/75 p-4 text-left text-foreground md:p-6 lg:p-8">
-              <p className="text-base leading-relaxed md:text-[19px]">
-                The CMRIT Incubation center was inaugurated on 21st January 2026 by <strong>Hon'ble Vice-President of India, Shri C. P Radhakrishnan</strong>, and <strong>Hon'ble Governor of Karnataka, Shri Thaawarchand Gehlot</strong>, in the distinguished presence of <strong>Dr. K. C. Ramamurthy, IPS (Retd.), Chairman, CMR Group of Institutions; Dr. Sabitha Ramamurthy, President, CMR Jnanadhara Trust and Chancellor, CMR University</strong>; along with other eminent dignitaries, trustees, and institutional leaders.
-              </p>
-              <p className="text-base leading-relaxed text-foreground/90 md:text-[19px]">
-                The CMRIT Incubation Center at CMR Institute of Technology, Bengaluru, embodies the Institute's commitment to nurturing and guiding young start-up ventures during their formative years. Recognized as a Host Institute by the Ministry of Micro, Small and Medium Enterprises (MSME), Government of India, the center consistently promotes society-oriented innovative start-ups - contributing to the nation's goals of knowledge creation, wealth generation, skill development, and employment.
-              </p>
-              <p className="text-base leading-relaxed text-foreground/90 md:text-[19px]">
-                We encourage entrepreneurship among students, faculty, alumni, and external innovators alike, offering a vibrant, collaborative, and resource-rich environment that supports ideation, prototyping, commercialization, and scaling of ventures.
-              </p>
-            </div>
-
-            <div className="h-full overflow-hidden border border-border/40 bg-white/40">
-              <img src={inaugurationImage} alt="CMRIT Incubation Center inauguration" className="h-full w-full object-cover" />
-            </div>
+          <div className="space-y-4 overflow-hidden bg-white/75 p-4 text-left text-foreground md:p-6 lg:p-8">
+            <img
+              src={inaugurationImage}
+              alt="CMRIT Incubation Center inauguration"
+              className="mb-5 h-auto w-full border border-border/40 object-cover object-[center_75%] sm:mx-auto sm:max-w-[480px] md:float-right md:mb-4 md:ml-6 md:h-[360px] md:w-[42%] md:max-w-[430px] lg:h-[400px] lg:w-[38%]"
+            />
+            <p className="text-base leading-relaxed md:text-[19px]">
+              The CMRIT Incubation center was inaugurated on 21st January 2026 by <strong>Hon'ble Vice-President of India, Shri C. P Radhakrishnan</strong>, and <strong>Hon'ble Governor of Karnataka, Shri Thaawarchand Gehlot</strong>, in the distinguished presence of <strong>Dr. K. C. Ramamurthy, IPS (Retd.), Chairman, CMR Group of Institutions; Dr. Sabitha Ramamurthy, President, CMR Jnanadhara Trust and Chancellor, CMR University</strong>; along with other eminent dignitaries, trustees, and institutional leaders.
+            </p>
+            <p className="text-base leading-relaxed text-foreground/90 md:text-[19px]">
+              The CMRIT Incubation Center at CMR Institute of Technology, Bengaluru, embodies the Institute's commitment to nurturing and guiding young start-up ventures during their formative years. Recognized as a Host Institute by the Ministry of Micro, Small and Medium Enterprises (MSME), Government of India, the center consistently promotes society-oriented innovative start-ups - contributing to the nation's goals of knowledge creation, wealth generation, skill development, and employment.
+            </p>
+            <p className="text-base leading-relaxed text-foreground/90 md:text-[19px]">
+              We encourage entrepreneurship among students, faculty, alumni, and external innovators alike, offering a vibrant, collaborative, and resource-rich environment that supports ideation, prototyping, commercialization, and scaling of ventures.
+            </p>
           </div>
 
           <div className="mt-8 overflow-hidden border border-amber-400 bg-white/70">

@@ -69,7 +69,7 @@ const IdeaJumpInSection = ({ initialTrack = "startup" }: IdeaJumpInSectionProps)
           {track === "startup" ? (
             <form className="mt-10 space-y-6">
               <div className="rounded-2xl border border-border/50 bg-white/70 p-5 md:p-6">
-                <h3 className="text-xl font-bold text-foreground">FORM 1 - I HAVE A STARTUP (Detailed / Advanced)</h3>
+                <h3 className="text-xl font-bold text-foreground">FORM 1 - I HAVE A STARTUP</h3>
               </div>
 
               <div className="rounded-2xl border border-border/50 bg-white/70 p-5 md:p-6">
@@ -289,7 +289,7 @@ const IdeaJumpInSection = ({ initialTrack = "startup" }: IdeaJumpInSectionProps)
           ) : (
             <form className="mt-10 space-y-6">
               <div className="rounded-2xl border border-border/50 bg-white/70 p-5 md:p-6">
-                <h3 className="text-xl font-bold text-foreground">FORM 2 - IDEATION STAGE (Detailed but Guided)</h3>
+                <h3 className="text-xl font-bold text-foreground">FORM 2 - Budding Idea</h3>
               </div>
 
               <div className="rounded-2xl border border-border/50 bg-white/70 p-5 md:p-6">

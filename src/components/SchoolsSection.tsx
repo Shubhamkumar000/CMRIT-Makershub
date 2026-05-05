@@ -17,13 +17,32 @@ type ImageCardProps = {
   alt: string;
   index: number;
   onClick: (index: number) => void;
+  isHovered: boolean;
+  isAnyHovered: boolean;
+  onHoverStart: (index: number) => void;
+  onHoverEnd: () => void;
 };
 
-const ImageCard = ({ src, alt, index, onClick }: ImageCardProps) => {
+const ImageCard = ({
+  src,
+  alt,
+  index,
+  onClick,
+  isHovered,
+  isAnyHovered,
+  onHoverStart,
+  onHoverEnd,
+}: ImageCardProps) => {
   return (
-    <div className="relative overflow-visible">
+    <div
+      className={`relative overflow-hidden rounded-xl transition-all duration-500 ease-in-out lg:min-w-0 lg:flex-[1] ${
+        isHovered ? "lg:flex-[2.25]" : isAnyHovered ? "lg:flex-[0.85]" : ""
+      }`}
+    >
       <button
         onClick={() => onClick(index)}
+        onMouseEnter={() => onHoverStart(index)}
+        onMouseLeave={onHoverEnd}
         className="group relative z-0 h-[260px] w-full overflow-visible rounded-xl border border-border/30 bg-card transition-all duration-500 ease-in-out hover:z-50 hover:-translate-y-[5px] hover:shadow-2xl hover:shadow-black/35 sm:h-[320px] lg:h-[520px]"
         aria-label={`Open image ${index + 1}`}
       >
@@ -47,12 +66,13 @@ const ImageCard = ({ src, alt, index, onClick }: ImageCardProps) => {
 
 const SchoolsSection = () => {
   const [activeImage, setActiveImage] = useState<number | null>(null);
+  const [hoveredImage, setHoveredImage] = useState<number | null>(null);
 
   return (
     <section className="py-24">
       <div className="w-full px-2 sm:px-4 lg:px-6">
         <div className="relative overflow-visible rounded-3xl border border-border/50 bg-card/75 p-4 shadow-2xl backdrop-blur-sm md:p-6">
-          <div className="grid grid-cols-1 gap-3 rounded-2xl overflow-visible sm:grid-cols-2 lg:grid-cols-4">
+          <div className="flex flex-col gap-3 overflow-visible rounded-2xl lg:flex-row">
             {galleryImages.map((image, index) => (
               <ImageCard
                 key={image.src}
@@ -60,6 +80,10 @@ const SchoolsSection = () => {
                 alt={image.alt}
                 index={index}
                 onClick={setActiveImage}
+                isHovered={hoveredImage === index}
+                isAnyHovered={hoveredImage !== null}
+                onHoverStart={setHoveredImage}
+                onHoverEnd={() => setHoveredImage(null)}
               />
             ))}
           </div>
