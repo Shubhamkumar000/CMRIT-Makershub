@@ -4,6 +4,7 @@ import jwt from 'jsonwebtoken';
 import { body, validationResult } from 'express-validator';
 import User from '../models/User.js';
 import { authenticateToken, requireAdmin } from '../middleware/auth.js';
+import { sendPasswordResetEmail } from '../utils/sendEmail.js';
 
 const router = express.Router();
 
@@ -206,6 +207,88 @@ router.post('/admin-login', [
   } catch (error) {
     console.error('Admin login error:', error);
     res.status(500).json({ message: 'Admin login failed' });
+  }
+});
+
+// Request Password Reset Code (Forgot Password)
+router.post('/forgot-password', [
+  body('email').isEmail().withMessage('Valid email is required')
+], async (req, res) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ errors: errors.array() });
+    }
+
+    const { email } = req.body;
+    const normalizedEmail = email.trim().toLowerCase();
+
+    const user = await User.findOne({ email: normalizedEmail });
+    if (!user) {
+      return res.status(404).json({ message: 'No account found with this email address' });
+    }
+
+    // Generate 6-digit reset code
+    const resetCode = Math.floor(100000 + Math.random() * 900000).toString();
+    
+    user.resetPasswordToken = resetCode;
+    user.resetPasswordExpires = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes validity
+    await user.save();
+
+    // Send reset code via email
+    try {
+      await sendPasswordResetEmail(user.email, resetCode, user.name);
+    } catch (emailErr) {
+      console.error('Failed to send reset email via SMTP:', emailErr.message);
+      // Log for developer/debugging if SMTP server is unreachable
+      console.log(`[DEVELOPMENT BACKUP] Reset code for ${user.email}: ${resetCode}`);
+    }
+
+    res.json({
+      message: 'Password reset code has been sent to your email address.'
+    });
+  } catch (error) {
+    console.error('Forgot password error:', error);
+    res.status(500).json({ message: 'Failed to process password reset request' });
+  }
+});
+
+// Reset Password with Verification Token/Code
+router.post('/reset-password', [
+  body('email').isEmail().withMessage('Valid email is required'),
+  body('token').notEmpty().withMessage('Reset code is required'),
+  body('newPassword').isLength({ min: 6 }).withMessage('Password must be at least 6 characters')
+], async (req, res) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ errors: errors.array() });
+    }
+
+    const { email, token, newPassword } = req.body;
+    const normalizedEmail = email.trim().toLowerCase();
+
+    const user = await User.findOne({
+      email: normalizedEmail,
+      resetPasswordToken: token.trim(),
+      resetPasswordExpires: { $gt: new Date() }
+    });
+
+    if (!user) {
+      return res.status(400).json({ message: 'Invalid or expired password reset code' });
+    }
+
+    // Hash new password and update user
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+    user.password = hashedPassword;
+    user.resetPasswordToken = null;
+    user.resetPasswordExpires = null;
+    await user.save();
+
+    res.json({ message: 'Password reset successful! You can now log in with your new password.' });
+  } catch (error) {
+    console.error('Reset password error:', error);
+    res.status(500).json({ message: 'Failed to reset password' });
   }
 });
 

@@ -170,6 +170,54 @@ export const useAuth = () => {
     }
   };
 
+  const requestPasswordReset = async (email: string) => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/auth/forgot-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      });
+
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.message || 'Failed to send password reset code');
+      }
+      return { success: true, message: data.message, resetCode: data.resetCode };
+    } catch (error) {
+      console.error('Request password reset error:', error);
+      const message = error instanceof TypeError
+        ? 'Cannot reach backend API. Ensure backend is running on port 5000.'
+        : error instanceof Error
+          ? error.message
+          : 'Failed to request password reset';
+      return { success: false, error: message };
+    }
+  };
+
+  const resetPassword = async (email: string, token: string, newPassword: string) => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/auth/reset-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, token, newPassword }),
+      });
+
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.message || 'Failed to reset password');
+      }
+      return { success: true, message: data.message };
+    } catch (error) {
+      console.error('Reset password error:', error);
+      const message = error instanceof TypeError
+        ? 'Cannot reach backend API. Ensure backend is running on port 5000.'
+        : error instanceof Error
+          ? error.message
+          : 'Failed to reset password';
+      return { success: false, error: message };
+    }
+  };
+
   const logout = () => {
     clearAuth();
   };
@@ -191,6 +239,8 @@ export const useAuth = () => {
     ...authState,
     login,
     register,
+    requestPasswordReset,
+    resetPassword,
     logout,
   };
 };
