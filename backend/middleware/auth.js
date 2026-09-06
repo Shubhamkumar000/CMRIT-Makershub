@@ -32,8 +32,8 @@ export const requireAdmin = (req, res, next) => {
 };
 
 export const requireStudent = (req, res, next) => {
-  if (req.user.role !== 'student') {
-    return res.status(403).json({ message: 'Student access required' });
+  if (req.user.role !== 'student' && req.user.role !== 'msme') {
+    return res.status(403).json({ message: 'Student/MSME access required' });
   }
   next();
 };

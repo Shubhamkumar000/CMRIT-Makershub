@@ -12,6 +12,9 @@ import inventoryRoutes from './routes/inventory.js';
 import ticketRoutes from './routes/tickets.js';
 import notificationRoutes from './routes/notifications.js';
 import uploadRoutes from './routes/uploads.js';
+import msmeRoutes from './routes/msme.js';
+import resourceRoutes from './routes/resources.js';
+import startupRoutes from './routes/startups.js';
 
 dotenv.config();
 dns.setServers(['8.8.8.8', '1.1.1.1']);
@@ -86,6 +89,9 @@ app.use('/api/inventory', inventoryRoutes);
 app.use('/api/tickets', ticketRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/uploads', uploadRoutes);
+app.use('/api/msme', msmeRoutes);
+app.use('/api/resources', resourceRoutes);
+app.use('/api/startups', startupRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {

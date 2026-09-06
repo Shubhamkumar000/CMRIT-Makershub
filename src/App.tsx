@@ -18,6 +18,11 @@ import StartupApplication from "./pages/StartupApplication.tsx";
 import IdeaApplication from "./pages/IdeaApplication.tsx";
 import StudentStartups from "./pages/StudentStartups.tsx";
 import FacultyStartups from "./pages/FacultyStartups.tsx";
+import MsmeHi from "./pages/MsmeHi.tsx";
+import MsmeOnboard from "./pages/MsmeOnboard.tsx";
+import MsmeDashboard from "./pages/MsmeDashboard.tsx";
+import Resources from "./pages/Resources.tsx";
+import ResourceDetails from "./pages/ResourceDetails.tsx";
 
 const queryClient = new QueryClient();
 
@@ -42,6 +47,11 @@ const App = () => (
           <Route path="/apply/idea" element={<IdeaApplication />} />
           <Route path="/startups/student" element={<StudentStartups />} />
           <Route path="/startups/faculty" element={<FacultyStartups />} />
+          <Route path="/msme-hi" element={<MsmeHi />} />
+          <Route path="/msme/onboard" element={<MsmeOnboard />} />
+          <Route path="/msme/dashboard" element={<MsmeDashboard />} />
+          <Route path="/resources" element={<Resources />} />
+          <Route path="/resources/:id" element={<ResourceDetails />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>

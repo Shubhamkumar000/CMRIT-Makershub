@@ -15,7 +15,7 @@ const ReportIssue = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { toast } = useToast();
-  const { user } = useAuth();
+  const { user, isLoading } = useAuth();
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -23,12 +23,13 @@ const ReportIssue = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
+    if (isLoading) return;
     if (!user) {
       navigate("/student/login");
     }
-  }, [user, navigate]);
+  }, [isLoading, user, navigate]);
 
-  if (!user) return null;
+  if (isLoading || !user) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

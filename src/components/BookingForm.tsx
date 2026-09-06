@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "@/hooks/use-toast";
 import { jsPDF } from "jspdf";
 import { bookingsAPI } from "@/lib/api";
+import { useAuth } from "@/hooks/useAuth";
 
 const branches = [
   "Computer Science & Engineering",
@@ -30,9 +31,36 @@ interface BookingFormProps {
 
 const BookingForm = ({ serviceName, icon: Icon, nominalFee, cmritFee }: BookingFormProps) => {
   const navigate = useNavigate();
+  const { user, isLoading } = useAuth();
   const [isCmrit, setIsCmrit] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [form, setForm] = useState({ name: "", phone: "", email: "", usn: "", branch: "" });
+
+  useEffect(() => {
+    if (isLoading) return;
+    if (!user) {
+      toast({ title: "Authentication Required", description: "Please log in to book this service.", variant: "destructive" });
+      navigate("/student/login");
+      return;
+    }
+
+    setForm({
+      name: user.name || "",
+      phone: user.phone || "",
+      email: user.email || "",
+      usn: user.usn || "",
+      branch: user.branch || "",
+    });
+    setIsCmrit(user.isCmritStudent || false);
+  }, [user, isLoading, navigate]);
+
+  if (isLoading || !user) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <p className="text-muted-foreground animate-pulse text-lg">Checking authentication...</p>
+      </div>
+    );
+  }
 
   const fee = isCmrit ? cmritFee : nominalFee;
   const handleChange = (field: string, value: string) => setForm((prev) => ({ ...prev, [field]: value }));

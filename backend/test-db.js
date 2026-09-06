@@ -2,6 +2,10 @@ import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 dotenv.config();
 
+import User from './models/User.js';
+import Event from './models/Event.js';
+import Inventory from './models/Inventory.js';
+
 const testConnection = async () => {
   try {
     console.log('Testing connection to:', process.env.MONGODB_URI);
@@ -30,10 +34,6 @@ const testConnection = async () => {
     }
     
     // Check if our data exists
-    const User = require('./models/User.js');
-    const Event = require('./models/Event.js');
-    const Inventory = require('./models/Inventory.js');
-    
     const userCount = await User.countDocuments();
     const eventCount = await Event.countDocuments();
     const inventoryCount = await Inventory.countDocuments();

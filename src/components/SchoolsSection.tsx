@@ -21,24 +21,21 @@ type ImageCardProps = {
 
 const ImageCard = ({ src, alt, index, onClick }: ImageCardProps) => {
   return (
-    <div className="relative overflow-visible">
+    <div className="relative overflow-hidden rounded-xl border border-border/30 bg-card">
       <button
         onClick={() => onClick(index)}
-        className="group relative z-0 h-[260px] w-full overflow-visible rounded-xl border border-border/30 bg-card transition-all duration-500 ease-in-out hover:z-50 hover:-translate-y-[5px] hover:shadow-2xl hover:shadow-black/35 sm:h-[320px] lg:h-[520px]"
+        className="group relative w-full h-[260px] sm:h-[320px] lg:h-[520px] overflow-hidden transition-all duration-500 ease-in-out"
         aria-label={`Open image ${index + 1}`}
       >
-        <div className="relative h-full w-full overflow-hidden rounded-xl">
-          <img
-            src={src}
-            alt={alt}
-            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-100 transition-all duration-500 ease-in-out group-hover:scale-95 group-hover:opacity-0"
-          />
-          <img
-            src={src}
-            alt={alt}
-            className="pointer-events-none absolute inset-0 h-full w-full scale-90 object-contain p-2 opacity-0 transition-all duration-500 ease-in-out group-hover:scale-100 group-hover:opacity-100"
-          />
-          <div className="pointer-events-none absolute inset-0 bg-black/0 transition-all duration-500 ease-in-out group-hover:bg-black/12" />
+        <img
+          src={src}
+          alt={alt}
+          className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-110"
+        />
+        <div className="absolute inset-0 bg-black/0 transition-colors duration-500 ease-in-out group-hover:bg-black/20 flex items-center justify-center">
+          <span className="text-white text-[10px] sm:text-xs font-bold opacity-0 group-hover:opacity-100 transition-opacity duration-500 uppercase tracking-wider bg-black/60 px-4 py-2 rounded-full backdrop-blur-sm">
+            Expand Facility View
+          </span>
         </div>
       </button>
     </div>

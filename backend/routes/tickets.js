@@ -118,13 +118,17 @@ router.patch('/:id/status', authenticateToken, [
       return res.status(404).json({ message: 'Ticket not found' });
     }
 
-    // Create notification for user if ticket is resolved
-    if (status === 'resolved') {
+    // Create notification for user if ticket is updated
+    if (status === 'resolved' || status === 'in-progress') {
+      const message = status === 'resolved'
+        ? `Your ticket "${ticket.title}" has been resolved!`
+        : `Your ticket "${ticket.title}" is now in progress.`;
+
       const userNotification = new Notification({
         userId: ticket.userId._id,
-        message: `Your ticket "${ticket.title}" has been resolved!`,
+        message,
         ticketId: ticket._id,
-        type: 'ticket_resolved'
+        type: status === 'resolved' ? 'ticket_resolved' : 'ticket_in_progress'
       });
       await userNotification.save();
     }

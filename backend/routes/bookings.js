@@ -6,7 +6,7 @@ import { authenticateToken, requireStudent, optionalAuthenticateToken } from '..
 const router = express.Router();
 
 // Create new booking
-router.post('/', optionalAuthenticateToken, [
+router.post('/', authenticateToken, requireStudent, [
   body('name').trim().notEmpty().withMessage('Name is required'),
   body('phone').trim().matches(/^\d{10}$/).withMessage('Phone must be 10 digits'),
   body('email').isEmail().withMessage('Valid email is required'),
@@ -31,7 +31,7 @@ router.post('/', optionalAuthenticateToken, [
       name,
       phone,
       email,
-      userId: req.user?._id,
+      userId: req.user._id,
       serviceName,
       fee,
       date,

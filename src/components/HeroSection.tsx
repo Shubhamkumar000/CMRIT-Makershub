@@ -41,10 +41,29 @@ const HeroSection = () => {
             Where ideas become reality. A hands-on innovation hub for building, prototyping, and creating the future.
           </p>
           <div className="mt-8 flex gap-4 justify-center md:justify-start">
-            <Button size="lg" className="shadow-lg">
+            <Button
+              size="lg"
+              onClick={() => {
+                const element = document.getElementById("jump-in");
+                if (element) {
+                  element.scrollIntoView({ behavior: "smooth" });
+                }
+              }}
+              className="shadow-lg"
+            >
               Apply Now
             </Button>
-            <Button size="lg" variant="outline" className="border-white/75 bg-black/30 text-white hover:bg-black/45 hover:text-white backdrop-blur-sm shadow-lg">
+            <Button
+              size="lg"
+              variant="outline"
+              onClick={() => {
+                const element = document.getElementById("about");
+                if (element) {
+                  element.scrollIntoView({ behavior: "smooth" });
+                }
+              }}
+              className="border-white/75 bg-black/30 text-white hover:bg-black/45 hover:text-white backdrop-blur-sm shadow-lg"
+            >
               Know More
             </Button>
           </div>

@@ -12,6 +12,7 @@ import { toast } from "@/hooks/use-toast";
 import { jsPDF } from "jspdf";
 import { bookingsAPI, inventoryAPI } from "@/lib/api";
 import { type InventoryItem } from "@/lib/ticketStore";
+import { useAuth } from "@/hooks/useAuth";
 
 const branches = [
   "Computer Science & Engineering",
@@ -26,6 +27,7 @@ const branches = [
 
 const Hardware = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [items, setItems] = useState<InventoryItem[]>([]);
   const [selectedItem, setSelectedItem] = useState<InventoryItem | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -60,9 +62,20 @@ const Hardware = () => {
   const handleChange = (field: string, value: string) => setForm((prev) => ({ ...prev, [field]: value }));
 
   const openBooking = (item: InventoryItem) => {
+    if (!user) {
+      toast({ title: "Authentication Required", description: "Please log in as a student to book hardware.", variant: "destructive" });
+      navigate("/student/login");
+      return;
+    }
     setSelectedItem(item);
-    setForm({ name: "", phone: "", email: "", usn: "", branch: "" });
-    setIsCmrit(false);
+    setForm({
+      name: user.name || "",
+      phone: user.phone || "",
+      email: user.email || "",
+      usn: user.usn || "",
+      branch: user.branch || "",
+    });
+    setIsCmrit(user.isCmritStudent || false);
     setDialogOpen(true);
   };
 

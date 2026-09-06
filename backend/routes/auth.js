@@ -157,7 +157,7 @@ router.post('/admin-login', [
     // Defaults documented in SETUP.md and backend/README.md
     const fallbackUsername = 'admin';
     const fallbackPassword = 'REDACTED_PASSWORD';
-    const fallbackEmail = 'admin@cmrit.local';
+    const fallbackEmail = 'admin@cmrit.ac.in';
 
     const adminUsername = process.env.ADMIN_USERNAME?.trim() || fallbackUsername;
     const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase() || fallbackEmail;

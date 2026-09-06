@@ -171,6 +171,142 @@ export const notificationsAPI = {
 
 export const uploadsAPI = {
   uploadEventImage: (file: File) => uploadRequest('/uploads/event-image', file),
+  uploadResourceFile: (file: File) => {
+    const token = sessionStorage.getItem('authToken') || localStorage.getItem('authToken');
+    const formData = new FormData();
+    formData.append('file', file);
+    return fetch(`${API_BASE_URL}/uploads/resource-file`, {
+      method: 'POST',
+      headers: {
+        ...(token && { Authorization: `Bearer ${token}` }),
+      },
+      body: formData,
+    }).then(async res => {
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => ({}));
+        throw new Error(errJson.message || "Failed to upload resource file");
+      }
+      return res.json();
+    });
+  }
+};
+
+export const resourcesAPI = {
+  getAll: (params: { search?: string; category?: string; type?: string; featured?: string } = {}) => {
+    const filteredParams = Object.fromEntries(
+      Object.entries(params).filter(([_, v]) => v !== undefined && v !== '')
+    );
+    const query = new URLSearchParams(filteredParams as any).toString();
+    return apiRequest(`/resources?${query}`);
+  },
+  
+  getAdminAll: () => apiRequest('/resources/admin'),
+  
+  getDetails: (id: string) => apiRequest(`/resources/${id}`),
+  
+  create: (data: any) => apiRequest('/resources', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  }),
+  
+  update: (id: string, data: any) => apiRequest(`/resources/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  }),
+  
+  delete: (id: string) => apiRequest(`/resources/${id}`, {
+    method: 'DELETE',
+  }),
+  
+  toggleStatus: (id: string) => apiRequest(`/resources/${id}/status`, {
+    method: 'PATCH',
+  }),
+  
+  toggleFeatured: (id: string) => apiRequest(`/resources/${id}/featured`, {
+    method: 'PATCH',
+  }),
+  
+  trackView: (id: string) => apiRequest(`/resources/${id}/view`, {
+    method: 'POST',
+  }),
+  
+  trackDownload: (id: string) => apiRequest(`/resources/${id}/download`, {
+    method: 'POST',
+  }),
+};
+
+export const msmeAPI = {
+  onboard: (msmeData: any) => apiRequest('/msme', {
+    method: 'POST',
+    body: JSON.stringify(msmeData),
+  }),
+  
+  getAll: () => apiRequest('/msme'),
+  
+  getMyProfile: () => apiRequest('/msme/my-profile'),
+  
+  getDetails: (id: string) => apiRequest(`/msme/${id}`),
+  
+  update: (id: string, msmeData: any) => apiRequest(`/msme/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(msmeData),
+  }),
+  
+  createSupportRequest: (msmeId: string, requestData: any) => apiRequest(`/msme/${msmeId}/support`, {
+    method: 'POST',
+    body: JSON.stringify(requestData),
+  }),
+  
+  getSupportRequests: (msmeId: string) => apiRequest(`/msme/${msmeId}/support`),
+  
+  getSupportRequestDetails: (requestId: string) => apiRequest(`/msme/support/${requestId}`),
+  
+  updateSupportRequest: (requestId: string, updateData: any) => apiRequest(`/msme/support/${requestId}`, {
+    method: 'PUT',
+    body: JSON.stringify(updateData),
+  }),
+};
+
+export const startupsAPI = {
+  submitApplication: (data: { applicantType: string; ventureStage: string; formData: any }) => {
+    return apiRequest('/startups', {
+      method: 'POST',
+      body: JSON.stringify(data)
+    });
+  },
+
+  getMyApplication: () => apiRequest('/startups/my-application'),
+
+  getPublicStudent: () => apiRequest('/startups/public/student'),
+
+  getPublicFaculty: () => apiRequest('/startups/public/faculty'),
+
+  getPublicDetails: (id: string) => apiRequest(`/startups/public/${id}`),
+
+  getAdminAll: (params: { search?: string; applicantType?: string; ventureStage?: string; status?: string } = {}) => {
+    const filteredParams = Object.fromEntries(
+      Object.entries(params).filter(([_, v]) => v !== undefined && v !== '')
+    );
+    const query = new URLSearchParams(filteredParams as any).toString();
+    return apiRequest(`/startups/admin?${query}`);
+  },
+
+  getAdminDetails: (id: string) => apiRequest(`/startups/admin/${id}`),
+
+  updateAdminStatus: (id: string, data: { status: string; note?: string }) => apiRequest(`/startups/admin/${id}/status`, {
+    method: 'PUT',
+    body: JSON.stringify(data)
+  }),
+
+  updateAdminNotes: (id: string, data: { adminNotes?: string; assignedTo?: string }) => apiRequest(`/startups/admin/${id}/notes`, {
+    method: 'PUT',
+    body: JSON.stringify(data)
+  }),
+
+  updateAdminPublish: (id: string, data: { published: boolean; publishedCategory: string; publicProfile: any }) => apiRequest(`/startups/admin/${id}/publish`, {
+    method: 'PUT',
+    body: JSON.stringify(data)
+  })
 };
 
 export default apiRequest;
