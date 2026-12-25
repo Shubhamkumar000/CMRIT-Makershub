@@ -32,7 +32,7 @@ export async function updateTicketStatus(id: string, input: UpdateTicketStatusIn
   const ticket = await TicketModel.findByIdAndUpdate(
     id,
     { status: input.status, assignedTo: input.assignedTo || "" },
-    { new: true },
+    { returnDocument: "after" },
   ).populate<{ userId: UserDocument }>("userId", "name email");
   if (!ticket) throw notFound("Ticket not found");
 

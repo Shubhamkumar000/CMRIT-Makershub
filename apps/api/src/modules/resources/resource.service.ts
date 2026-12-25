@@ -63,7 +63,7 @@ const toResourceFields = (input: ResourceInput) => ({
 export const createResource = (input: ResourceInput) => ResourceModel.create(toResourceFields(input));
 
 export async function updateResource(id: string, input: ResourceInput) {
-  const resource = await ResourceModel.findByIdAndUpdate(id, toResourceFields(input), { new: true });
+  const resource = await ResourceModel.findByIdAndUpdate(id, toResourceFields(input), { returnDocument: "after" });
   if (!resource) throw notFound("Resource not found.");
   return resource;
 }
@@ -92,7 +92,7 @@ export async function incrementCounter(id: string, counter: "views" | "downloads
   const resource = await ResourceModel.findOneAndUpdate(
     { _id: id, status: "Published" },
     { $inc: { [counter]: 1 } },
-    { new: true },
+    { returnDocument: "after" },
   );
   if (!resource) throw notFound("Resource not found.");
   return resource[counter];

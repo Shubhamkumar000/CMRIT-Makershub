@@ -17,7 +17,7 @@ export const createEvent = (input: CreateEventInput) =>
   });
 
 export async function updateEvent(id: string, input: UpdateEventInput) {
-  const event = await EventModel.findByIdAndUpdate(id, input, { new: true, runValidators: true });
+  const event = await EventModel.findByIdAndUpdate(id, input, { returnDocument: "after", runValidators: true });
   if (!event) throw notFound("Event not found");
   return event;
 }

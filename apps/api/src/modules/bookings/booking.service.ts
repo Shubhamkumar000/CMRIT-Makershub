@@ -34,10 +34,10 @@ export const listAllBookings = () =>
 export async function updateBookingStatus(id: string, input: UpdateBookingStatusInput) {
   // Only the fields that were sent are changed.
   const changes = Object.fromEntries(Object.entries(input).filter(([, value]) => value !== undefined));
-  const booking = await BookingModel.findByIdAndUpdate(id, changes, { new: true, runValidators: true }).populate(
-    "userId",
-    "name email",
-  );
+  const booking = await BookingModel.findByIdAndUpdate(id, changes, {
+    returnDocument: "after",
+    runValidators: true,
+  }).populate("userId", "name email");
   if (!booking) throw notFound("Booking not found");
   return booking;
 }

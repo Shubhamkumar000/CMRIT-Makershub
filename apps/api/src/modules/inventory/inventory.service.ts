@@ -22,7 +22,7 @@ export const addInventoryItem = (input: CreateInventoryInput) =>
   });
 
 export async function updateInventoryItem(id: string, input: UpdateInventoryInput) {
-  const item = await InventoryModel.findByIdAndUpdate(id, input, { new: true, runValidators: true });
+  const item = await InventoryModel.findByIdAndUpdate(id, input, { returnDocument: "after", runValidators: true });
   if (!item) throw notFound("Inventory item not found");
   return item;
 }
@@ -38,7 +38,7 @@ export async function reserveUnit(id: string) {
   const item = await InventoryModel.findOneAndUpdate(
     { _id: id, status: "available", available: { $gt: 0 } },
     { $inc: { available: -1 } },
-    { new: true },
+    { returnDocument: "after" },
   );
   if (item) return item;
 

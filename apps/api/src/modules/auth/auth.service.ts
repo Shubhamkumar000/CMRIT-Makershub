@@ -127,7 +127,7 @@ export async function resetPassword(input: ResetPasswordInput) {
       resetPasswordAttempts: { $lt: MAX_RESET_ATTEMPTS },
     },
     { $inc: { resetPasswordAttempts: 1 } },
-    { new: true },
+    { returnDocument: "after" },
   );
   if (!user?.resetPasswordToken) {
     throw badRequest(INVALID_RESET_CODE_MESSAGE);

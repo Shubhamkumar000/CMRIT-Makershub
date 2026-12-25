@@ -118,7 +118,7 @@ export async function updateMsme(id: string, user: UserDocument, input: UpdateMs
   );
   if (Object.keys(updates).length === 0) throw badRequest("No editable fields provided.");
 
-  return MsmeModel.findByIdAndUpdate(id, updates, { new: true, runValidators: true });
+  return MsmeModel.findByIdAndUpdate(id, updates, { returnDocument: "after", runValidators: true });
 }
 
 export async function createSupportRequest(msmeId: string, user: UserDocument, input: CreateSupportRequestInput) {
