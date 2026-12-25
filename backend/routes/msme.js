@@ -8,7 +8,25 @@ import { authenticateToken, requireAdmin, requireStudent } from '../middleware/a
 
 const router = express.Router();
 
-// Helper helper to generate unique reference ID
+// Fields an MSME owner may edit on their own profile.
+const OWNER_EDITABLE_MSME_FIELDS = [
+  'businessName',
+  'founderName',
+  'email',
+  'phone',
+  'udyamNumber',
+  'registrationDate',
+  'businessType',
+  'sector',
+  'productService',
+  'description',
+  'businessStage',
+  'supportRequired',
+  'supportDescription',
+  'documents'
+];
+
+// Helper to generate unique reference ID
 const generateReferenceId = () => {
   return `CMRIT-MSME-${Date.now().toString(36).toUpperCase()}`;
 };
@@ -185,14 +203,27 @@ router.put('/:id', authenticateToken, async (req, res) => {
       return res.status(403).json({ message: 'Access denied.' });
     }
 
-    const updates = req.body;
-    // Do not allow updating referenceId or userId manually
-    delete updates.referenceId;
-    delete updates.userId;
+    // Only explicitly listed fields can change. Owners can edit their business details;
+    // review status can only be changed by an admin.
+    const allowedFields = req.user.role === 'admin'
+      ? [...OWNER_EDITABLE_MSME_FIELDS, 'status']
+      : OWNER_EDITABLE_MSME_FIELDS;
+    const updates = Object.fromEntries(
+      allowedFields
+        .filter((field) => req.body[field] !== undefined)
+        .map((field) => [field, req.body[field]])
+    );
 
-    const updatedMsme = await MSME.findByIdAndUpdate(req.params.id, updates, { new: true });
+    if (Object.keys(updates).length === 0) {
+      return res.status(400).json({ message: 'No editable fields provided.' });
+    }
+
+    const updatedMsme = await MSME.findByIdAndUpdate(req.params.id, updates, { new: true, runValidators: true });
     res.json({ message: 'MSME updated successfully', msme: updatedMsme });
   } catch (error) {
+    if (error.name === 'ValidationError' || error.name === 'CastError') {
+      return res.status(400).json({ message: error.message });
+    }
     console.error('Update MSME error:', error);
     res.status(500).json({ message: 'Failed to update MSME.' });
   }

@@ -1,7 +1,7 @@
 import express from 'express';
 import { body, validationResult } from 'express-validator';
 import Inventory from '../models/Inventory.js';
-import { authenticateToken, optionalAuthenticateToken } from '../middleware/auth.js';
+import { authenticateToken, requireStudent } from '../middleware/auth.js';
 
 const router = express.Router();
 
@@ -134,25 +134,23 @@ router.delete('/:id', authenticateToken, async (req, res) => {
   }
 });
 
-// Book equipment (reduce available count)
-router.post('/:id/book', optionalAuthenticateToken, async (req, res) => {
+// Book equipment (reduce available count). Requires a logged-in student/MSME user.
+router.post('/:id/book', authenticateToken, requireStudent, async (req, res) => {
   try {
-    const inventory = await Inventory.findById(req.params.id);
+    // Single atomic update: two simultaneous bookings can never take the same last unit.
+    const inventory = await Inventory.findOneAndUpdate(
+      { _id: req.params.id, status: 'available', available: { $gt: 0 } },
+      { $inc: { available: -1 } },
+      { new: true }
+    );
 
     if (!inventory) {
-      return res.status(404).json({ message: 'Inventory item not found' });
-    }
-
-    if (inventory.available <= 0) {
-      return res.status(400).json({ message: 'No equipment available for booking' });
-    }
-
-    if (inventory.status !== 'available') {
+      const exists = await Inventory.exists({ _id: req.params.id });
+      if (!exists) {
+        return res.status(404).json({ message: 'Inventory item not found' });
+      }
       return res.status(400).json({ message: 'Equipment is not available for booking' });
     }
-
-    inventory.available -= 1;
-    await inventory.save();
 
     res.json({
       message: 'Equipment booked successfully',
