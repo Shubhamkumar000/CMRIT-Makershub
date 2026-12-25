@@ -83,7 +83,9 @@ describe("listing users", () => {
 describe("one user", () => {
   it("shows details with activity counts", async () => {
     const { agent, user } = await registerMember(ctx, "student");
-    await agent.post("/api/tickets").send({ equipment: "CNC", title: "Noise", description: "Grinding" });
+    await agent
+      .post("/api/tickets")
+      .send({ location: "CNC bay", title: "Noise", description: "Grinding noise from spindle" });
     const res = await admin.get(`/api/admin/users/${user.id}`);
     expect(res.status).toBe(200);
     expect(res.body.activity).toMatchObject({ tickets: 1, bookings: 0, applications: 0, msme: null });

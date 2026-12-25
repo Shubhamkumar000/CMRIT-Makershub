@@ -47,9 +47,11 @@ export type TestContext = {
 
 // Starts the API against a fresh database. Environment overrides apply before the app's config loads.
 export async function setupTestApp(envOverrides: Record<string, string> = {}): Promise<TestContext> {
-  const baseUri = inject("mongoUri");
   const dbName = `test_${randomUUID().replaceAll("-", "").slice(0, 12)}`;
-  const mongodbUri = `${baseUri}${dbName}`;
+  // The replica set URI carries options (?replicaSet=...), so the database name goes into the path.
+  const uri = new URL(inject("mongoUri"));
+  uri.pathname = `/${dbName}`;
+  const mongodbUri = uri.toString();
   Object.assign(process.env, TEST_ENV, { MONGODB_URI: mongodbUri }, envOverrides);
 
   const { createApp } = await import("../app.js");

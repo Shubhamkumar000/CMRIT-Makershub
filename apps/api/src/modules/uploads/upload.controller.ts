@@ -21,3 +21,10 @@ export async function uploadResourceFile(req: Request, res: Response) {
   const { url, publicId } = await uploadFile(file, STORAGE_FOLDERS.resourceFiles, "auto");
   res.status(201).json({ message: "File uploaded successfully", url, publicId });
 }
+
+// Photos attached by any signed-in account (ticket photos, catalogue images).
+export async function uploadAttachmentImage(req: Request, res: Response) {
+  const file = requireStorageAndFile(req, "Image file is required");
+  const { url, publicId } = await uploadFile(file, STORAGE_FOLDERS.attachments, "image");
+  res.status(201).json({ message: "Photo uploaded", url, publicId });
+}

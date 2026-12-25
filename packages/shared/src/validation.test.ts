@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createBookingSchema } from "./bookings.js";
+import { createItemSchema, updateItemSchema } from "./inventory.js";
+import { createTicketSchema } from "./tickets.js";
 import { registerSchema } from "./accounts.js";
 import { nonNegativeInt, numeric, requiredTrimmedString } from "./validation.js";
 import { submitApplicationSchema } from "./startups.js";
@@ -90,15 +92,80 @@ describe("registerSchema", () => {
 });
 
 describe("createBookingSchema", () => {
-  const base = { name: "A", phone: "9876543210", email: "a@b.com", serviceName: "3D", fee: 50, date: "1 Jan" };
+  const base = { itemId: "a".repeat(24), date: "2026-12-28", slots: ["08:00"] };
   it.each([
     [true, true],
     ["true", true],
     ["1", true],
     [false, false],
     ["0", false],
-  ])("reads isCmritStudent %s as %s", (input, expected) => {
-    expect(createBookingSchema.parse({ ...base, isCmritStudent: input }).isCmritStudent).toBe(expected);
+    [undefined, false],
+  ])("reads applyOffer %s as %s", (input, expected) => {
+    expect(createBookingSchema.parse({ ...base, applyOffer: input }).applyOffer).toBe(expected);
+  });
+
+  it("drops a price sent by the browser", () => {
+    expect(createBookingSchema.parse({ ...base, fee: 1, total: 1 })).not.toHaveProperty("fee");
+  });
+
+  it("rejects unknown slots, impossible dates and empty selections", () => {
+    expect(firstError(createBookingSchema.safeParse({ ...base, slots: ["10:00"] }))).toBe("Unknown time slot");
+    expect(firstError(createBookingSchema.safeParse({ ...base, date: "2026-02-30" }))).toBe(
+      "Pick a valid date (YYYY-MM-DD)",
+    );
+    expect(firstError(createBookingSchema.safeParse({ ...base, slots: [] }))).toBe("Pick at least one time slot");
+  });
+});
+
+describe("item schemas", () => {
+  const item = { name: "Laser cutter", category: "Machines", quantity: 2 };
+
+  it("fills defaults on create", () => {
+    expect(createItemSchema.parse(item)).toMatchObject({
+      description: "",
+      location: "",
+      parentId: null,
+      unitsOutOfService: 0,
+      bookable: false,
+      pricePerHour: null,
+      reportable: true,
+    });
+  });
+
+  it("needs a price for bookable items and keeps out-of-service within the quantity", () => {
+    expect(firstError(createItemSchema.safeParse({ ...item, bookable: true }))).toBe(
+      "Set a price per hour for a bookable item (0 for free)",
+    );
+    expect(createItemSchema.parse({ ...item, bookable: true, pricePerHour: 0 }).pricePerHour).toBe(0);
+    expect(firstError(createItemSchema.safeParse({ ...item, unitsOutOfService: 3 }))).toBe(
+      "Units out of service cannot be more than the quantity",
+    );
+  });
+
+  it("applies no defaults on update, so only the fields sent change", () => {
+    expect(updateItemSchema.parse({ quantity: "5" })).toEqual({ quantity: 5 });
+    expect(firstError(updateItemSchema.safeParse({}))).toBe("Nothing to update");
+    expect(firstError(updateItemSchema.safeParse({ pricePerHour: 12.5 }))).toBe(
+      "Price per hour must be a whole number of rupees",
+    );
+  });
+});
+
+describe("createTicketSchema", () => {
+  const ticket = { title: "Projector dead", description: "No picture at all on the screen" };
+
+  it("needs a catalogue item or a location", () => {
+    expect(firstError(createTicketSchema.safeParse(ticket))).toBe("Say where the issue is");
+    expect(createTicketSchema.parse({ ...ticket, location: "Room 301" }).itemId).toBeNull();
+    expect(createTicketSchema.parse({ ...ticket, itemId: "b".repeat(24) }).location).toBe("");
+  });
+
+  it("allows at most three photos and ignores a priority sent by the member", () => {
+    const photos = ["https://x.test/1.jpg", "https://x.test/2.jpg", "https://x.test/3.jpg", "https://x.test/4.jpg"];
+    expect(firstError(createTicketSchema.safeParse({ ...ticket, location: "Lab", photos }))).toBe(
+      "Attach at most 3 photos",
+    );
+    expect(createTicketSchema.parse({ ...ticket, location: "Lab", priority: "urgent" })).not.toHaveProperty("priority");
   });
 });
 

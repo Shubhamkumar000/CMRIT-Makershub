@@ -7,6 +7,7 @@ type ResourceType = "image" | "auto";
 export const STORAGE_FOLDERS = {
   eventImages: "cmrit-makerspace/events",
   resourceFiles: "cmrit-makerspace/resources",
+  attachments: "cmrit-makerspace/attachments",
 } as const;
 
 // Uploads an in-memory file to Cloudinary and returns its public URL and id.
@@ -30,3 +31,8 @@ export const uploadFile = async (
   const result: UploadApiResponse = await cloudinary.uploader.upload(dataUri, { folder, resource_type: resourceType });
   return { url: result.secure_url, publicId: result.public_id };
 };
+
+// True for a URL of a file this platform uploaded to its own Cloudinary account. Member-supplied links (such as
+// ticket photos) must be one of these, so nobody can embed an arbitrary external image or tracking pixel.
+export const isOwnStoredFileUrl = (url: string): boolean =>
+  !!config.cloudinary && url.startsWith(`https://res.cloudinary.com/${config.cloudinary.cloudName}/`);

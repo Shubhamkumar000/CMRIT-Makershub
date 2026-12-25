@@ -1,33 +1,42 @@
+import type { AdminBookingsQuery } from "@makershub/shared";
 import type { Request, Response } from "express";
 import { currentUser } from "../../middleware/auth.js";
 import * as bookingService from "./booking.service.js";
 
+type IdParams = { id: string };
+
+export async function availability(req: Request, res: Response) {
+  const { itemId, date } = req.query as { itemId: string; date: string };
+  res.json({ availability: await bookingService.getDayAvailability(itemId, date, req.user ?? null) });
+}
+
+export async function quote(req: Request, res: Response) {
+  res.json({ quote: await bookingService.quoteBooking(currentUser(req), req.body) });
+}
+
 export async function create(req: Request, res: Response) {
-  const booking = await bookingService.createBooking(currentUser(req)._id, req.body);
-  res.status(201).json({
-    message: "Booking created successfully",
-    booking: {
-      id: booking._id,
-      invoiceNumber: booking.invoiceNumber,
-      serviceName: booking.serviceName,
-      fee: booking.fee,
-      date: booking.date,
-      status: booking.status,
-      paymentStatus: booking.paymentStatus,
-      createdAt: booking.createdAt,
-    },
-  });
+  const booking = await bookingService.createBooking(currentUser(req), req.body);
+  res.status(201).json({ message: "Booking confirmed", booking });
 }
 
 export async function listMine(req: Request, res: Response) {
-  res.json({ bookings: await bookingService.listBookingsForUser(currentUser(req)._id) });
+  res.json({ bookings: await bookingService.listBookingsForUser(currentUser(req)) });
 }
 
-export async function listAll(_req: Request, res: Response) {
-  res.json({ bookings: await bookingService.listAllBookings() });
+export async function get(req: Request<IdParams>, res: Response) {
+  res.json({ booking: await bookingService.getBooking(currentUser(req), req.params.id) });
 }
 
-export async function updateStatus(req: Request<{ id: string }>, res: Response) {
-  const booking = await bookingService.updateBookingStatus(req.params.id, req.body);
-  res.json({ message: "Booking updated successfully", booking });
+export async function cancel(req: Request<IdParams>, res: Response) {
+  const booking = await bookingService.cancelBooking(currentUser(req), req.params.id, req.body);
+  res.json({ message: "Booking cancelled", booking });
+}
+
+export async function listAll(req: Request, res: Response) {
+  res.json(await bookingService.listBookingsForAdmin(req.query as unknown as AdminBookingsQuery));
+}
+
+export async function updatePayment(req: Request<IdParams>, res: Response) {
+  const booking = await bookingService.updatePayment(req.params.id, req.body);
+  res.json({ message: "Payment status updated", booking });
 }

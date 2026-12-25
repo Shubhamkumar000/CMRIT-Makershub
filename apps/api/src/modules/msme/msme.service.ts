@@ -84,8 +84,10 @@ export async function onboard(user: UserDocument, input: OnboardMsmeInput) {
   }
 
   await notifications.notifyAdmins({
-    message: `New MSME Onboarding request: "${input.businessName}"`,
     type: "msme_created",
+    title: `New MSME onboarding: ${input.businessName}`,
+    body: `${input.founderName} · ${input.sector}`,
+    link: "/admin/dashboard?tab=msme",
   });
 
   return msme;
@@ -174,9 +176,11 @@ export async function updateSupportRequest(requestId: string, input: UpdateSuppo
 
   const msme = await MsmeModel.findById(request.msmeId).select("userId");
   if (msme) {
-    await notifications.notifyUserSafely(msme.userId, {
-      message: `Your support request "${request.category}" status has been updated to "${request.status}".`,
+    await notifications.notifyUser(msme.userId, {
       type: "support_status_updated",
+      title: `Support request update: ${request.category}`,
+      body: `Status is now "${request.status}".`,
+      link: "/msme/dashboard",
     });
   }
 

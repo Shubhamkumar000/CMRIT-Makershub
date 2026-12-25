@@ -6,6 +6,8 @@ export const notificationRouter = Router();
 
 notificationRouter.use(authenticate);
 notificationRouter.get("/", notifications.list);
-notificationRouter.patch("/mark-read", notifications.markRead);
 notificationRouter.get("/unread-count", notifications.unreadCount);
+notificationRouter.post("/read-all", notifications.markAllRead);
+notificationRouter.post("/:id/read", notifications.markRead);
+notificationRouter.post("/:id/unread", notifications.markUnread);
 notificationRouter.delete("/:id", notifications.remove);

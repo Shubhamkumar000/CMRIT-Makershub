@@ -1,14 +1,15 @@
-import { createInventorySchema, updateInventorySchema } from "@makershub/shared";
+import { createItemSchema, itemListQuerySchema, updateItemSchema } from "@makershub/shared";
 import { Router } from "express";
-import { authenticate, requireAdmin, requireMember } from "../../middleware/auth.js";
-import { validateBody } from "../../middleware/validate.js";
+import { authenticate, optionalAuthenticate, requireAdmin } from "../../middleware/auth.js";
+import { validateBody, validateQuery } from "../../middleware/validate.js";
 import * as inventory from "./inventory.controller.js";
 
 export const inventoryRouter = Router();
 
-inventoryRouter.get("/", inventory.list);
-inventoryRouter.get("/category/:category", inventory.listByCategory);
-inventoryRouter.post("/", authenticate, requireAdmin, validateBody(createInventorySchema), inventory.create);
-inventoryRouter.put("/:id", authenticate, requireAdmin, validateBody(updateInventorySchema), inventory.update);
+// Public catalogue (the booking and report pages); the admin also sees archived items.
+inventoryRouter.get("/", optionalAuthenticate, validateQuery(itemListQuerySchema), inventory.list);
+inventoryRouter.get("/categories", authenticate, requireAdmin, inventory.categories);
+inventoryRouter.get("/:id", optionalAuthenticate, inventory.get);
+inventoryRouter.post("/", authenticate, requireAdmin, validateBody(createItemSchema), inventory.create);
+inventoryRouter.patch("/:id", authenticate, requireAdmin, validateBody(updateItemSchema), inventory.update);
 inventoryRouter.delete("/:id", authenticate, requireAdmin, inventory.remove);
-inventoryRouter.post("/:id/book", authenticate, requireMember, inventory.book);

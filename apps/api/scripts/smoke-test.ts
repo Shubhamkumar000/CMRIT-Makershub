@@ -3,12 +3,14 @@
 // Usage: npm run build --workspace @makershub/api && npm run smoke --workspace @makershub/api
 import { spawn } from "node:child_process";
 import { setTimeout as sleep } from "node:timers/promises";
-import { MongoMemoryServer } from "mongodb-memory-server-core";
+import { bookableDateKeys, bookingWindowError, DAILY_SLOTS, makerspaceInstant, weekdayOf } from "@makershub/shared";
+import { MongoMemoryReplSet } from "mongodb-memory-server-core";
 
 const PORT = 5990;
 const BASE = `http://localhost:${PORT}/api`;
 
-const mongo = await MongoMemoryServer.create();
+// A replica set, like Atlas: bookings use transactions.
+const mongo = await MongoMemoryReplSet.create({ replSet: { count: 1, storageEngine: "wiredTiger" } });
 const server = spawn("node", ["dist/server.js"], {
   env: {
     PATH: process.env.PATH,
@@ -70,6 +72,35 @@ try {
     body: JSON.stringify({ username: "admin", password: "Smoke-Test-Admin-1" }),
   });
   check("admin login", admin.status === 200, await admin.text());
+  const adminCookie = admin.headers.get("set-cookie")?.split(";")[0] ?? "";
+
+  const item = await fetch(`${BASE}/inventory`, {
+    method: "POST",
+    headers: { ...json, Cookie: adminCookie },
+    body: JSON.stringify({
+      name: "Smoke printer",
+      category: "3D printing",
+      quantity: 1,
+      bookable: true,
+      pricePerHour: 100,
+    }),
+  });
+  const itemBody = await item.json();
+  check("admin adds a bookable item", item.status === 201, JSON.stringify(itemBody));
+
+  // The first slot that can be booked from now (Sundays are closed by default).
+  const now = new Date();
+  const choice = bookableDateKeys(now)
+    .filter((date) => weekdayOf(date) !== 0)
+    .flatMap((date) => DAILY_SLOTS.map((slot) => ({ date, slot: slot.start })))
+    .find(({ date, slot }) => bookingWindowError(makerspaceInstant(date, slot), now) === null)!;
+  const booking = await fetch(`${BASE}/bookings`, {
+    method: "POST",
+    headers: { ...json, Cookie: cookie },
+    body: JSON.stringify({ itemId: itemBody.item?.id, date: choice.date, slots: [choice.slot] }),
+  });
+  const bookingBody = await booking.text();
+  check("booking (runs in a transaction)", booking.status === 201 && bookingBody.includes('"total":100'), bookingBody);
 } finally {
   server.kill("SIGTERM");
   await mongo.stop();

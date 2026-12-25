@@ -1,104 +1,139 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { loginAdmin, newObjectId, registerStudent, validInventoryItem } from "../../test/fixtures.js";
-import { setupTestApp, type TestContext, type Agent } from "../../test/harness.js";
+import { setClockForTests } from "../../lib/clock.js";
+import { addItem, loginAdmin, newObjectId, registerStudent, validItem } from "../../test/fixtures.js";
+import { setupTestApp, type TestContext } from "../../test/harness.js";
 
 let ctx: TestContext;
-let adminAgent: Agent;
-let studentAgent: Agent;
+let admin: Awaited<ReturnType<typeof loginAdmin>>;
+let student: Awaited<ReturnType<typeof registerStudent>>;
 
 beforeAll(async () => {
+  setClockForTests(new Date("2026-12-28T07:00:00+05:30"));
   ctx = await setupTestApp();
-  adminAgent = (await loginAdmin(ctx)).agent;
-  studentAgent = (await registerStudent(ctx)).agent;
+  admin = await loginAdmin(ctx);
+  student = await registerStudent(ctx);
 });
 afterAll(async () => {
+  setClockForTests(null);
   await ctx.close();
 });
 
-const addItem = (overrides: Record<string, unknown> = {}) =>
-  adminAgent.post("/api/inventory").send(validInventoryItem(overrides));
-
-describe("inventory management", () => {
-  it("lets an admin add items with defaults", async () => {
-    const res = await addItem();
+describe("managing the catalogue", () => {
+  it("adds items with defaults and capacity", async () => {
+    const res = await admin.agent
+      .post("/api/inventory")
+      .send({ name: "Office chair", category: "Furniture", quantity: "40" });
     expect(res.status).toBe(201);
-    expect(res.body.message).toBe("Inventory item added successfully");
-    expect(res.body.inventory).toMatchObject({
-      name: "Creality Ender 3",
-      category: "general",
-      status: "available",
-      image: "",
+    expect(res.body.item).toMatchObject({
+      name: "Office chair",
+      category: "Furniture",
+      quantity: 40,
+      unitsOutOfService: 0,
+      capacity: 40,
+      bookable: false,
+      pricePerHour: null,
+      reportable: true,
+      status: "active",
+      parentId: null,
+      freeNow: null,
     });
   });
 
-  it("forbids non-admins and validates input", async () => {
-    expect((await studentAgent.post("/api/inventory").send(validInventoryItem())).status).toBe(403);
-    const badFee = await addItem({ fee: "abc" });
-    expect(badFee.status).toBe(400);
-    expect(badFee.body.errors[0].msg).toBe("Fee must be a number");
-    const negative = await addItem({ quantity: -1 });
-    expect(negative.status).toBe(400);
-    expect(negative.body.errors[0].msg).toBe("Quantity must be a non-negative integer");
+  it("is admin only and validates input", async () => {
+    expect((await student.agent.post("/api/inventory").send(validItem())).status).toBe(403);
+    expect((await ctx.api.post("/api/inventory").send(validItem())).status).toBe(401);
+
+    const noPrice = await admin.agent.post("/api/inventory").send(validItem({ pricePerHour: null }));
+    expect(noPrice.status).toBe(400);
+    expect(noPrice.body.message).toBe("Set a price per hour for a bookable item (0 for free)");
+
+    const tooBroken = await admin.agent
+      .patch(`/api/inventory/${(await addItem(admin)).id}`)
+      .send({ unitsOutOfService: 5 });
+    expect(tooBroken.status).toBe(400);
+    expect(tooBroken.body.message).toBe("Units out of service cannot be more than the quantity");
   });
 
-  it("lists items by category then name, and filters by category", async () => {
-    await addItem({ name: "Zeta Laser", category: "laser-cutting" });
-    await addItem({ name: "Alpha Laser", category: "laser-cutting" });
-    const all = await ctx.api.get("/api/inventory");
-    expect(all.status).toBe(200);
-    const keys = all.body.inventory.map((i: { category: string; name: string }) => `${i.category}|${i.name}`);
-    expect(keys).toEqual([...keys].sort());
-
-    const lasers = await ctx.api.get("/api/inventory/category/laser-cutting");
-    expect(lasers.body.inventory.map((i: { name: string }) => i.name)).toEqual(["Alpha Laser", "Zeta Laser"]);
-
-    const unknown = await ctx.api.get("/api/inventory/category/time-machines");
-    expect(unknown.status).toBe(200);
-    expect(unknown.body.inventory).toEqual([]);
+  it("adds stock: more units show up as more capacity everywhere", async () => {
+    const item = await addItem(admin, { name: "Laptop", category: "Computers", quantity: 10 });
+    const res = await admin.agent.patch(`/api/inventory/${item.id}`).send({ quantity: 15 });
+    expect(res.body.item).toMatchObject({ quantity: 15, capacity: 15 });
+    expect(res.body.overbookedSlots).toEqual([]);
+    const day = await ctx.api.get(`/api/bookings/availability?itemId=${item.id}&date=2026-12-29`);
+    expect(day.body.availability.slots[0].capacity).toBe(15);
   });
 
-  it("updates and deletes items", async () => {
-    const id = (await addItem()).body.inventory._id;
-    const updated = await adminAgent.put(`/api/inventory/${id}`).send({ fee: 175 });
-    expect(updated.status).toBe(200);
-    expect(updated.body.message).toBe("Inventory item updated successfully");
-    expect(updated.body.inventory.fee).toBe(175);
-    expect((await adminAgent.put(`/api/inventory/${newObjectId()}`).send({ fee: 1 })).status).toBe(404);
+  it("nests items inside rooms, without cycles", async () => {
+    const room = await addItem(admin, { name: "Seminar Room A", category: "Rooms", quantity: 1 });
+    const projector = await addItem(admin, {
+      name: "Projector",
+      category: "AV",
+      quantity: 1,
+      bookable: false,
+      pricePerHour: null,
+      parentId: room.id,
+    });
+    const listed = await ctx.api.get("/api/inventory?q=projector");
+    expect(listed.body.items[0]).toMatchObject({ parentId: room.id, parentName: "Seminar Room A" });
 
-    const deleted = await adminAgent.delete(`/api/inventory/${id}`);
-    expect(deleted.status).toBe(200);
-    expect(deleted.body.message).toBe("Inventory item deleted successfully");
-    expect((await adminAgent.delete(`/api/inventory/${id}`)).status).toBe(404);
+    const cycle = await admin.agent.patch(`/api/inventory/${room.id}`).send({ parentId: projector.id });
+    expect(cycle.status).toBe(400);
+    expect(cycle.body.message).toBe("An item cannot sit inside itself");
+    const missing = await admin.agent.patch(`/api/inventory/${room.id}`).send({ parentId: newObjectId() });
+    expect(missing.body.message).toBe("The parent item does not exist");
   });
 });
 
-describe("POST /api/inventory/:id/book", () => {
-  it("requires a logged-in student or MSME user", async () => {
-    const id = (await addItem()).body.inventory._id;
-    expect((await ctx.api.post(`/api/inventory/${id}/book`)).status).toBe(401);
-    expect((await adminAgent.post(`/api/inventory/${id}/book`)).status).toBe(403);
+describe("listing", () => {
+  it("filters bookable and reportable items, and hides archived ones from the public", async () => {
+    const archived = await addItem(admin, { name: "Old CNC", category: "Machines" });
+    await admin.agent.patch(`/api/inventory/${archived.id}`).send({ status: "archived" });
+    const fixture = await addItem(admin, {
+      name: "Wi-Fi",
+      category: "Facilities",
+      quantity: 1,
+      bookable: false,
+      pricePerHour: null,
+    });
+    const hidden = await addItem(admin, { name: "Store room key", category: "Facilities", reportable: false });
+
+    const bookable = (await ctx.api.get("/api/inventory?bookable=true")).body.items.map((i: { id: string }) => i.id);
+    expect(bookable).not.toContain(fixture.id);
+    expect(bookable).not.toContain(archived.id);
+
+    const reportable = (await ctx.api.get("/api/inventory?reportable=true")).body.items.map(
+      (i: { id: string }) => i.id,
+    );
+    expect(reportable).toContain(fixture.id);
+    expect(reportable).not.toContain(hidden.id);
+
+    expect((await ctx.api.get(`/api/inventory/${archived.id}`)).status).toBe(404);
+    const forAdmin = await admin.agent.get("/api/inventory?includeArchived=true");
+    expect(forAdmin.body.items.map((i: { id: string }) => i.id)).toContain(archived.id);
+    // Only the admin can ask for archived items.
+    const forPublic = await ctx.api.get("/api/inventory?includeArchived=true");
+    expect(forPublic.body.items.map((i: { id: string }) => i.id)).not.toContain(archived.id);
   });
 
-  it("never over-books under concurrent requests", async () => {
-    const id = (await addItem({ quantity: 2, available: 2 })).body.inventory._id;
-    const results = await Promise.all(Array.from({ length: 6 }, () => studentAgent.post(`/api/inventory/${id}/book`)));
-    expect(results.filter((r) => r.status === 200)).toHaveLength(2);
-    expect(results.filter((r) => r.status === 400)).toHaveLength(4);
-    const item = (await ctx.api.get("/api/inventory")).body.inventory.find((i: { _id: string }) => i._id === id);
-    expect(item.available).toBe(0);
+  it("offers the admin the categories in use", async () => {
+    const res = await admin.agent.get("/api/inventory/categories");
+    expect(res.body.categories).toEqual(expect.arrayContaining(["Computers", "Furniture", "Machines", "Rooms"]));
+    expect((await student.agent.get("/api/inventory/categories")).status).toBe(403);
   });
+});
 
-  it("returns the remaining count, and 404 for unknown items", async () => {
-    const id = (await addItem({ quantity: 3, available: 3 })).body.inventory._id;
-    const res = await studentAgent.post(`/api/inventory/${id}/book`);
-    expect(res.body).toEqual({ message: "Equipment booked successfully", available: 2 });
-    expect((await studentAgent.post(`/api/inventory/${newObjectId()}/book`)).status).toBe(404);
-  });
+describe("deleting", () => {
+  it("deletes unused items and asks to archive items with history", async () => {
+    const unused = await addItem(admin, { name: "Spare stool" });
+    expect((await admin.agent.delete(`/api/inventory/${unused.id}`)).status).toBe(200);
+    expect((await admin.agent.delete(`/api/inventory/${unused.id}`)).status).toBe(404);
 
-  it("refuses items under maintenance", async () => {
-    const id = (await addItem({ status: "maintenance" })).body.inventory._id;
-    const res = await studentAgent.post(`/api/inventory/${id}/book`);
-    expect(res.status).toBe(400);
-    expect(res.body.message).toBe("Equipment is not available for booking");
+    const used = await addItem(admin, { name: "Bench drill" });
+    await student.agent
+      .post("/api/tickets")
+      .send({ itemId: used.id, title: "Chuck loose", description: "The chuck wobbles badly when running" });
+    const refused = await admin.agent.delete(`/api/inventory/${used.id}`);
+    expect(refused.status).toBe(409);
+    expect(refused.body.message).toMatch(/Archive it instead/);
   });
 });

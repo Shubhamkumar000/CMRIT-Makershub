@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { ObjectId } from "mongodb";
-import { TEST_ADMIN, type TestContext } from "./harness.js";
+import { TEST_ADMIN, type Agent, type TestContext } from "./harness.js";
 
 export const uniqueEmail = (prefix = "user", domain = "example.com") =>
   `${prefix}.${randomUUID().slice(0, 8)}@${domain}`;
@@ -52,15 +52,23 @@ export async function loginAdmin(ctx: TestContext) {
   return { agent, user: res.body.user };
 }
 
-export const validInventoryItem = (overrides: Record<string, unknown> = {}) => ({
-  name: "Creality Ender 3",
-  description: "FDM 3D printer",
-  fee: 150,
-  cmritFee: 50,
+export const validItem = (overrides: Record<string, unknown> = {}) => ({
+  name: "Laser cutter",
+  description: "CO2 laser, 600 x 400 mm bed",
+  category: "Machines",
+  location: "Fabrication lab",
   quantity: 2,
-  available: 2,
+  bookable: true,
+  pricePerHour: 150,
   ...overrides,
 });
+
+// Adds a catalogue item as the admin and returns it.
+export async function addItem(admin: { agent: { post: Agent["post"] } }, overrides: Record<string, unknown> = {}) {
+  const res = await admin.agent.post("/api/inventory").send(validItem(overrides));
+  if (res.status !== 201) throw new Error(`add item failed: ${res.status} ${JSON.stringify(res.body)}`);
+  return res.body.item as { id: string; name: string };
+}
 
 export const validEvent = (overrides: Record<string, unknown> = {}) => ({
   title: "IoT Workshop",
@@ -68,17 +76,6 @@ export const validEvent = (overrides: Record<string, unknown> = {}) => ({
   date: "Oct 12 2026",
   time: "02:00 PM - 05:00 PM",
   venue: "Electronics Lab",
-  ...overrides,
-});
-
-export const validBooking = (overrides: Record<string, unknown> = {}) => ({
-  name: "Asha Rao",
-  phone: "9876543210",
-  email: "asha@example.com",
-  serviceName: "3D Printing",
-  fee: 150,
-  date: "25 December 2026",
-  isCmritStudent: false,
   ...overrides,
 });
 

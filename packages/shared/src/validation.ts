@@ -31,3 +31,19 @@ export const isOneOf = <const T extends readonly string[]>(values: T, value: unk
 
 export const oneOf = <const T extends readonly [string, ...string[]]>(values: T, message: string) =>
   z.enum(values, { error: message });
+
+// A MongoDB ObjectId as a 24-character hex string.
+export const objectId = (message: string) => z.string({ error: message }).regex(/^[a-f\d]{24}$/i, message);
+
+// Accepts a boolean, or "true"/"false"/"1"/"0" (query strings and form data), and outputs a boolean.
+export const booleanLike = (message: string) =>
+  z
+    .union([z.boolean(), z.enum(["true", "false", "1", "0"])], { error: message })
+    .transform((value) => value === true || value === "true" || value === "1");
+
+// A 1-based page number from a query string; defaults to 1.
+export const pageNumber = z
+  .union([z.number().int().min(1), z.string().regex(/^\d+$/)])
+  .transform(Number)
+  .pipe(z.number().int().min(1).max(10_000))
+  .default(1);

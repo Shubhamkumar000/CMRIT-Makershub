@@ -9,3 +9,4 @@ export const uploadRouter = Router();
 // which is admin-only, so applicant uploads fail.
 uploadRouter.post("/event-image", authenticate, requireAdmin, imageUpload, uploads.uploadEventImage);
 uploadRouter.post("/resource-file", authenticate, requireAdmin, resourceFileUpload, uploads.uploadResourceFile);
+uploadRouter.post("/image", authenticate, imageUpload, uploads.uploadAttachmentImage);

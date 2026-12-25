@@ -5,6 +5,8 @@ export * from "./inventory.js";
 export * from "./msme.js";
 export * from "./notifications.js";
 export * from "./resources.js";
+export * from "./schedule.js";
+export * from "./settings.js";
 export * from "./startups.js";
 export * from "./tickets.js";
 export * from "./validation.js";

@@ -76,7 +76,9 @@ describe("GET/PUT /api/users/me", () => {
     await agent.post("/api/auth/login").send({ email, password: "oldpass" });
 
     // Member-only actions wait until the profile is complete.
-    const blocked = await agent.post("/api/tickets").send({ equipment: "CNC", title: "x", description: "y" });
+    const blocked = await agent
+      .post("/api/tickets")
+      .send({ location: "CNC bay", title: "Noise", description: "Grinding noise from spindle" });
     expect(blocked.status).toBe(403);
     expect(blocked.body.code).toBe("PROFILE_INCOMPLETE");
 
@@ -84,9 +86,13 @@ describe("GET/PUT /api/users/me", () => {
       .put("/api/users/me")
       .send({ accountType: "student", name: "Old Student", email, phone: "9876543210", usn: "1CR20EC010" });
     expect(res.body.user).toMatchObject({ profileComplete: true, accountType: "student" });
-    expect((await agent.post("/api/tickets").send({ equipment: "CNC", title: "x", description: "y" })).status).toBe(
-      201,
-    );
+    expect(
+      (
+        await agent
+          .post("/api/tickets")
+          .send({ location: "CNC bay", title: "Noise", description: "Grinding noise from spindle" })
+      ).status,
+    ).toBe(201);
   });
 
   it("is not available to the admin account", async () => {
