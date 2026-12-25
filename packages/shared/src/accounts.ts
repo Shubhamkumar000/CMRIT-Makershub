@@ -1,6 +1,11 @@
-import isMobilePhone from "validator/lib/isMobilePhone.js";
+import isMobilePhoneModule from "validator/lib/isMobilePhone.js";
 import { z } from "zod";
 import { email, requiredString, requiredTrimmedString } from "./validation.js";
+
+// validator is CommonJS. Depending on the runtime (Vite, Vitest, Node running the bundled API), the default
+// import is either the function itself or a module wrapper whose `default` is the function.
+const isMobilePhone: typeof isMobilePhoneModule =
+  (isMobilePhoneModule as unknown as { default?: typeof isMobilePhoneModule }).default ?? isMobilePhoneModule;
 
 // Who someone is. Chosen at registration (admin is the configured system account, never self-service).
 export const ACCOUNT_TYPES = ["student", "faculty", "visitor"] as const;

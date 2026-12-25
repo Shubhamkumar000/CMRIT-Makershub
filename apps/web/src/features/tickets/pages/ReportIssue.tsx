@@ -25,7 +25,7 @@ const ReportIssue = () => {
   useEffect(() => {
     if (isLoading) return;
     if (!user) {
-      navigate("/student/login");
+      navigate("/login");
     }
   }, [isLoading, user, navigate]);
 

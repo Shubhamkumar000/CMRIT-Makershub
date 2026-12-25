@@ -34,7 +34,9 @@ npm run seed --workspace @makershub/api       # optional: sample admin, events a
 npm run dev                                   # API on :5000 and web app on :8080
 ```
 
-`apps/api/.env` needs at least `MONGODB_URI`, `JWT_SECRET` (generate with `openssl rand -base64 48`) and `ADMIN_PASSWORD` (12+ characters). The API refuses to start and says what is wrong if any of them is missing or weak. The web app talks to `http://localhost:5000/api` unless `VITE_API_BASE_URL` is set.
+`apps/api/.env` needs at least `MONGODB_URI`, `JWT_SECRET` (generate with `openssl rand -base64 48`) and `ADMIN_PASSWORD` (12+ characters). The API refuses to start and says what is wrong if any of them is missing or weak. The web app calls the API at `/api` on its own origin; in development Vite forwards that to `http://localhost:5000` (override with `VITE_DEV_API_TARGET`).
+
+Users register at `/login` as **Student** or **Faculty** (with a `@cmrit.ac.in` email) or **Others** (visitors). Without SMTP settings, emails are skipped and logged, and accounts work unverified.
 
 Admin login is at `/admin/login` with `ADMIN_USERNAME` (default `admin`) or `ADMIN_EMAIL`, and `ADMIN_PASSWORD`. There are no default credentials.
 
@@ -51,6 +53,8 @@ Run from the repository root.
 | `npm run typecheck` | TypeScript in every workspace |
 | `npm run build` | Production builds of the web app (`apps/web/dist`) and API (`apps/api/dist`) |
 | `npm run seed --workspace @makershub/api` | Development sample data; refuses production and non-local databases |
+| `npm run smoke --workspace @makershub/api` | Runs the built API (`dist/`) against a throwaway database, as production does |
+| `npm run migrate:001 --workspace @makershub/api` | Account-types migration (dry run; add `-- --apply` to write) |
 
 ## Working on the code
 

@@ -15,7 +15,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "seed": "tsx scripts/seed.ts",
-    "migrate:001": "tsx scripts/migrations/001-account-types.ts"
+    "migrate:001": "tsx scripts/migrations/001-account-types.ts",
+    "smoke": "tsx scripts/smoke-test.ts"
   },
   "dependencies": {
     "@makershub/shared": "*",

@@ -74,7 +74,7 @@ const StudentDashboard = () => {
   useEffect(() => {
     if (isLoading) return;
     if (!user) {
-      navigate("/student/login");
+      navigate("/login");
       return;
     }
 
@@ -124,8 +124,8 @@ const StudentDashboard = () => {
 
   if (isLoading || !user) return null;
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await logout();
     navigate("/");
   };
 
@@ -180,7 +180,7 @@ const StudentDashboard = () => {
       if (isCmrit) {
         doc.text(`USN: ${user.usn || "N/A"}`, 20, y);
         y += 8;
-        doc.text(`Branch: ${user.branch || "N/A"}`, 20, y);
+        doc.text(`Branch: ${user.department || "N/A"}`, 20, y);
         y += 8;
       }
       doc.text(`Student Type: ${isCmrit ? "CMRIT Student" : "External"}`, 20, y);

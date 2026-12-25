@@ -13,14 +13,18 @@ Report suspected vulnerabilities privately to the maintainers, not in a public i
 
 ## Protections in place
 
-- Passwords are hashed with bcrypt. Password-reset codes are random, single-use, expire after 15 minutes and lock after 5 wrong attempts. The reset endpoint gives the same answer whether or not an account exists.
+- Sessions: random 256-bit tokens in an `httpOnly`, `SameSite=Lax` cookie (`Secure` in production). The browser's JavaScript never sees them, and only their hashes are stored. Logout, "log out on all devices", password change/reset and blocking end sessions immediately.
+- CSRF: `SameSite=Lax` cookies, plus a production check that refuses data-changing requests whose `Origin` isn't in `CORS_ORIGINS`.
+- Passwords: bcrypt hashes; new passwords need 8+ characters with an uppercase letter, a lowercase letter and a number. Password-reset and password-change codes are random, single-use, expire after 15 minutes and lock after 5 wrong attempts (counted atomically). The reset and resend-verification endpoints give the same answer whether or not an account exists.
+- Email verification links are random, single-use, expire after 24 hours and are stored hashed.
 - The admin account can sign in only through the admin login, and its stored password is kept in step with `ADMIN_PASSWORD`.
 - Every request body is validated against a schema, and unknown fields are dropped (no mass assignment).
 - User search text is escaped before it is used in database regular expressions.
-- Production-only protections: rate limiting on failed auth attempts and on all API traffic, and a CORS allow-list. Helmet security headers apply in all environments.
+- Rate limiting applies in every environment: failed auth attempts, and all API traffic. CORS allow-list in production; Helmet security headers everywhere.
+- Students and faculty must register with a `@cmrit.ac.in` address; the admin email cannot be registered or claimed.
 - The dev server listens on localhost only.
 
-Planned: short-lived access tokens with httpOnly refresh cookies (Phase 2), a Content-Security-Policy and an access review (Phase 4).
+Planned: a Content-Security-Policy and an access review (Phase 4).
 
 ## Accepted dependency advisories
 

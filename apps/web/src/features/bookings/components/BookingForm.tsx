@@ -44,7 +44,7 @@ const BookingForm = ({ serviceName, icon: Icon, nominalFee, cmritFee }: BookingF
         description: "Please log in to book this service.",
         variant: "destructive",
       });
-      navigate("/student/login");
+      navigate("/login");
       return;
     }
 
@@ -53,7 +53,7 @@ const BookingForm = ({ serviceName, icon: Icon, nominalFee, cmritFee }: BookingF
       phone: user.phone || "",
       email: user.email || "",
       usn: user.usn || "",
-      branch: user.branch || "",
+      branch: "", // chosen on the form (not stored on the account)
     });
     setIsCmrit(user.isCmritStudent || false);
   }, [user, isLoading, navigate]);

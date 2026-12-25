@@ -69,7 +69,7 @@ const Hardware = () => {
         description: "Please log in as a student to book hardware.",
         variant: "destructive",
       });
-      navigate("/student/login");
+      navigate("/login");
       return;
     }
     setSelectedItem(item);
@@ -78,7 +78,7 @@ const Hardware = () => {
       phone: user.phone || "",
       email: user.email || "",
       usn: user.usn || "",
-      branch: user.branch || "",
+      branch: "", // chosen on the form (not stored on the account)
     });
     setIsCmrit(user.isCmritStudent || false);
     setDialogOpen(true);

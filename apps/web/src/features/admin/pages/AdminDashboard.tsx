@@ -29,6 +29,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Card } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/features/auth/hooks/useAuth";
 import campusBg from "@/assets/campus-bg.jpg";
 import { eventsAPI } from "@/features/events/api";
 import { ticketsAPI } from "@/features/tickets/api";
@@ -67,6 +68,7 @@ const emptyEquipment = { name: "", description: "", fee: 0, cmritFee: 0, quantit
 
 const AdminDashboard = () => {
   const navigate = useNavigate();
+  const { logout } = useAuth();
   const { toast } = useToast();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [tickets, setTickets] = useState<Ticket[]>([]);
@@ -278,12 +280,8 @@ const AdminDashboard = () => {
     }
   };
 
+  // Access is checked by the RequireAdmin route guard.
   useEffect(() => {
-    const isLoggedIn = localStorage.getItem("admin_logged_in") || sessionStorage.getItem("admin_logged_in");
-    if (isLoggedIn !== "true") {
-      navigate("/admin/login");
-      return;
-    }
     const refresh = async () => {
       if (document.hidden) return;
       try {
@@ -297,11 +295,8 @@ const AdminDashboard = () => {
     return () => clearInterval(interval);
   }, [navigate, activeTab]);
 
-  const handleLogout = () => {
-    localStorage.removeItem("admin_logged_in");
-    sessionStorage.removeItem("admin_logged_in");
-    localStorage.removeItem("authToken");
-    sessionStorage.removeItem("authToken");
+  const handleLogout = async () => {
+    await logout();
     navigate("/admin/login");
   };
   const handleClear = () => {
@@ -444,6 +439,14 @@ const AdminDashboard = () => {
             </div>
           </div>
           <div className="flex items-center gap-3">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => navigate("/admin/users")}
+              className="bg-transparent text-primary-foreground border-primary-foreground/30 hover:bg-primary-foreground/10 hover:text-primary-foreground"
+            >
+              <Users size={16} className="mr-1" /> Users
+            </Button>
             <Button
               variant="outline"
               size="sm"

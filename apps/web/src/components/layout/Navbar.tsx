@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Menu, X, LogIn, Search, ChevronDown, User as UserIcon } from "lucide-react";
 import cmritLogo from "@/assets/cmrit-logo.png";
 import { useAuth } from "@/features/auth/hooks/useAuth";
+import { dashboardPathFor, isAdminUser, isMsmeOwner } from "@/features/auth/user-helpers";
 
 const Navbar = () => {
   const [open, setOpen] = useState(false);
@@ -12,6 +13,26 @@ const Navbar = () => {
   const [startupMenuOpen, setStartupMenuOpen] = useState(false);
   const [mobileStartupOpen, setMobileStartupOpen] = useState(false);
   const navigate = useNavigate();
+
+  // Items of the account dropdown: what to show when logged in, and the two login choices otherwise.
+  const accountMenuItems: Array<{ label: string; path: string }> = user
+    ? [
+        { label: "My dashboard", path: dashboardPathFor(user) },
+        ...(isMsmeOwner(user) ? [{ label: "MSME dashboard", path: "/msme/dashboard" }] : []),
+        ...(isAdminUser(user) ? [] : [{ label: "My profile", path: "/profile" }]),
+      ]
+    : [
+        { label: "Login", path: "/login" },
+        { label: "Admin", path: "/admin/login" },
+      ];
+
+  const handleLogout = async () => {
+    setOpen(false);
+    setLoginMenuOpen(false);
+    setMobileLoginOpen(false);
+    await logout();
+    navigate("/");
+  };
 
   const links = [
     { label: "Home", href: "#home" },
@@ -59,6 +80,7 @@ const Navbar = () => {
   };
 
   return (
+    // The full menu needs ~1440px; below that the compact (hamburger) menu is used so Login is always reachable.
     <nav className="fixed top-0 left-0 right-0 z-50 border-b border-[#d4e9f3] bg-[#edf6fa]/95 text-[#1b4353] backdrop-blur-md shadow-sm">
       <div className="mx-auto flex h-[74px] w-full max-w-[1480px] items-center px-4 sm:px-6 lg:px-8 xl:px-10">
         <button
@@ -72,7 +94,7 @@ const Navbar = () => {
           </span>
         </button>
 
-        <div className="hidden min-w-0 flex-1 items-center lg:flex">
+        <div className="hidden min-w-0 flex-1 items-center min-[1440px]:flex">
           <div className="flex w-full items-center justify-between gap-5 xl:gap-7">
             {links.map((item) => (
               <button
@@ -132,27 +154,20 @@ const Navbar = () => {
                   </button>
                   {loginMenuOpen && (
                     <div className="absolute right-0 top-full mt-2 w-44 rounded-md border border-border bg-card p-1 shadow-lg text-foreground">
+                      {accountMenuItems.map((item) => (
+                        <button
+                          key={item.path}
+                          onClick={() => {
+                            setLoginMenuOpen(false);
+                            navigate(item.path);
+                          }}
+                          className="w-full rounded px-3 py-2 text-left text-sm font-medium text-foreground transition-colors hover:bg-accent"
+                        >
+                          {item.label}
+                        </button>
+                      ))}
                       <button
-                        onClick={() => {
-                          setLoginMenuOpen(false);
-                          navigate(
-                            user.role === "admin"
-                              ? "/admin/dashboard"
-                              : user.role === "msme"
-                                ? "/msme/dashboard"
-                                : "/student/dashboard",
-                          );
-                        }}
-                        className="w-full rounded px-3 py-2 text-left text-sm font-medium text-foreground transition-colors hover:bg-accent"
-                      >
-                        Dashboard
-                      </button>
-                      <button
-                        onClick={() => {
-                          setLoginMenuOpen(false);
-                          logout();
-                          navigate("/");
-                        }}
+                        onClick={handleLogout}
                         className="w-full rounded px-3 py-2 text-left text-sm font-medium text-destructive transition-colors hover:bg-accent"
                       >
                         Logout
@@ -173,24 +188,18 @@ const Navbar = () => {
                   </button>
                   {loginMenuOpen && (
                     <div className="absolute right-0 top-full mt-2 w-44 rounded-md border border-border bg-card p-1 shadow-lg text-foreground">
-                      <button
-                        onClick={() => {
-                          setLoginMenuOpen(false);
-                          navigate("/admin/login");
-                        }}
-                        className="w-full rounded px-3 py-2 text-left text-sm font-medium text-foreground transition-colors hover:bg-accent"
-                      >
-                        Admin Login
-                      </button>
-                      <button
-                        onClick={() => {
-                          setLoginMenuOpen(false);
-                          navigate("/student/login");
-                        }}
-                        className="w-full rounded px-3 py-2 text-left text-sm font-medium text-foreground transition-colors hover:bg-accent"
-                      >
-                        Student Login
-                      </button>
+                      {accountMenuItems.map((item) => (
+                        <button
+                          key={item.path}
+                          onClick={() => {
+                            setLoginMenuOpen(false);
+                            navigate(item.path);
+                          }}
+                          className="w-full rounded px-3 py-2 text-left text-sm font-medium text-foreground transition-colors hover:bg-accent"
+                        >
+                          {item.label}
+                        </button>
+                      ))}
                     </div>
                   )}
                 </>
@@ -208,7 +217,7 @@ const Navbar = () => {
             setOpen((prev) => !prev);
             setMobileLoginOpen(false);
           }}
-          className="ml-auto p-2 text-[#1b4353] lg:hidden"
+          className="ml-auto p-2 text-[#1b4353] min-[1440px]:hidden"
           aria-label="Toggle navigation"
         >
           {open ? <X size={24} /> : <Menu size={24} />}
@@ -216,7 +225,7 @@ const Navbar = () => {
       </div>
 
       {open && (
-        <div className="border-t border-[#d4e9f3] bg-[#edf6fa] px-4 pb-4 lg:hidden text-[#1b4353] shadow-inner">
+        <div className="border-t border-[#d4e9f3] bg-[#edf6fa] px-4 pb-4 min-[1440px]:hidden text-[#1b4353] shadow-inner">
           {links.map((item) => (
             <button
               key={item.label}
@@ -275,29 +284,21 @@ const Navbar = () => {
 
               {mobileLoginOpen && (
                 <div className="pl-6 space-y-1">
+                  {accountMenuItems.map((item) => (
+                    <button
+                      key={item.path}
+                      onClick={() => {
+                        setOpen(false);
+                        setMobileLoginOpen(false);
+                        navigate(item.path);
+                      }}
+                      className="block w-full py-2 text-left text-sm font-medium text-[#1b4353]/80 hover:text-primary pl-4"
+                    >
+                      {item.label}
+                    </button>
+                  ))}
                   <button
-                    onClick={() => {
-                      setOpen(false);
-                      setMobileLoginOpen(false);
-                      navigate(
-                        user.role === "admin"
-                          ? "/admin/dashboard"
-                          : user.role === "msme"
-                            ? "/msme/dashboard"
-                            : "/student/dashboard",
-                      );
-                    }}
-                    className="block w-full py-2 text-left text-sm font-medium text-[#1b4353]/80 hover:text-primary pl-4"
-                  >
-                    Dashboard
-                  </button>
-                  <button
-                    onClick={() => {
-                      setOpen(false);
-                      setMobileLoginOpen(false);
-                      logout();
-                      navigate("/");
-                    }}
+                    onClick={handleLogout}
                     className="block w-full py-2 text-left text-sm font-medium text-red-500 hover:text-red-400 pl-4"
                   >
                     Logout
@@ -319,26 +320,19 @@ const Navbar = () => {
 
               {mobileLoginOpen && (
                 <div className="pl-6 space-y-1">
-                  <button
-                    onClick={() => {
-                      setOpen(false);
-                      setMobileLoginOpen(false);
-                      navigate("/admin/login");
-                    }}
-                    className="block w-full py-2 text-left text-sm font-medium text-[#1b4353]/80 hover:text-primary pl-4"
-                  >
-                    Admin Login
-                  </button>
-                  <button
-                    onClick={() => {
-                      setOpen(false);
-                      setMobileLoginOpen(false);
-                      navigate("/student/login");
-                    }}
-                    className="block w-full py-2 text-left text-sm font-medium text-[#1b4353]/80 hover:text-primary pl-4"
-                  >
-                    Student Login
-                  </button>
+                  {accountMenuItems.map((item) => (
+                    <button
+                      key={item.path}
+                      onClick={() => {
+                        setOpen(false);
+                        setMobileLoginOpen(false);
+                        navigate(item.path);
+                      }}
+                      className="block w-full py-2 text-left text-sm font-medium text-[#1b4353]/80 hover:text-primary pl-4"
+                    >
+                      {item.label}
+                    </button>
+                  ))}
                 </div>
               )}
             </>

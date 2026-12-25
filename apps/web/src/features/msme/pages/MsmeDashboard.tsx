@@ -12,6 +12,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/features/auth/hooks/useAuth";
+import { isAdminUser, isMsmeOwner } from "@/features/auth/user-helpers";
 import { msmeAPI } from "@/features/msme/api";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
@@ -113,10 +114,10 @@ const MsmeDashboard = () => {
   useEffect(() => {
     if (isLoading) return;
     if (!user) {
-      navigate("/student/login");
+      navigate("/login");
       return;
     }
-    if (user.role !== "msme" && user.role !== "admin") {
+    if (!isMsmeOwner(user) && !isAdminUser(user)) {
       navigate("/msme/onboard");
       return;
     }

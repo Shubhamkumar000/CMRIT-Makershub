@@ -1,10 +1,26 @@
 // Low-level HTTP client shared by every feature's api.ts.
-export const API_BASE_URL: string = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
+// The API is always reached on the same origin at /api: Vite proxies it in development (see vite.config.ts) and
+// Vercel rewrites it to Render in production (see vercel.json). Same-origin requests keep the httpOnly session
+// cookie first-party. Deliberately not configurable: calling the API on another origin would break sessions.
+export const API_BASE_URL = "/api";
 
-export const getAuthToken = (): string | null =>
-  sessionStorage.getItem("authToken") || localStorage.getItem("authToken");
+// Dispatched when the API says the session is no longer valid, so the auth state can reset.
+export const SESSION_EXPIRED_EVENT = "makershub:session-expired";
 
-type ErrorBody = { message?: string; errors?: Array<{ msg?: string }> };
+type ErrorBody = { message?: string; code?: string; errors?: Array<{ path?: string; msg?: string }> };
+
+// An API error carrying the server's message, code and per-field errors.
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public readonly status: number,
+    public readonly code?: string,
+    public readonly fieldErrors: Array<{ path?: string; msg?: string }> = [],
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
 
 // Turns an error response body into the most useful message for the user.
 export const getErrorMessage = (body: ErrorBody, status: number): string => {
@@ -12,53 +28,36 @@ export const getErrorMessage = (body: ErrorBody, status: number): string => {
   return validationMessage || body.message || `HTTP error! status: ${status}`;
 };
 
-// JSON request with the stored auth token attached. Throws an Error carrying the server's message on failure.
+const toApiError = async (response: Response) => {
+  const body: ErrorBody = await response.json().catch(() => ({}));
+  if (response.status === 401) window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+  return new ApiError(getErrorMessage(body, response.status), response.status, body.code, body.errors ?? []);
+};
+
+// JSON request with the session cookie. Throws an ApiError carrying the server's message on failure.
 export const apiRequest = async (endpoint: string, options: RequestInit = {}) => {
-  const token = getAuthToken();
-
-  const config: RequestInit = {
+  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
     ...options,
-    headers: {
-      "Content-Type": "application/json",
-      ...(token && { Authorization: `Bearer ${token}` }),
-      ...options.headers,
-    },
-  };
-
-  try {
-    const response = await fetch(`${API_BASE_URL}${endpoint}`, config);
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(getErrorMessage(errorData, response.status));
-    }
-
-    return await response.json();
-  } catch (error) {
-    console.error("API request error:", error);
-    throw error;
-  }
+    credentials: "include",
+    headers: { "Content-Type": "application/json", ...options.headers },
+  });
+  if (!response.ok) throw await toApiError(response);
+  return response.json();
 };
 
 // Multipart upload of a single file under `fieldName`.
 export const uploadRequest = async (endpoint: string, file: File, fieldName: string, fallbackMessage?: string) => {
-  const token = getAuthToken();
   const formData = new FormData();
   formData.append(fieldName, file);
-
   const response = await fetch(`${API_BASE_URL}${endpoint}`, {
     method: "POST",
-    headers: {
-      ...(token && { Authorization: `Bearer ${token}` }),
-    },
+    credentials: "include",
     body: formData,
   });
-
   if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}));
-    throw new Error(errorData.message || fallbackMessage || `HTTP error! status: ${response.status}`);
+    const error = await toApiError(response);
+    throw new ApiError(error.message || fallbackMessage || "Upload failed", error.status, error.code);
   }
-
   return response.json();
 };
 

@@ -7,6 +7,10 @@ export default defineConfig({
   server: {
     // Localhost only by default. Run `npm run dev -- --host` to expose it on your network deliberately.
     port: 8080,
+    // The API is reached at /api on the same origin (as in production via Vercel), so the session cookie works.
+    proxy: {
+      "/api": { target: process.env.VITE_DEV_API_TARGET ?? "http://localhost:5000", changeOrigin: true },
+    },
     hmr: {
       overlay: false,
     },

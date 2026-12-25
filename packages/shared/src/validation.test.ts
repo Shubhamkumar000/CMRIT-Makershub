@@ -76,9 +76,12 @@ describe("registerSchema", () => {
     );
   });
 
-  it.each(["short1A", "alllowercase1", "ALLUPPERCASE1", "NoNumbersHere"])("rejects the weak password %s", (password) => {
-    expect(firstError(registerSchema.safeParse({ ...student, password }))).toMatch(/at least 8 characters/);
-  });
+  it.each(["short1A", "alllowercase1", "ALLUPPERCASE1", "NoNumbersHere"])(
+    "rejects the weak password %s",
+    (password) => {
+      expect(firstError(registerSchema.safeParse({ ...student, password }))).toMatch(/at least 8 characters/);
+    },
+  );
 
   it("requires a valid phone number and drops unknown fields", () => {
     expect(firstError(registerSchema.safeParse({ ...student, phone: "12" }))).toBe("Enter a valid phone number");

@@ -37,7 +37,7 @@ const supportOptions = [
 
 const MsmeOnboard = () => {
   const navigate = useNavigate();
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, refreshUser } = useAuth();
   const [checkingProfile, setCheckingProfile] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [successData, setSuccessData] = useState<any>(null);
@@ -67,7 +67,7 @@ const MsmeOnboard = () => {
         description: "Please log in to connect your MSME.",
         variant: "destructive",
       });
-      navigate("/student/login");
+      navigate("/login");
       return;
     }
 
@@ -213,9 +213,10 @@ const MsmeOnboard = () => {
             </p>
 
             <Button
-              onClick={() => {
-                // Force a reload of the auth state or navigation so navbar refreshes role
-                window.location.href = "/msme/dashboard";
+              onClick={async () => {
+                // Pick up the new MSME role before opening the dashboard.
+                await refreshUser();
+                navigate("/msme/dashboard");
               }}
               size="lg"
               className="w-full rounded-xl font-bold py-6 text-base"

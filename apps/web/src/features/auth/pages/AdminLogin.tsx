@@ -10,7 +10,7 @@ import { useAuth } from "@/features/auth/hooks/useAuth";
 
 const AdminLogin = () => {
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const { user, adminLogin } = useAuth();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -18,25 +18,21 @@ const AdminLogin = () => {
   const [isForgotOpen, setIsForgotOpen] = useState(false);
 
   useEffect(() => {
-    const isAdminLoggedIn = localStorage.getItem("admin_logged_in") || sessionStorage.getItem("admin_logged_in");
-    if (isAdminLoggedIn === "true") {
-      navigate("/admin/dashboard");
-    }
-  }, [navigate]);
+    if (user?.accountType === "admin") navigate("/admin/dashboard", { replace: true });
+  }, [user, navigate]);
 
   const handleLogin = async () => {
     if (isSubmitting) return;
     setIsSubmitting(true);
-
-    const result = await login(username, password, true);
-    if (!result.success) {
-      toast({ title: result.error || "Login Failed", description: "Invalid credentials.", variant: "destructive" });
+    try {
+      await adminLogin(username, password);
+      toast({ title: "Welcome, Admin!", description: "Redirecting to dashboard..." });
+      navigate("/admin/dashboard");
+    } catch (error) {
+      toast({ title: error instanceof Error ? error.message : "Login failed", variant: "destructive" });
+    } finally {
       setIsSubmitting(false);
-      return;
     }
-
-    toast({ title: "Welcome, Admin!", description: "Redirecting to dashboard..." });
-    navigate("/admin/dashboard");
   };
 
   return (

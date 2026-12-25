@@ -40,3 +40,6 @@ jobs:
 
       - run: npm test
       - run: npm run build
+
+      # Runs the bundled API exactly as production does, to catch bundling problems unit tests can't see.
+      - run: npm run smoke --workspace @makershub/api

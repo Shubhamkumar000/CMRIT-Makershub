@@ -16,13 +16,14 @@ The free Render instance sleeps after inactivity, so the first request after a q
 
 ## Web app (Vercel)
 
-`vercel.json` makes Vercel install the whole workspace (`npm ci`), build the web workspace (`npm run build:web`) and serve `apps/web/dist`, with every path rewritten to `index.html` so refreshing a deep link works.
+`vercel.json` makes Vercel:
+- install the whole workspace (`npm ci`) and build the web workspace (`npm run build:web`), serving `apps/web/dist`;
+- **forward `/api/*` to the Render API**, so the browser only ever talks to the Vercel domain and the session cookie is first-party;
+- rewrite every other path to `index.html`, so refreshing a deep link works.
 
-The project's **Root Directory stays the repository root**; `vercel.json` overrides the build settings.
+The project's **Root Directory stays the repository root**; `vercel.json` overrides the build settings. No environment variables are needed. The old `VITE_API_BASE_URL` is no longer read and can be deleted.
 
-| Variable | Value |
-| --- | --- |
-| `VITE_API_BASE_URL` | `https://cmrit-makershub.onrender.com/api` (baked in at build time) |
+Preview deployments forward `/api` to the production API too. Their origin isn't in `CORS_ORIGINS`, so the API refuses their data-changing requests (logins included): previews are read-only. Vercel's proxy waits up to 120 seconds, which covers Render's cold start.
 
 ## API (Render)
 
@@ -47,7 +48,10 @@ The API validates these at startup and **refuses to start** with a clear message
 | `JWT_SECRET` | yes | 32+ characters; `openssl rand -base64 48` |
 | `ADMIN_PASSWORD` | yes | 12+ characters; the published old default is rejected |
 | `ADMIN_USERNAME`, `ADMIN_EMAIL` | no | Default `admin` / `admin@cmrit.ac.in` |
-| `CORS_ORIGINS` | in production | Comma-separated, e.g. `https://cmrit-makershub.vercel.app` |
+| `CORS_ORIGINS` | in production | Comma-separated, e.g. `https://cmrit-makershub.vercel.app`. Also the allow-list for data-changing requests. |
+| `APP_URL` | in production | The web app's URL, used in email links, e.g. `https://cmrit-makershub.vercel.app` |
+| `REQUIRE_EMAIL_VERIFICATION` | no | `true` blocks login until the emailed link is clicked. Default `false`. The API refuses to start with `true` unless SMTP is set up. |
+| `SESSION_TTL_DAYS` | no | Days a session stays valid without use. Default 30. |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | for uploads | Uploads return an error until all three are set |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | for email | `EMAIL_USER` / `EMAIL_PASS` / `EMAIL_FROM` are still accepted |
 | `RATE_LIMIT_WINDOW_MS`, `RATE_LIMIT_MAX`, `AUTH_RATE_LIMIT_MAX` | no | Defaults: 15 minutes, 300 requests, 30 failed auth attempts |
@@ -75,6 +79,26 @@ Phase 1 moved the backend from `backend/` to `apps/api/` and converted it to Typ
 3. Merge the Phase 1 pull request. Render deploys automatically.
 4. Watch the deploy logs for `API listening`, then check `/api/health`, log in as a student and as the admin on the live site, and open the admin dashboard.
 5. If anything fails: roll back as described above and restore the old settings (Root Directory `backend`, its previous build/start commands).
+
+## One-time: releasing Phase 2 (accounts and sessions)
+
+Phase 2 replaces token logins with session cookies and introduces account types. Everyone has to log in once more afterwards.
+
+1. **Back up the database** (Atlas → cluster → Backup, or `mongodump`).
+2. **Run the migration as a dry run** against production from a developer machine. It changes nothing; it prints how many accounts it would update and how many will be asked to complete their profile:
+   `MONGODB_URI=<production URI> JWT_SECRET=<any 32+ chars> ADMIN_PASSWORD=<any 12+ chars> npm run migrate:001 --workspace @makershub/api`
+3. If the numbers look right, run it again with `-- --apply`. It's safe to repeat, and it keeps the old `role` field, so the previous version keeps working if you need to roll back.
+4. On Render, add `APP_URL=https://cmrit-makershub.vercel.app` (required now). Leave `REQUIRE_EMAIL_VERIFICATION` unset until email is confirmed working.
+5. Merge the pull request. After both deploys finish, check:
+   - registration and login work at `/login`;
+   - `/admin/login` works, and the admin dashboard has a **Users** button;
+   - an older account is sent to "Complete your profile" after logging in.
+
+### Turning on email verification
+
+1. On Render, set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` and `SMTP_FROM` for the platform's mailbox. For Gmail or Google Workspace, use an **app password**, not the account password.
+2. Register a test account and confirm the verification email arrives, and that its link opens `/verify-email` and verifies the account.
+3. Set `REQUIRE_EMAIL_VERIFICATION=true`. New accounts must then verify before logging in. Existing unverified accounts can use "Resend the verification link" from the login page.
 
 ## Secret rotation
 

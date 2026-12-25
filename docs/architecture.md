@@ -11,7 +11,8 @@
 
 - The web app is a static single-page app. Vercel serves `index.html` for every path (`vercel.json` rewrite) and React Router handles routing in the browser.
 - The API is a single stateless Express process. All state lives in MongoDB; files live in Cloudinary.
-- Authentication: `POST /api/auth/login` (or `/admin-login`) returns a JWT, which the web app stores and sends as `Authorization: Bearer <token>`. The API verifies the signature with `JWT_SECRET` and loads the user from the database on every request. (Phase 2 moves to short-lived tokens with an httpOnly refresh cookie.)
+- The web app calls the API on its own origin at `/api`. Vercel rewrites that path to Render, and in development Vite proxies it. Keeping requests same-origin makes the session cookie first-party.
+- Authentication uses server-side sessions. Logging in (`POST /api/auth/login`, or `/admin-login` for the admin) creates a session document and sets an `httpOnly`, `SameSite=Lax` cookie (`mh_session`, `Secure` in production) holding a random token. Only the token's SHA-256 hash is stored. Every request looks the session and user up, so logout, password changes and blocking take effect immediately. Sessions expire after `SESSION_TTL_DAYS` (default 30) without use. See [decision 0005](decisions/0005-server-side-sessions.md).
 
 ## Monorepo
 
@@ -35,13 +36,15 @@ src/
   lib/                 logger (pino), errors (AppError), mailer, storage (Cloudinary), crypto, regex helpers
   middleware/          auth, validateBody, error handler, rate limits, uploads (multer)
   modules/<area>/      One folder per business area (see below)
+scripts/migrations/    Data migrations (dry run by default)
+scripts/smoke-test.ts  Runs the built server like production (also run in CI)
   test/                Test harness and fixtures
 scripts/seed.ts        Development sample data
 ```
 
 ### Module pattern
 
-Every area (`auth`, `bookings`, `events`, `inventory`, `tickets`, `notifications`, `uploads`, `msme`, `resources`, `startups`, `health`) has the same files:
+Every area (`auth`, `users`, `admin-users`, `bookings`, `events`, `inventory`, `tickets`, `notifications`, `uploads`, `msme`, `resources`, `startups`, `health`) follows the same pattern:
 
 | File | Responsibility |
 | --- | --- |
@@ -71,14 +74,25 @@ Every error response has the same shape:
 
 `errors` is present for validation failures. Expected failures are thrown as `AppError` (`badRequest`, `notFound`, `forbidden` and so on). Mongoose cast/validation errors, malformed JSON and upload errors become 400s. Anything unexpected is logged and returned as a 500 without internal details.
 
-### Roles
+### Accounts, roles and access
 
-| Role | Can do |
+Every account has one **account type** (who the person is) and any number of **roles** (what they can additionally do). See [decision 0006](decisions/0006-account-types-and-roles.md).
+
+| Account type | Registers with | Details |
+| --- | --- | --- |
+| `student` | a `@cmrit.ac.in` email | USN, phone |
+| `faculty` | a `@cmrit.ac.in` email | department, HOD name, phone |
+| `visitor` ("Others") | any email | institution, place, purpose, phone |
+| `admin` | n/a: the single system account from `ADMIN_*` variables | n/a |
+
+| Access | Who |
 | --- | --- |
 | Anonymous | Browse events, inventory, published resources and startups; submit an application |
-| `student` | Book, raise tickets, see own bookings/tickets/notifications/application, onboard an MSME |
-| `msme` | Everything a student can, plus manage their MSME profile and support requests |
-| `admin` | Manage everything. A single admin account whose credentials come from `ADMIN_*` environment variables |
+| Member (`requireMember`) | Students, faculty and visitors with a completed profile: book, raise tickets, onboard an MSME, see their own records |
+| `msme` role | Members who onboarded an MSME: manage their MSME profile and support requests |
+| Admin (`requireAdmin`) | Everything, including the users screen (search, block/unblock) |
+
+Accounts created before account types existed have `accountType: null`. They log in normally but must complete their profile before member actions (`PROFILE_INCOMPLETE`). Blocked accounts cannot log in, and blocking ends their sessions. When `REQUIRE_EMAIL_VERIFICATION=true`, accounts must click the emailed link before logging in.
 
 ## Web app (`apps/web`)
 
@@ -93,7 +107,7 @@ src/
   styles/globals.css      Tailwind and theme variables
 ```
 
-The API base URL comes from `VITE_API_BASE_URL` at build time.
+Auth state lives in one place: `AuthProvider` (`features/auth`) loads `/api/auth/me` once and is read through `useAuth()`. Routes are protected in `app/guards.tsx` (`RequireAuth`, `RequireMember`, `RequireAdmin`). The API is always called at `/api` on the same origin (`lib/http.ts`), and a 401 from any call resets the auth state.
 
 ## Testing
 
@@ -103,4 +117,4 @@ The API base URL comes from `VITE_API_BASE_URL` at build time.
 
 ## Data model
 
-MongoDB collections (Mongoose model → collection): `User → users`, `Booking → bookings`, `Event → events`, `Inventory → inventories`, `Ticket → tickets`, `Notification → notifications`, `MSME → msmes`, `SupportRequest → supportrequests`, `Resource → resources`, `StartupApplication → startupapplications`. Field definitions live in each module's `*.model.ts`. Known data-shape problems (free-text dates, notifications tied only to tickets) are listed in [known-issues.md](known-issues.md).
+MongoDB collections (Mongoose model → collection): `User → users`, `Session → sessions` (TTL-indexed), `Booking → bookings`, `Event → events`, `Inventory → inventories`, `Ticket → tickets`, `Notification → notifications`, `MSME → msmes`, `SupportRequest → supportrequests`, `Resource → resources`, `StartupApplication → startupapplications`. Field definitions live in each module's `*.model.ts`. Known data-shape problems (free-text dates, notifications tied only to tickets) are listed in [known-issues.md](known-issues.md).
