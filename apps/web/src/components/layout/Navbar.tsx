@@ -1,0 +1,347 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Menu, X, LogIn, Search, ChevronDown, User as UserIcon } from "lucide-react";
+import cmritLogo from "@/assets/cmrit-logo.png";
+import { useAuth } from "@/features/auth/hooks/useAuth";
+
+const Navbar = () => {
+  const [open, setOpen] = useState(false);
+  const { user, logout } = useAuth();
+  const [loginMenuOpen, setLoginMenuOpen] = useState(false);
+  const [mobileLoginOpen, setMobileLoginOpen] = useState(false);
+  const [startupMenuOpen, setStartupMenuOpen] = useState(false);
+  const [mobileStartupOpen, setMobileStartupOpen] = useState(false);
+  const navigate = useNavigate();
+
+  const links = [
+    { label: "Home", href: "#home" },
+    { label: "About", href: "#about" },
+    { label: "Our Services", href: "#services" },
+    { label: "Our Programs", href: "#programs" },
+    { label: "MSME - HI", href: "/msme-hi" },
+    { label: "Resources", href: "/resources" },
+    { label: "Events", href: "#events", hasDropdown: true },
+    { label: "Contact Us", href: "#contact" },
+  ];
+
+  const goToSection = (href: string) => {
+    if (!href.startsWith("#")) {
+      setOpen(false);
+      setMobileLoginOpen(false);
+      setMobileStartupOpen(false);
+      setLoginMenuOpen(false);
+      setStartupMenuOpen(false);
+      navigate(href);
+      return;
+    }
+    const targetId = href.replace("#", "");
+
+    setOpen(false);
+    setMobileLoginOpen(false);
+    setMobileStartupOpen(false);
+    setLoginMenuOpen(false);
+    setStartupMenuOpen(false);
+
+    if (window.location.pathname !== "/") {
+      navigate(`/${href}`);
+      return;
+    }
+
+    if (!targetId) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+
+    const section = document.getElementById(targetId);
+    if (section) {
+      section.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
+
+  return (
+    <nav className="fixed top-0 left-0 right-0 z-50 border-b border-[#d4e9f3] bg-[#edf6fa]/95 text-[#1b4353] backdrop-blur-md shadow-sm">
+      <div className="mx-auto flex h-[74px] w-full max-w-[1480px] items-center px-4 sm:px-6 lg:px-8 xl:px-10">
+        <button
+          onClick={() => goToSection("#home")}
+          className="flex shrink-0 items-center gap-3 pr-8 text-left"
+          aria-label="Go to home"
+        >
+          <img src={cmritLogo} alt="CMRIT Logo" className="h-9 w-9 object-contain" />
+          <span className="whitespace-nowrap text-sm font-semibold tracking-wide text-[#1b4353] sm:text-xl">
+            CMRIT INCUBATION CENTER
+          </span>
+        </button>
+
+        <div className="hidden min-w-0 flex-1 items-center lg:flex">
+          <div className="flex w-full items-center justify-between gap-5 xl:gap-7">
+            {links.map((item) => (
+              <button
+                key={item.label}
+                onClick={() => goToSection(item.href)}
+                className="flex shrink-0 items-center gap-1 whitespace-nowrap text-[14px] font-semibold text-[#1b4353]/90 transition-colors hover:text-primary xl:text-[15px]"
+              >
+                {item.label}
+                {item.hasDropdown ? <ChevronDown size={16} /> : null}
+              </button>
+            ))}
+
+            <div className="relative shrink-0">
+              <button
+                onClick={() => setStartupMenuOpen((prev) => !prev)}
+                className="flex items-center gap-1 whitespace-nowrap text-[14px] font-semibold text-[#1b4353]/90 transition-colors hover:text-primary xl:text-[15px]"
+                aria-label="Startups menu"
+              >
+                Our Startups
+                <ChevronDown size={16} className={`transition-transform ${startupMenuOpen ? "rotate-180" : ""}`} />
+              </button>
+              {startupMenuOpen && (
+                <div className="absolute right-0 top-full mt-2 w-48 rounded-md border border-border bg-card p-1 shadow-lg text-foreground">
+                  <button
+                    onClick={() => {
+                      setStartupMenuOpen(false);
+                      navigate("/startups/student");
+                    }}
+                    className="w-full rounded px-3 py-2 text-left text-sm font-medium text-foreground transition-colors hover:bg-accent"
+                  >
+                    Student Startup
+                  </button>
+                  <button
+                    onClick={() => {
+                      setStartupMenuOpen(false);
+                      navigate("/startups/faculty");
+                    }}
+                    className="w-full rounded px-3 py-2 text-left text-sm font-medium text-foreground transition-colors hover:bg-accent"
+                  >
+                    Faculty Startup
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div className="relative shrink-0">
+              {user ? (
+                <>
+                  <button
+                    onClick={() => setLoginMenuOpen((prev) => !prev)}
+                    className="flex items-center gap-1.5 whitespace-nowrap text-[14px] font-semibold text-[#1b4353]/90 transition-colors hover:text-primary xl:text-[15px]"
+                    aria-label="Profile menu"
+                  >
+                    <UserIcon size={16} />
+                    {user.name}
+                    <ChevronDown size={16} className={`transition-transform ${loginMenuOpen ? "rotate-180" : ""}`} />
+                  </button>
+                  {loginMenuOpen && (
+                    <div className="absolute right-0 top-full mt-2 w-44 rounded-md border border-border bg-card p-1 shadow-lg text-foreground">
+                      <button
+                        onClick={() => {
+                          setLoginMenuOpen(false);
+                          navigate(user.role === "admin" ? "/admin/dashboard" : user.role === "msme" ? "/msme/dashboard" : "/student/dashboard");
+                        }}
+                        className="w-full rounded px-3 py-2 text-left text-sm font-medium text-foreground transition-colors hover:bg-accent"
+                      >
+                        Dashboard
+                      </button>
+                      <button
+                        onClick={() => {
+                          setLoginMenuOpen(false);
+                          logout();
+                          navigate("/");
+                        }}
+                        className="w-full rounded px-3 py-2 text-left text-sm font-medium text-destructive transition-colors hover:bg-accent"
+                      >
+                        Logout
+                      </button>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <>
+                  <button
+                    onClick={() => setLoginMenuOpen((prev) => !prev)}
+                    className="flex items-center gap-1.5 whitespace-nowrap text-[14px] font-semibold text-[#1b4353]/90 transition-colors hover:text-primary xl:text-[15px]"
+                    aria-label="Login menu"
+                  >
+                    <LogIn size={16} />
+                    Login
+                    <ChevronDown size={16} className={`transition-transform ${loginMenuOpen ? "rotate-180" : ""}`} />
+                  </button>
+                  {loginMenuOpen && (
+                    <div className="absolute right-0 top-full mt-2 w-44 rounded-md border border-border bg-card p-1 shadow-lg text-foreground">
+                      <button
+                        onClick={() => {
+                          setLoginMenuOpen(false);
+                          navigate("/admin/login");
+                        }}
+                        className="w-full rounded px-3 py-2 text-left text-sm font-medium text-foreground transition-colors hover:bg-accent"
+                      >
+                        Admin Login
+                      </button>
+                      <button
+                        onClick={() => {
+                          setLoginMenuOpen(false);
+                          navigate("/student/login");
+                        }}
+                        className="w-full rounded px-3 py-2 text-left text-sm font-medium text-foreground transition-colors hover:bg-accent"
+                      >
+                        Student Login
+                      </button>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+
+            <button aria-label="Search" className="shrink-0 text-[#1b4353]/90 transition-colors hover:text-primary">
+              <Search size={22} />
+            </button>
+          </div>
+        </div>
+
+        <button
+          onClick={() => {
+            setOpen((prev) => !prev);
+            setMobileLoginOpen(false);
+          }}
+          className="ml-auto p-2 text-[#1b4353] lg:hidden"
+          aria-label="Toggle navigation"
+        >
+          {open ? <X size={24} /> : <Menu size={24} />}
+        </button>
+      </div>
+
+      {open && (
+        <div className="border-t border-[#d4e9f3] bg-[#edf6fa] px-4 pb-4 lg:hidden text-[#1b4353] shadow-inner">
+          {links.map((item) => (
+            <button
+              key={item.label}
+              onClick={() => goToSection(item.href)}
+              className="flex w-full items-center justify-between py-3 text-sm font-medium text-[#1b4353]/90 hover:text-primary"
+            >
+              <span>{item.label}</span>
+              {item.hasDropdown ? <ChevronDown size={16} /> : null}
+            </button>
+          ))}
+
+          <button
+            onClick={() => setMobileStartupOpen((prev) => !prev)}
+            className="flex w-full items-center justify-between py-3 text-sm font-medium text-[#1b4353]/90 hover:text-primary"
+          >
+            <span>Our Startups</span>
+            <ChevronDown size={16} className={`transition-transform ${mobileStartupOpen ? "rotate-180" : ""}`} />
+          </button>
+
+          {mobileStartupOpen && (
+            <div className="pl-6 space-y-1">
+              <button
+                onClick={() => {
+                  setOpen(false);
+                  setMobileStartupOpen(false);
+                  navigate("/startups/student");
+                }}
+                className="block w-full py-2 text-left text-sm font-medium text-[#1b4353]/80 hover:text-primary pl-4"
+              >
+                Student Startup
+              </button>
+              <button
+                onClick={() => {
+                  setOpen(false);
+                  setMobileStartupOpen(false);
+                  navigate("/startups/faculty");
+                }}
+                className="block w-full py-2 text-left text-sm font-medium text-[#1b4353]/80 hover:text-primary pl-4"
+              >
+                Faculty Startup
+              </button>
+            </div>
+          )}
+
+          {user ? (
+            <>
+              <button
+                onClick={() => setMobileLoginOpen((prev) => !prev)}
+                className="flex w-full items-center justify-between py-3 text-sm font-medium text-[#1b4353]/90 hover:text-primary"
+              >
+                <span className="flex items-center gap-1.5">
+                  <UserIcon size={16} /> {user.name}
+                </span>
+                <ChevronDown size={16} className={`transition-transform ${mobileLoginOpen ? "rotate-180" : ""}`} />
+              </button>
+
+              {mobileLoginOpen && (
+                <div className="pl-6 space-y-1">
+                  <button
+                    onClick={() => {
+                      setOpen(false);
+                      setMobileLoginOpen(false);
+                      navigate(user.role === "admin" ? "/admin/dashboard" : user.role === "msme" ? "/msme/dashboard" : "/student/dashboard");
+                    }}
+                    className="block w-full py-2 text-left text-sm font-medium text-[#1b4353]/80 hover:text-primary pl-4"
+                  >
+                    Dashboard
+                  </button>
+                  <button
+                    onClick={() => {
+                      setOpen(false);
+                      setMobileLoginOpen(false);
+                      logout();
+                      navigate("/");
+                    }}
+                    className="block w-full py-2 text-left text-sm font-medium text-red-500 hover:text-red-400 pl-4"
+                  >
+                    Logout
+                  </button>
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              <button
+                onClick={() => setMobileLoginOpen((prev) => !prev)}
+                className="flex w-full items-center justify-between py-3 text-sm font-medium text-[#1b4353]/90 hover:text-primary"
+              >
+                <span className="flex items-center gap-1.5">
+                  <LogIn size={16} /> Login
+                </span>
+                <ChevronDown size={16} className={`transition-transform ${mobileLoginOpen ? "rotate-180" : ""}`} />
+              </button>
+
+              {mobileLoginOpen && (
+                <div className="pl-6 space-y-1">
+                  <button
+                    onClick={() => {
+                      setOpen(false);
+                      setMobileLoginOpen(false);
+                      navigate("/admin/login");
+                    }}
+                    className="block w-full py-2 text-left text-sm font-medium text-[#1b4353]/80 hover:text-primary pl-4"
+                  >
+                    Admin Login
+                  </button>
+                  <button
+                    onClick={() => {
+                      setOpen(false);
+                      setMobileLoginOpen(false);
+                      navigate("/student/login");
+                    }}
+                    className="block w-full py-2 text-left text-sm font-medium text-[#1b4353]/80 hover:text-primary pl-4"
+                  >
+                    Student Login
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+
+          <button
+            className="flex w-full items-center gap-1.5 py-3 text-sm font-medium text-[#1b4353]/90 hover:text-primary"
+            aria-label="Search"
+          >
+            <Search size={16} /> Search
+          </button>
+        </div>
+      )}
+    </nav>
+  );
+};
+
+export default Navbar;
