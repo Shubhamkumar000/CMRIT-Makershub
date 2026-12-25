@@ -1,21 +1,44 @@
 import express from 'express';
 import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';
 import { body, validationResult } from 'express-validator';
 import User from '../models/User.js';
-import { authenticateToken, requireAdmin } from '../middleware/auth.js';
+import { authenticateToken } from '../middleware/auth.js';
 import { sendPasswordResetEmail } from '../utils/sendEmail.js';
+import {
+  OTP_EXPIRY_MINUTES,
+  OTP_MAX_ATTEMPTS,
+  generateAuthToken,
+  generateOtp,
+  generateUnusablePassword,
+  hashOtp,
+  safeEqualStrings
+} from '../utils/security.js';
 
 const router = express.Router();
 
+const BCRYPT_ROUNDS = 12;
+const GENERIC_LOGIN_ERROR = 'Invalid credentials';
+const GENERIC_ADMIN_LOGIN_ERROR = 'Invalid admin credentials';
+const GENERIC_RESET_REQUEST_MESSAGE = 'If an account is eligible for password reset, a verification code has been sent to your email address.';
+const GENERIC_RESET_ERROR = 'Invalid or expired password reset code';
+
+// Precomputed dummy hash to equalize timing when user does not exist or is ineligible
+let dummyHashPromise = null;
+const getDummyHash = () => {
+  if (!dummyHashPromise) {
+    dummyHashPromise = bcrypt.hash(generateUnusablePassword(), 10);
+  }
+  return dummyHashPromise;
+};
+
 // Register student
 router.post('/register', [
-  body('name').trim().notEmpty().withMessage('Name is required'),
+  body('name').isString().trim().notEmpty().withMessage('Name is required'),
   body('email').isEmail().withMessage('Valid email is required'),
-  body('password').isLength({ min: 6 }).withMessage('Password must be at least 6 characters'),
+  body('password').isString().isLength({ min: 6 }).withMessage('Password must be at least 6 characters'),
   body('phone').optional().isMobilePhone('any').withMessage('Valid phone number required'),
-  body('usn').optional().trim(),
-  body('branch').optional().trim()
+  body('usn').optional().isString().trim(),
+  body('branch').optional().isString().trim()
 ], async (req, res) => {
   try {
     const errors = validationResult(req);
@@ -24,39 +47,36 @@ router.post('/register', [
     }
 
     const { name, email, password, phone, usn, branch } = req.body;
-    
+    const normalizedEmail = email.trim().toLowerCase();
+
     // Check if user already exists
-    const existingUser = await User.findOne({ email });
+    const existingUser = await User.findOne({ email: normalizedEmail });
     if (existingUser) {
       return res.status(400).json({ message: 'Email already registered' });
     }
 
     // Hash password
-    const hashedPassword = await bcrypt.hash(password, 10);
+    const hashedPassword = await bcrypt.hash(password, BCRYPT_ROUNDS);
 
     // Determine if CMRIT student
     const isCmritStudent = !!(usn && branch);
 
-    // Create user
+    // Create user (always student role)
     const user = new User({
       name,
-      email,
+      email: normalizedEmail,
       password: hashedPassword,
       role: 'student',
       phone,
       usn: isCmritStudent ? usn : undefined,
       branch: isCmritStudent ? branch : undefined,
-      isCmritStudent
+      isCmritStudent,
+      tokenVersion: 0
     });
 
     await user.save();
 
-    // Generate JWT token
-    const token = jwt.sign(
-      { userId: user._id, role: user.role },
-      process.env.JWT_SECRET,
-      { expiresIn: '7d' }
-    );
+    const token = generateAuthToken(user);
 
     res.status(201).json({
       message: 'Student registered successfully',
@@ -77,10 +97,10 @@ router.post('/register', [
   }
 });
 
-// Login (both student and admin)
+// Login (student and MSME accounts only; admin accounts are rejected)
 router.post('/login', [
   body('email').isEmail().withMessage('Valid email is required'),
-  body('password').notEmpty().withMessage('Password is required')
+  body('password').isString().notEmpty().withMessage('Password is required')
 ], async (req, res) => {
   try {
     const errors = validationResult(req);
@@ -89,25 +109,24 @@ router.post('/login', [
     }
 
     const { email, password } = req.body;
+    const normalizedEmail = email.trim().toLowerCase();
 
-    // Find user
-    const user = await User.findOne({ email });
-    if (!user) {
-      return res.status(401).json({ message: 'Invalid credentials' });
+    // Explicitly select password (hidden by default via schema select: false)
+    const user = await User.findOne({ email: normalizedEmail }).select('+password');
+
+    if (!user || (user.role !== 'student' && user.role !== 'msme')) {
+      // Mitigate simple timing discrepancy
+      const dummyHash = await getDummyHash();
+      await bcrypt.compare(password, dummyHash);
+      return res.status(401).json({ message: GENERIC_LOGIN_ERROR });
     }
 
-    // Check password
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
-      return res.status(401).json({ message: 'Invalid credentials' });
+      return res.status(401).json({ message: GENERIC_LOGIN_ERROR });
     }
 
-    // Generate JWT token
-    const token = jwt.sign(
-      { userId: user._id, role: user.role },
-      process.env.JWT_SECRET,
-      { expiresIn: '7d' }
-    );
+    const token = generateAuthToken(user);
 
     res.json({
       message: 'Login successful',
@@ -145,72 +164,74 @@ router.get('/profile', authenticateToken, async (req, res) => {
   });
 });
 
-// Admin login (env-configured single admin)
+// Admin login (env-configured single admin; no hardcoded fallbacks)
 router.post('/admin-login', [
-  body('username').notEmpty().withMessage('Username is required'),
-  body('password').notEmpty().withMessage('Password is required')
+  body('username').isString().trim().notEmpty().withMessage('Username is required'),
+  body('password').isString().notEmpty().withMessage('Password is required')
 ], async (req, res) => {
   try {
-    const { username, password } = req.body;
-    const inputUsername = username?.trim();
-    const normalizedInput = inputUsername?.toLowerCase();
-
-    // Defaults documented in SETUP.md and backend/README.md
-    const fallbackUsername = 'admin';
-    const fallbackPassword = 'REDACTED_PASSWORD';
-    const fallbackEmail = 'admin@cmrit.ac.in';
-
-    const adminUsername = process.env.ADMIN_USERNAME?.trim() || fallbackUsername;
-    const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase() || fallbackEmail;
-    const adminPassword = process.env.ADMIN_PASSWORD || fallbackPassword;
-
-    const usernameMatches = normalizedInput === adminEmail || (!!adminUsername && normalizedInput === adminUsername.toLowerCase());
-
-    if (usernameMatches && password === adminPassword) {
-      // Find or create admin user
-      let adminUser = await User.findOne({ email: adminEmail });
-      
-      if (!adminUser) {
-        const hashedPassword = await bcrypt.hash(adminPassword, 10);
-        adminUser = new User({
-          name: adminUsername || 'Administrator',
-          email: adminEmail,
-          password: hashedPassword,
-          role: 'admin'
-        });
-        await adminUser.save();
-      } else if (adminUser.role !== 'admin') {
-        adminUser.role = 'admin';
-        await adminUser.save();
-      }
-
-      // Generate JWT token
-      const token = jwt.sign(
-        { userId: adminUser._id, role: adminUser.role },
-        process.env.JWT_SECRET,
-        { expiresIn: '7d' }
-      );
-
-      res.json({
-        message: 'Admin login successful',
-        token,
-        user: {
-          id: adminUser._id,
-          name: adminUser.name,
-          email: adminUser.email,
-          role: adminUser.role
-        }
-      });
-    } else {
-      res.status(401).json({ message: 'Invalid admin credentials' });
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ errors: errors.array() });
     }
+
+    const adminUsername = process.env.ADMIN_USERNAME?.trim();
+    const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+    const adminPassword = process.env.ADMIN_PASSWORD;
+
+    if (!adminUsername || !adminEmail || !adminPassword) {
+      console.error('Admin login rejected: ADMIN_USERNAME, ADMIN_EMAIL, or ADMIN_PASSWORD is not configured.');
+      return res.status(503).json({ message: 'Admin authentication is not configured' });
+    }
+
+    const { username, password } = req.body;
+    const normalizedInput = username.trim().toLowerCase();
+
+    const matchesEmail = safeEqualStrings(normalizedInput, adminEmail);
+    const matchesUsername = safeEqualStrings(normalizedInput, adminUsername.toLowerCase());
+    const passwordMatches = safeEqualStrings(password, adminPassword);
+
+    if (!(matchesEmail || matchesUsername) || !passwordMatches) {
+      return res.status(401).json({ message: GENERIC_ADMIN_LOGIN_ERROR });
+    }
+
+    // Find existing admin record strictly without promoting non-admin accounts
+    let adminUser = await User.findOne({ email: adminEmail });
+
+    if (!adminUser) {
+      const unusablePasswordHash = await bcrypt.hash(generateUnusablePassword(), BCRYPT_ROUNDS);
+      adminUser = new User({
+        name: adminUsername,
+        email: adminEmail,
+        password: unusablePasswordHash,
+        role: 'admin',
+        tokenVersion: 0
+      });
+      await adminUser.save();
+    } else if (adminUser.role !== 'admin') {
+      console.error('Admin login blocked: configured ADMIN_EMAIL matches a non-admin account.');
+      return res.status(401).json({ message: GENERIC_ADMIN_LOGIN_ERROR });
+    }
+
+    const token = generateAuthToken(adminUser);
+
+    res.json({
+      message: 'Admin login successful',
+      token,
+      user: {
+        id: adminUser._id,
+        name: adminUser.name,
+        email: adminUser.email,
+        role: adminUser.role
+      }
+    });
   } catch (error) {
     console.error('Admin login error:', error);
     res.status(500).json({ message: 'Admin login failed' });
   }
 });
 
-// Request Password Reset Code (Forgot Password)
+// Request Password Reset Code (student & MSME accounts only)
 router.post('/forgot-password', [
   body('email').isEmail().withMessage('Valid email is required')
 ], async (req, res) => {
@@ -220,44 +241,47 @@ router.post('/forgot-password', [
       return res.status(400).json({ errors: errors.array() });
     }
 
-    const { email } = req.body;
-    const normalizedEmail = email.trim().toLowerCase();
-
+    const normalizedEmail = req.body.email.trim().toLowerCase();
     const user = await User.findOne({ email: normalizedEmail });
-    if (!user) {
-      return res.status(404).json({ message: 'No account found with this email address' });
+
+    // Return generic response for missing accounts and admin accounts to prevent enumeration
+    if (!user || user.role === 'admin' || (user.role !== 'student' && user.role !== 'msme')) {
+      return res.json({ message: GENERIC_RESET_REQUEST_MESSAGE });
     }
 
-    // Generate 6-digit reset code
-    const resetCode = Math.floor(100000 + Math.random() * 900000).toString();
-    
-    user.resetPasswordToken = resetCode;
-    user.resetPasswordExpires = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes validity
-    await user.save();
+    const resetCode = generateOtp();
+    const otpHash = hashOtp(resetCode);
+    const expiresAt = new Date(Date.now() + OTP_EXPIRY_MINUTES * 60 * 1000);
 
-    // Send reset code via email
+    await User.updateOne(
+      { _id: user._id, role: { $in: ['student', 'msme'] } },
+      {
+        $set: {
+          resetPasswordToken: otpHash,
+          resetPasswordExpires: expiresAt,
+          resetPasswordAttempts: 0
+        }
+      }
+    );
+
     try {
       await sendPasswordResetEmail(user.email, resetCode, user.name);
     } catch (emailErr) {
       console.error('Failed to send reset email via SMTP:', emailErr.message);
-      // Log for developer/debugging if SMTP server is unreachable
-      console.log(`[DEVELOPMENT BACKUP] Reset code for ${user.email}: ${resetCode}`);
     }
 
-    res.json({
-      message: 'Password reset code has been sent to your email address.'
-    });
+    return res.json({ message: GENERIC_RESET_REQUEST_MESSAGE });
   } catch (error) {
-    console.error('Forgot password error:', error);
-    res.status(500).json({ message: 'Failed to process password reset request' });
+    console.error('Forgot password error:', error.message);
+    return res.status(500).json({ message: 'Failed to process password reset request' });
   }
 });
 
-// Reset Password with Verification Token/Code
+// Reset Password with Verification Code (student & MSME accounts only)
 router.post('/reset-password', [
   body('email').isEmail().withMessage('Valid email is required'),
-  body('token').notEmpty().withMessage('Reset code is required'),
-  body('newPassword').isLength({ min: 6 }).withMessage('Password must be at least 6 characters')
+  body('token').isString().trim().notEmpty().withMessage('Reset code is required'),
+  body('newPassword').isString().isLength({ min: 6 }).withMessage('Password must be at least 6 characters')
 ], async (req, res) => {
   try {
     const errors = validationResult(req);
@@ -265,30 +289,107 @@ router.post('/reset-password', [
       return res.status(400).json({ errors: errors.array() });
     }
 
-    const { email, token, newPassword } = req.body;
-    const normalizedEmail = email.trim().toLowerCase();
+    const normalizedEmail = req.body.email.trim().toLowerCase();
+    const submittedOtp = req.body.token.trim();
+    const submittedOtpHash = hashOtp(submittedOtp);
+    const newPassword = req.body.newPassword;
+    const now = new Date();
 
-    const user = await User.findOne({
-      email: normalizedEmail,
-      resetPasswordToken: token.trim(),
-      resetPasswordExpires: { $gt: new Date() }
-    });
+    const candidate = await User.findOne({ email: normalizedEmail })
+      .select('+resetPasswordToken +resetPasswordExpires +resetPasswordAttempts');
 
-    if (!user) {
-      return res.status(400).json({ message: 'Invalid or expired password reset code' });
+    if (
+      !candidate ||
+      candidate.role === 'admin' ||
+      (candidate.role !== 'student' && candidate.role !== 'msme') ||
+      !candidate.resetPasswordToken ||
+      !candidate.resetPasswordExpires ||
+      candidate.resetPasswordExpires <= now
+    ) {
+      return res.status(400).json({ message: GENERIC_RESET_ERROR });
     }
 
-    // Hash new password and update user
-    const hashedPassword = await bcrypt.hash(newPassword, 10);
-    user.password = hashedPassword;
-    user.resetPasswordToken = null;
-    user.resetPasswordExpires = null;
-    await user.save();
+    if ((candidate.resetPasswordAttempts ?? 0) >= OTP_MAX_ATTEMPTS) {
+      await User.updateOne(
+        { _id: candidate._id },
+        {
+          $set: {
+            resetPasswordToken: null,
+            resetPasswordExpires: null,
+            resetPasswordAttempts: 0
+          }
+        }
+      );
+      return res.status(400).json({ message: GENERIC_RESET_ERROR });
+    }
 
-    res.json({ message: 'Password reset successful! You can now log in with your new password.' });
+    const otpMatches = safeEqualStrings(submittedOtpHash, candidate.resetPasswordToken);
+
+    if (!otpMatches) {
+      // Atomically increment attempt count; invalidate OTP once max attempts reached
+      const incremented = await User.findOneAndUpdate(
+        {
+          _id: candidate._id,
+          role: { $in: ['student', 'msme'] },
+          resetPasswordToken: candidate.resetPasswordToken,
+          resetPasswordExpires: { $gt: now },
+          resetPasswordAttempts: { $lt: OTP_MAX_ATTEMPTS }
+        },
+        { $inc: { resetPasswordAttempts: 1 } },
+        { new: true }
+      ).select('+resetPasswordAttempts');
+
+      if (!incremented || (incremented.resetPasswordAttempts ?? 0) >= OTP_MAX_ATTEMPTS) {
+        await User.updateOne(
+          {
+            _id: candidate._id,
+            resetPasswordToken: candidate.resetPasswordToken
+          },
+          {
+            $set: {
+              resetPasswordToken: null,
+              resetPasswordExpires: null,
+              resetPasswordAttempts: 0
+            }
+          }
+        );
+      }
+
+      return res.status(400).json({ message: GENERIC_RESET_ERROR });
+    }
+
+    const hashedPassword = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
+
+    // Atomically consume OTP and rotate tokenVersion to revoke existing JWTs
+    const updatedUser = await User.findOneAndUpdate(
+      {
+        _id: candidate._id,
+        role: { $in: ['student', 'msme'] },
+        resetPasswordToken: candidate.resetPasswordToken,
+        resetPasswordExpires: { $gt: now },
+        resetPasswordAttempts: { $lt: OTP_MAX_ATTEMPTS }
+      },
+      {
+        $set: {
+          password: hashedPassword,
+          resetPasswordToken: null,
+          resetPasswordExpires: null,
+          resetPasswordAttempts: 0,
+          passwordChangedAt: new Date()
+        },
+        $inc: { tokenVersion: 1 }
+      },
+      { new: true }
+    );
+
+    if (!updatedUser) {
+      return res.status(400).json({ message: GENERIC_RESET_ERROR });
+    }
+
+    return res.json({ message: 'Password reset successful! You can now log in with your new password.' });
   } catch (error) {
-    console.error('Reset password error:', error);
-    res.status(500).json({ message: 'Failed to reset password' });
+    console.error('Reset password error:', error.message);
+    return res.status(500).json({ message: 'Failed to reset password' });
   }
 });
 

@@ -70,11 +70,10 @@ The frontend will be available at `http://localhost:5173`
 - **Backend API**: http://localhost:5000
 - **API Health Check**: http://localhost:5000/api/health
 
-## Default Credentials
+## Admin Credentials
 
 ### Admin Login
-- Username: `admin`
-- Password: `REDACTED_PASSWORD`
+Configured exclusively via backend environment variables (`ADMIN_USERNAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`). Do not commit real credentials to this repository.
 
 ### Student Registration
 - Use the registration form to create student accounts

@@ -1,7 +1,7 @@
 import express from 'express';
 import { body, validationResult } from 'express-validator';
 import Inventory from '../models/Inventory.js';
-import { authenticateToken, optionalAuthenticateToken } from '../middleware/auth.js';
+import { authenticateToken, requireAdmin, requireStudent } from '../middleware/auth.js';
 
 const router = express.Router();
 
@@ -29,7 +29,7 @@ router.get('/category/:category', async (req, res) => {
 });
 
 // Add new inventory item (admin only)
-router.post('/', authenticateToken, [
+router.post('/', authenticateToken, requireAdmin, [
   body('name').notEmpty().withMessage('Name is required'),
   body('description').notEmpty().withMessage('Description is required'),
   body('fee').isNumeric().withMessage('Fee must be a number'),
@@ -74,7 +74,7 @@ router.post('/', authenticateToken, [
 });
 
 // Update inventory item (admin only)
-router.put('/:id', authenticateToken, [
+router.put('/:id', authenticateToken, requireAdmin, [
   body('name').optional().notEmpty().withMessage('Name cannot be empty'),
   body('description').optional().notEmpty().withMessage('Description cannot be empty'),
   body('fee').optional().isNumeric().withMessage('Fee must be a number'),
@@ -113,7 +113,7 @@ router.put('/:id', authenticateToken, [
 });
 
 // Delete inventory item (admin only)
-router.delete('/:id', authenticateToken, async (req, res) => {
+router.delete('/:id', authenticateToken, requireAdmin, async (req, res) => {
   try {
     if (req.user.role !== 'admin') {
       return res.status(403).json({ message: 'Admin access required' });
@@ -134,25 +134,25 @@ router.delete('/:id', authenticateToken, async (req, res) => {
   }
 });
 
-// Book equipment (reduce available count)
-router.post('/:id/book', optionalAuthenticateToken, async (req, res) => {
+// Book equipment (reduce available count; requires authenticated student/MSME)
+router.post('/:id/book', authenticateToken, requireStudent, async (req, res) => {
   try {
-    const inventory = await Inventory.findById(req.params.id);
+    const inventory = await Inventory.findOneAndUpdate(
+      { _id: req.params.id, status: 'available', available: { $gt: 0 } },
+      { $inc: { available: -1 } },
+      { new: true }
+    );
 
     if (!inventory) {
-      return res.status(404).json({ message: 'Inventory item not found' });
-    }
-
-    if (inventory.available <= 0) {
+      const exists = await Inventory.findById(req.params.id);
+      if (!exists) {
+        return res.status(404).json({ message: 'Inventory item not found' });
+      }
+      if (exists.status !== 'available') {
+        return res.status(400).json({ message: 'Equipment is not available for booking' });
+      }
       return res.status(400).json({ message: 'No equipment available for booking' });
     }
-
-    if (inventory.status !== 'available') {
-      return res.status(400).json({ message: 'Equipment is not available for booking' });
-    }
-
-    inventory.available -= 1;
-    await inventory.save();
 
     res.json({
       message: 'Equipment booked successfully',

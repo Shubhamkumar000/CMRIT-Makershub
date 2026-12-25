@@ -16,7 +16,8 @@ const userSchema = new mongoose.Schema({
   password: {
     type: String,
     required: true,
-    minlength: 6
+    minlength: 6,
+    select: false
   },
   role: {
     type: String,
@@ -41,13 +42,28 @@ const userSchema = new mongoose.Schema({
     type: Boolean,
     default: false
   },
+  tokenVersion: {
+    type: Number,
+    default: 0
+  },
+  passwordChangedAt: {
+    type: Date,
+    default: null
+  },
   resetPasswordToken: {
     type: String,
-    default: null
+    default: null,
+    select: false
   },
   resetPasswordExpires: {
     type: Date,
-    default: null
+    default: null,
+    select: false
+  },
+  resetPasswordAttempts: {
+    type: Number,
+    default: 0,
+    select: false
   }
 }, {
   timestamps: true

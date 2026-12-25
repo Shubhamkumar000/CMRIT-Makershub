@@ -8,7 +8,7 @@ import Inventory from './models/Inventory.js';
 
 const testConnection = async () => {
   try {
-    console.log('Testing connection to:', process.env.MONGODB_URI);
+    console.log('Testing MongoDB connection...');
     
     await mongoose.connect(process.env.MONGODB_URI);
     console.log('✅ Connected to MongoDB!');

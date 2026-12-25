@@ -15,8 +15,21 @@ import uploadRoutes from './routes/uploads.js';
 import msmeRoutes from './routes/msme.js';
 import resourceRoutes from './routes/resources.js';
 import startupRoutes from './routes/startups.js';
+import { validateRequiredEnv } from './utils/security.js';
 
 dotenv.config();
+
+const envCheck = validateRequiredEnv(process.env);
+if (!envCheck.ok) {
+  if (envCheck.missing.length > 0) {
+    console.error(`❌ Missing required environment variables: ${envCheck.missing.join(', ')}`);
+  }
+  if (envCheck.weak.length > 0) {
+    console.error(`❌ Weak/invalid environment variables: ${envCheck.weak.join(', ')}`);
+  }
+  process.exit(1);
+}
+
 dns.setServers(['8.8.8.8', '1.1.1.1']);
 
 const app = express();
@@ -25,6 +38,10 @@ const isProduction = process.env.NODE_ENV === 'production';
 const rateLimitWindowMs = Number(process.env.RATE_LIMIT_WINDOW_MS || 15 * 60 * 1000);
 const rateLimitMax = Number(process.env.RATE_LIMIT_MAX || 300);
 const authRateLimitMax = Number(process.env.AUTH_RATE_LIMIT_MAX || 30);
+const loginRateLimitMax = Number(process.env.LOGIN_RATE_LIMIT_MAX || 10);
+const resetRateLimitMax = Number(process.env.RESET_RATE_LIMIT_MAX || 5);
+const trustProxyHops = Number(process.env.TRUST_PROXY_HOPS || 1);
+
 const allowedOrigins = isProduction
   ? (process.env.CORS_ORIGINS || '')
       .split(',')
@@ -65,16 +82,43 @@ const authLimiter = rateLimit({
   skip: (req) => req.method === 'OPTIONS',
   skipSuccessfulRequests: true,
   message: {
+    message: 'Too many authentication attempts, please try again later.'
+  }
+});
+
+const loginLimiter = rateLimit({
+  windowMs: rateLimitWindowMs,
+  max: loginRateLimitMax,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: (req) => req.method === 'OPTIONS',
+  skipSuccessfulRequests: true,
+  message: {
     message: 'Too many login attempts, please try again later.'
   }
 });
 
+const passwordResetLimiter = rateLimit({
+  windowMs: rateLimitWindowMs,
+  max: resetRateLimitMax,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: (req) => req.method === 'OPTIONS',
+  message: {
+    message: 'Too many password reset requests, please try again later.'
+  }
+});
+
 // Middleware
-app.set('trust proxy', 1);
+app.set('trust proxy', trustProxyHops);
 app.use(cors(corsOptions));
 app.options('*', cors(corsOptions));
 app.use(helmet());
 if (isProduction) {
+  app.use('/api/auth/login', loginLimiter);
+  app.use('/api/auth/admin-login', loginLimiter);
+  app.use('/api/auth/forgot-password', passwordResetLimiter);
+  app.use('/api/auth/reset-password', passwordResetLimiter);
   app.use('/api/auth', authLimiter);
   app.use('/api', apiLimiter);
 }
@@ -101,9 +145,9 @@ app.get('/api/health', (req, res) => {
 // Error handling middleware
 app.use((err, req, res, next) => {
   console.error(err.stack);
-  res.status(500).json({ 
-    message: 'Something went wrong!', 
-    error: process.env.NODE_ENV === 'development' ? err.message : 'Internal server error' 
+  res.status(500).json({
+    message: 'Something went wrong!',
+    error: process.env.NODE_ENV === 'development' ? err.message : 'Internal server error'
   });
 });
 
@@ -113,21 +157,23 @@ app.use('*', (req, res) => {
 });
 
 // Database connection
-mongoose.connect(process.env.MONGODB_URI, {
-  family: 4,
-  serverSelectionTimeoutMS: 15000
-})
-  .then(() => {
-    console.log('✅ Connected to MongoDB');
-    console.log(`🚀 Server running on port ${PORT}`);
-    console.log(`🌐 API available at: http://localhost:${PORT}/api`);
-    app.listen(PORT, () => {
-      console.log('Server started successfully!');
-    });
+if (process.env.NODE_ENV !== 'test') {
+  mongoose.connect(process.env.MONGODB_URI, {
+    family: 4,
+    serverSelectionTimeoutMS: 15000
   })
-  .catch((error) => {
-    console.error('❌ Database connection error:', error);
-    process.exit(1);
-  });
+    .then(() => {
+      console.log('✅ Connected to MongoDB');
+      console.log(`🚀 Server running on port ${PORT}`);
+      console.log(`🌐 API available at: http://localhost:${PORT}/api`);
+      app.listen(PORT, () => {
+        console.log('Server started successfully!');
+      });
+    })
+    .catch((error) => {
+      console.error('❌ Database connection error:', error.message);
+      process.exit(1);
+    });
+}
 
 export default app;

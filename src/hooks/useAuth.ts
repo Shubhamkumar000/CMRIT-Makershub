@@ -6,7 +6,7 @@ interface User {
   id: string;
   name: string;
   email: string;
-  role: 'student' | 'admin';
+  role: 'student' | 'admin' | 'msme';
   isCmritStudent?: boolean;
   usn?: string;
   branch?: string;
@@ -96,12 +96,8 @@ export const useAuth = () => {
       localStorage.removeItem('admin_logged_in');
       sessionStorage.removeItem('admin_logged_in');
 
-      // Store token persistently for both students and admins
-      const storage = localStorage;
-      storage.setItem('authToken', token);
-      if (user.role === 'admin') {
-        localStorage.setItem('admin_logged_in', 'true');
-      }
+      // Store token persistently for authenticated sessions (role is verified server-side via /auth/profile)
+      localStorage.setItem('authToken', token);
 
       setAuthState({
         user,
@@ -182,7 +178,7 @@ export const useAuth = () => {
       if (!response.ok) {
         throw new Error(data.message || 'Failed to send password reset code');
       }
-      return { success: true, message: data.message, resetCode: data.resetCode };
+      return { success: true, message: data.message };
     } catch (error) {
       console.error('Request password reset error:', error);
       const message = error instanceof TypeError
@@ -218,6 +214,19 @@ export const useAuth = () => {
     }
   };
 
+  const updateSession = (token: string, user: User) => {
+    localStorage.setItem('authToken', token);
+    sessionStorage.removeItem('authToken');
+    localStorage.removeItem('admin_logged_in');
+    sessionStorage.removeItem('admin_logged_in');
+    setAuthState({
+      user,
+      token,
+      isLoading: false,
+      isAuthenticated: true,
+    });
+  };
+
   const logout = () => {
     clearAuth();
   };
@@ -241,6 +250,7 @@ export const useAuth = () => {
     register,
     requestPasswordReset,
     resetPassword,
+    updateSession,
     logout,
   };
 };

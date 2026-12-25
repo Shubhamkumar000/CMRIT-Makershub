@@ -2,6 +2,7 @@ import express from 'express';
 import { body, validationResult } from 'express-validator';
 import Resource from '../models/Resource.js';
 import { authenticateToken, requireAdmin } from '../middleware/auth.js';
+import { escapeRegex } from '../utils/security.js';
 
 const router = express.Router();
 
@@ -13,7 +14,7 @@ router.get('/', async (req, res) => {
 
     // Search filter across title, shortDescription, description, tags
     if (search) {
-      const regex = new RegExp(search.toString().trim(), 'i');
+      const regex = new RegExp(escapeRegex(search.toString().trim()), 'i');
       query.$or = [
         { title: regex },
         { shortDescription: regex },
@@ -25,7 +26,7 @@ router.get('/', async (req, res) => {
     // Category filter: handles either DB category name OR tag matching
     // (e.g. category="MSME" will match category or tags containing "MSME")
     if (category && category !== 'all' && category !== 'All') {
-      const regex = new RegExp(category.toString().trim(), 'i');
+      const regex = new RegExp(escapeRegex(category.toString().trim()), 'i');
       query.$or = query.$or || [];
       query.$or.push(
         { category: regex },
