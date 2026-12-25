@@ -5,7 +5,7 @@ import path from "path";
 // https://vitejs.dev/config/
 export default defineConfig({
   server: {
-    host: "::",
+    // Localhost only by default. Run `npm run dev -- --host` to expose it on your network deliberately.
     port: 8080,
     hmr: {
       overlay: false,

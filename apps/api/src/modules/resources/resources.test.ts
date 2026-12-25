@@ -107,6 +107,9 @@ describe("public access", () => {
     const byType = await ctx.api.get("/api/resources").query({ type: "Template" });
     expect(byType.body.resources.map((r: { title: string }) => r.title)).toEqual(["Lean Canvas Template"]);
 
+    const unknownType = await ctx.api.get("/api/resources").query({ type: "Hologram" });
+    expect(unknownType.body.resources).toEqual([]);
+
     const featured = await ctx.api.get("/api/resources").query({ featured: "true" });
     expect(featured.body.resources.map((r: { title: string }) => r.title)).toEqual(["Lean Canvas Template"]);
   });

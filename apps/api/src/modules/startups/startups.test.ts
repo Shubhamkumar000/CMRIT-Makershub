@@ -91,6 +91,8 @@ describe("admin review", () => {
     expect(search.body.applications.length).toBeGreaterThanOrEqual(2);
     const literal = await ctx.api.get("/api/startups/admin").query({ search: "(a+)+$" }).set(bearer(adminToken));
     expect(literal.status).toBe(200);
+    const unknownStatus = await ctx.api.get("/api/startups/admin").query({ status: "Unicorn" }).set(bearer(adminToken));
+    expect(unknownStatus.body.applications).toEqual([]);
   });
 
   it("shows full details", async () => {

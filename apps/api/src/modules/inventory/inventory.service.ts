@@ -1,10 +1,12 @@
-import type { CreateInventoryInput, UpdateInventoryInput } from "@makershub/shared";
+import { INVENTORY_CATEGORIES, isOneOf, type CreateInventoryInput, type UpdateInventoryInput } from "@makershub/shared";
 import { badRequest, notFound } from "../../lib/errors.js";
 import { InventoryModel } from "./inventory.model.js";
 
 export const listInventory = () => InventoryModel.find().sort({ category: 1, name: 1 });
 
-export const listInventoryByCategory = (category: string) => InventoryModel.find({ category }).sort({ name: 1 });
+// An unknown category matches nothing, so it is answered without a query.
+export const listInventoryByCategory = async (category: string) =>
+  isOneOf(INVENTORY_CATEGORIES, category) ? InventoryModel.find({ category }).sort({ name: 1 }) : [];
 
 export const addInventoryItem = (input: CreateInventoryInput) =>
   InventoryModel.create({

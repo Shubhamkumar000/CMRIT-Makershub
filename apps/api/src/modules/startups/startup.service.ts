@@ -1,12 +1,15 @@
-import type {
-  ApplicantType,
-  PublishedCategory,
-  SubmitApplicationInput,
-  UpdateApplicationNotesInput,
-  UpdateApplicationPublishInput,
-  UpdateApplicationStatusInput,
+import {
+  APPLICANT_TYPES,
+  APPLICATION_STATUSES,
+  isOneOf,
+  VENTURE_STAGES,
+  type PublishedCategory,
+  type SubmitApplicationInput,
+  type UpdateApplicationNotesInput,
+  type UpdateApplicationPublishInput,
+  type UpdateApplicationStatusInput,
 } from "@makershub/shared";
-import type { FilterQuery } from "mongoose";
+import type { QueryFilter } from "mongoose";
 import { notFound } from "../../lib/errors.js";
 import { containsInsensitive } from "../../lib/regex.js";
 import type { UserDocument } from "../users/user.model.js";
@@ -69,11 +72,21 @@ export type AdminApplicationFilters = {
   status?: string;
 };
 
-export function listApplications(filters: AdminApplicationFilters) {
-  const query: FilterQuery<StartupApplication> = {};
-  if (filters.applicantType) query.applicantType = filters.applicantType as ApplicantType;
-  if (filters.ventureStage) query.ventureStage = filters.ventureStage;
-  if (filters.status) query.status = filters.status;
+export async function listApplications(filters: AdminApplicationFilters) {
+  const query: QueryFilter<StartupApplication> = {};
+  // A filter value outside the allowed list matches nothing, so it is answered without a query.
+  if (filters.applicantType) {
+    if (!isOneOf(APPLICANT_TYPES, filters.applicantType)) return [];
+    query.applicantType = filters.applicantType;
+  }
+  if (filters.ventureStage) {
+    if (!isOneOf(VENTURE_STAGES, filters.ventureStage)) return [];
+    query.ventureStage = filters.ventureStage;
+  }
+  if (filters.status) {
+    if (!isOneOf(APPLICATION_STATUSES, filters.status)) return [];
+    query.status = filters.status;
+  }
   if (filters.search) {
     const regex = containsInsensitive(filters.search);
     query.$or = [

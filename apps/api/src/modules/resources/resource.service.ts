@@ -1,5 +1,5 @@
-import type { ResourceInput } from "@makershub/shared";
-import type { FilterQuery } from "mongoose";
+import { isOneOf, RESOURCE_TYPES, type ResourceInput } from "@makershub/shared";
+import type { QueryFilter } from "mongoose";
 import { notFound } from "../../lib/errors.js";
 import { containsInsensitive } from "../../lib/regex.js";
 import { ResourceModel, type Resource } from "./resource.model.js";
@@ -8,9 +8,9 @@ export type PublicResourceFilters = { search?: string; category?: string; type?:
 
 const isActiveFilter = (value?: string) => Boolean(value) && value !== "all" && value !== "All";
 
-export function listPublishedResources(filters: PublicResourceFilters) {
-  const query: FilterQuery<Resource> = { status: "Published" };
-  const or: FilterQuery<Resource>[] = [];
+export async function listPublishedResources(filters: PublicResourceFilters) {
+  const query: QueryFilter<Resource> = { status: "Published" };
+  const or: QueryFilter<Resource>[] = [];
 
   if (filters.search) {
     const regex = containsInsensitive(filters.search);
@@ -23,7 +23,11 @@ export function listPublishedResources(filters: PublicResourceFilters) {
     or.push({ category: regex }, { tags: { $in: [regex] } });
   }
   if (or.length > 0) query.$or = or;
-  if (filters.type && isActiveFilter(filters.type)) query.type = filters.type;
+  if (filters.type && isActiveFilter(filters.type)) {
+    // An unknown type matches nothing, so it is answered without a query.
+    if (!isOneOf(RESOURCE_TYPES, filters.type)) return [];
+    query.type = filters.type;
+  }
   if (filters.featured === "true") query.featured = true;
 
   return ResourceModel.find(query).sort({ createdAt: -1 });

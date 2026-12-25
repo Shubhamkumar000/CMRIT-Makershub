@@ -53,6 +53,10 @@ describe("inventory management", () => {
 
     const lasers = await ctx.api.get("/api/inventory/category/laser-cutting");
     expect(lasers.body.inventory.map((i: { name: string }) => i.name)).toEqual(["Alpha Laser", "Zeta Laser"]);
+
+    const unknown = await ctx.api.get("/api/inventory/category/time-machines");
+    expect(unknown.status).toBe(200);
+    expect(unknown.body.inventory).toEqual([]);
   });
 
   it("updates and deletes items", async () => {
