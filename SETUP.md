@@ -70,11 +70,11 @@ The frontend will be available at `http://localhost:5173`
 - **Backend API**: http://localhost:5000
 - **API Health Check**: http://localhost:5000/api/health
 
-## Default Credentials
+## Admin Login
 
-### Admin Login
-- Username: `admin`
-- Password: `REDACTED_PASSWORD`
+There are no default credentials. The admin account is configured through `ADMIN_USERNAME`,
+`ADMIN_EMAIL` and `ADMIN_PASSWORD` in `backend/.env` (see `backend/.env.example`).
+Log in at `/admin/login` with that username (or email) and password.
 
 ### Student Registration
 - Use the registration form to create student accounts
@@ -146,12 +146,12 @@ npm run dev
 
 ### Environment Variables
 
-Backend `.env` file:
-```env
-PORT=5000
-MONGODB_URI=mongodb://localhost:27017/cmrit-makerspace
-JWT_SECRET=your-super-secret-jwt-key-change-this-in-production
-NODE_ENV=development
+Copy `backend/.env.example` to `backend/.env` and fill it in. The backend refuses to start
+if a required value (`MONGODB_URI`, `JWT_SECRET`, `ADMIN_PASSWORD`, and `CORS_ORIGINS` in
+production) is missing or weak. Generate `JWT_SECRET` with:
+
+```bash
+openssl rand -base64 48
 ```
 
 ### Database Schema

@@ -1,14 +1,41 @@
+// DEVELOPMENT ONLY: this script DELETES every user, event and inventory item before inserting sample data.
+import config from '../config/env.js';
 import mongoose from 'mongoose';
 import dns from 'dns';
-import dotenv from 'dotenv';
 import bcrypt from 'bcryptjs';
 import { fileURLToPath } from 'url';
 import User from '../models/User.js';
 import Event from '../models/Event.js';
 import Inventory from '../models/Inventory.js';
 
-dotenv.config();
 dns.setServers(['8.8.8.8', '1.1.1.1']);
+
+const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]', '0.0.0.0'];
+
+// Returns the host list from a MongoDB connection string, without credentials.
+const getMongoHosts = (uri) => {
+  const afterScheme = uri.replace(/^mongodb(\+srv)?:\/\//, '');
+  const authority = afterScheme.split(/[/?]/)[0];
+  const hostPart = authority.includes('@') ? authority.slice(authority.lastIndexOf('@') + 1) : authority;
+  return hostPart.split(',').map((host) => host.replace(/:\d+$/, ''));
+};
+
+// Refuses to wipe anything other than a local development database unless explicitly told to.
+const assertSafeToSeed = () => {
+  if (config.isProduction) {
+    console.error('❌ Refusing to seed: NODE_ENV is "production". This script deletes all users, events and inventory.');
+    process.exit(1);
+  }
+
+  const hosts = getMongoHosts(config.mongodbUri);
+  const isLocal = hosts.every((host) => LOCAL_HOSTS.includes(host));
+  if (!isLocal && !process.argv.includes('--allow-remote')) {
+    console.error(`❌ Refusing to seed a non-local database (${hosts.join(', ')}).`);
+    console.error('   This script deletes all users, events and inventory.');
+    console.error('   If this really is a disposable database, re-run with: npm run seed -- --allow-remote');
+    process.exit(1);
+  }
+};
 
 const seedDatabase = async () => {
   try {
@@ -19,12 +46,12 @@ const seedDatabase = async () => {
 
     console.log('Database cleared');
 
-    // Create admin user
-    const hashedPassword = await bcrypt.hash('REDACTED_PASSWORD', 10);
-    
+    // Create admin user from the configured admin credentials
+    const hashedPassword = await bcrypt.hash(config.admin.password, 10);
+
     const adminUser = new User({
-      name: 'Administrator',
-      email: 'admin@cmrit.ac.in',
+      name: config.admin.username || 'Administrator',
+      email: config.admin.email,
       password: hashedPassword,
       role: 'admin'
     });
@@ -149,7 +176,8 @@ const seedDatabase = async () => {
 // Run if called directly
 const currentFile = fileURLToPath(import.meta.url);
 if (process.argv[1] === currentFile) {
-  mongoose.connect(process.env.MONGODB_URI)
+  assertSafeToSeed();
+  mongoose.connect(config.mongodbUri)
     .then(() => {
       console.log('Connected to MongoDB');
       seedDatabase();

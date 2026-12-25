@@ -40,16 +40,8 @@ cd backend
 npm install
 ```
 
-3. Create a `.env` file (already created) with the following variables:
-```env
-PORT=5000
-MONGODB_URI=mongodb://localhost:27017/cmrit-makerspace
-JWT_SECRET=your-super-secret-jwt-key-change-this-in-production
-NODE_ENV=development
-CLOUDINARY_CLOUD_NAME=your-cloud-name
-CLOUDINARY_API_KEY=your-api-key
-CLOUDINARY_API_SECRET=your-api-secret
-```
+3. Copy `.env.example` to `.env` and fill it in. The server refuses to start if a required
+   value is missing or weak. Generate `JWT_SECRET` with `openssl rand -base64 48`.
 
 4. Make sure MongoDB is running on your system or update the `MONGODB_URI` to point to your MongoDB Atlas cluster.
 
@@ -69,8 +61,8 @@ The API will be available at `http://localhost:5000`
 
 ### Authentication
 - `POST /api/auth/register` - Register new student
-- `POST /api/auth/login` - User login (student/admin)
-- `POST /api/auth/admin-login` - Admin login with hardcoded credentials
+- `POST /api/auth/login` - User login (students and MSME users)
+- `POST /api/auth/admin-login` - Admin login (credentials from environment variables)
 - `GET /api/auth/profile` - Get current user profile
 
 ### Bookings
@@ -106,10 +98,11 @@ The API will be available at `http://localhost:5000`
 - `GET /api/notifications/unread-count` - Get unread notification count
 - `DELETE /api/notifications/:id` - Delete notification
 
-## Default Admin Credentials
+## Admin Credentials
 
-- Username: `admin`
-- Password: `REDACTED_PASSWORD`
+There are no default credentials. The single admin account is configured with
+`ADMIN_USERNAME`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` (at least 12 characters).
+The admin signs in only through `POST /api/auth/admin-login`.
 
 ## Database Schema
 
