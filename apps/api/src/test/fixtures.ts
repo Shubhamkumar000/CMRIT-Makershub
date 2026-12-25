@@ -1,27 +1,55 @@
 import { randomUUID } from "node:crypto";
 import { ObjectId } from "mongodb";
-import type { TestContext } from "./harness.js";
-import { TEST_ADMIN } from "./harness.js";
+import { TEST_ADMIN, type TestContext } from "./harness.js";
 
-export const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
-
-export const uniqueEmail = (prefix = "user") => `${prefix}.${randomUUID().slice(0, 8)}@example.com`;
+export const uniqueEmail = (prefix = "user", domain = "example.com") =>
+  `${prefix}.${randomUUID().slice(0, 8)}@${domain}`;
 
 export const newObjectId = () => new ObjectId().toHexString();
 
-export async function registerStudent(ctx: TestContext, overrides: Record<string, unknown> = {}) {
-  const body = { name: "Asha Rao", email: uniqueEmail("student"), password: "secret12", ...overrides };
-  const res = await ctx.api.post("/api/auth/register").send(body);
-  if (res.status !== 201) throw new Error(`register failed: ${res.status} ${JSON.stringify(res.body)}`);
-  return { token: res.body.token as string, user: res.body.user, password: body.password as string };
+export const TEST_PASSWORD = "Secret123";
+
+type MemberType = "student" | "faculty" | "visitor";
+
+// A valid registration body for each account type.
+export const registrationFor = (accountType: MemberType, overrides: Record<string, unknown> = {}) => {
+  const common = { name: "Asha Rao", phone: "9876543210", password: TEST_PASSWORD };
+  const byType = {
+    student: { email: uniqueEmail("student", "cmrit.ac.in"), usn: "1CR22CS001" },
+    faculty: { email: uniqueEmail("faculty", "cmrit.ac.in"), department: "CSE", hodName: "Dr. Mehta" },
+    visitor: { email: uniqueEmail("visitor"), institution: "RVCE", place: "Bengaluru", visitPurpose: "Hackathon" },
+  }[accountType];
+  return { accountType, ...common, ...byType, ...overrides };
+};
+
+// Registers an account and returns a client that is logged in as it.
+export async function registerMember(
+  ctx: TestContext,
+  accountType: MemberType = "student",
+  overrides: Record<string, unknown> = {},
+) {
+  const body = registrationFor(accountType, overrides);
+  const registered = await ctx.api.post("/api/auth/register").send(body);
+  if (registered.status !== 201)
+    throw new Error(`register failed: ${registered.status} ${JSON.stringify(registered.body)}`);
+
+  const agent = ctx.agent();
+  const login = await agent.post("/api/auth/login").send({ email: body.email, password: body.password });
+  if (login.status !== 200) throw new Error(`login failed: ${login.status} ${JSON.stringify(login.body)}`);
+  return { agent, user: login.body.user, email: body.email as string, password: body.password as string };
 }
 
+export const registerStudent = (ctx: TestContext, overrides: Record<string, unknown> = {}) =>
+  registerMember(ctx, "student", overrides);
+
+// Returns a client logged in as the configured admin.
 export async function loginAdmin(ctx: TestContext) {
-  const res = await ctx.api
+  const agent = ctx.agent();
+  const res = await agent
     .post("/api/auth/admin-login")
     .send({ username: TEST_ADMIN.username, password: TEST_ADMIN.password });
   if (res.status !== 200) throw new Error(`admin login failed: ${res.status} ${JSON.stringify(res.body)}`);
-  return { token: res.body.token as string, user: res.body.user };
+  return { agent, user: res.body.user };
 }
 
 export const validInventoryItem = (overrides: Record<string, unknown> = {}) => ({

@@ -5,11 +5,17 @@ import type * as EnvModule from "./env.js";
 let parseConfig: typeof EnvModule.parseConfig;
 let ConfigError: typeof EnvModule.ConfigError;
 
-const valid = { ...TEST_ENV, MONGODB_URI: "mongodb://localhost:27017/test" };
+const valid: Record<string, string | undefined> = {
+  ...TEST_ENV,
+  MONGODB_URI: "mongodb://localhost:27017/test",
+  // Use the defaults for these in this file.
+  RATE_LIMIT_MAX: undefined,
+  AUTH_RATE_LIMIT_MAX: undefined,
+};
 
 beforeAll(async () => {
   // Importing env.ts validates process.env immediately, so give it a valid environment first.
-  Object.assign(process.env, valid);
+  for (const [key, value] of Object.entries(valid)) if (value !== undefined) process.env[key] = value;
   ({ parseConfig, ConfigError } = await import("./env.js"));
 });
 
@@ -42,6 +48,15 @@ describe("parseConfig", () => {
     [{ ADMIN_PASSWORD: "REDACTED_PASSWORD" }, /publicly known default/],
     [{ NODE_ENV: "production", CORS_ORIGINS: "" }, /CORS_ORIGINS is required in production/],
     [{ PORT: "abc" }, /PORT must be a positive integer/],
+    [
+      { NODE_ENV: "production", CORS_ORIGINS: "https://a.com", APP_URL: undefined, EMAIL_TRANSPORT: "smtp" },
+      /APP_URL is required in production/,
+    ],
+    [{ NODE_ENV: "development", EMAIL_TRANSPORT: "memory" }, /"memory" is only allowed in tests/],
+    [
+      { REQUIRE_EMAIL_VERIFICATION: "true", EMAIL_TRANSPORT: "smtp", SMTP_USER: "", SMTP_PASS: "" },
+      /REQUIRE_EMAIL_VERIFICATION needs email to be set up/,
+    ],
   ])("rejects unsafe configuration %#", (overrides, problem) => {
     expect(problemsFor(overrides).join("\n")).toMatch(problem);
   });
@@ -50,6 +65,7 @@ describe("parseConfig", () => {
     const config = parseConfig({
       ...valid,
       NODE_ENV: "development",
+      EMAIL_TRANSPORT: "smtp",
       CORS_ORIGINS: " https://a.com , https://b.com ,",
       DNS_SERVERS: "8.8.8.8,1.1.1.1",
     });

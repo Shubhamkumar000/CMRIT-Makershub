@@ -1,22 +1,22 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { bearer, loginAdmin, newObjectId, registerStudent, validResource } from "../../test/fixtures.js";
-import { setupTestApp, type TestContext } from "../../test/harness.js";
+import { loginAdmin, newObjectId, registerStudent, validResource } from "../../test/fixtures.js";
+import { setupTestApp, type TestContext, type Agent } from "../../test/harness.js";
 
 let ctx: TestContext;
-let adminToken: string;
-let studentToken: string;
+let adminAgent: Agent;
+let studentAgent: Agent;
 
 beforeAll(async () => {
   ctx = await setupTestApp();
-  adminToken = (await loginAdmin(ctx)).token;
-  studentToken = (await registerStudent(ctx)).token;
+  adminAgent = (await loginAdmin(ctx)).agent;
+  studentAgent = (await registerStudent(ctx)).agent;
 });
 afterAll(async () => {
   await ctx.close();
 });
 
 const create = (overrides: Record<string, unknown> = {}) =>
-  ctx.api.post("/api/resources").set(bearer(adminToken)).send(validResource(overrides));
+  adminAgent.post("/api/resources").send(validResource(overrides));
 
 describe("creating and editing resources", () => {
   it("creates a draft with defaults", async () => {
@@ -35,7 +35,7 @@ describe("creating and editing resources", () => {
   });
 
   it("validates input and requires an admin", async () => {
-    expect((await ctx.api.post("/api/resources").set(bearer(studentToken)).send(validResource())).status).toBe(403);
+    expect((await studentAgent.post("/api/resources").send(validResource())).status).toBe(403);
     const noTitle = await create({ title: "" });
     expect(noTitle.status).toBe(400);
     expect(noTitle.body.errors[0].msg).toBe("Title is required");
@@ -45,35 +45,30 @@ describe("creating and editing resources", () => {
 
   it("replaces every field on update, resetting omitted optional fields", async () => {
     const id = (await create({ author: "MSME Cell", tags: ["msme"] })).body.resource._id;
-    const res = await ctx.api
-      .put(`/api/resources/${id}`)
-      .set(bearer(adminToken))
-      .send(validResource({ title: "Renamed" }));
+    const res = await adminAgent.put(`/api/resources/${id}`).send(validResource({ title: "Renamed" }));
     expect(res.status).toBe(200);
     expect(res.body.message).toBe("Resource updated successfully");
     expect(res.body.resource).toMatchObject({ title: "Renamed", author: "", tags: [], status: "Draft" });
-    expect(
-      (await ctx.api.put(`/api/resources/${newObjectId()}`).set(bearer(adminToken)).send(validResource())).status,
-    ).toBe(404);
+    expect((await adminAgent.put(`/api/resources/${newObjectId()}`).send(validResource())).status).toBe(404);
   });
 
   it("toggles status and featured, and deletes", async () => {
     const id = (await create()).body.resource._id;
-    const published = await ctx.api.patch(`/api/resources/${id}/status`).set(bearer(adminToken));
+    const published = await adminAgent.patch(`/api/resources/${id}/status`);
     expect(published.body).toMatchObject({
       message: "Resource status updated to Published",
       resource: { status: "Published" },
     });
-    const featured = await ctx.api.patch(`/api/resources/${id}/featured`).set(bearer(adminToken));
+    const featured = await adminAgent.patch(`/api/resources/${id}/featured`);
     expect(featured.body).toMatchObject({
       message: "Resource featured state updated to true",
       resource: { featured: true },
     });
 
-    const deleted = await ctx.api.delete(`/api/resources/${id}`).set(bearer(adminToken));
+    const deleted = await adminAgent.delete(`/api/resources/${id}`);
     expect(deleted.body.message).toBe("Resource deleted successfully");
-    expect((await ctx.api.delete(`/api/resources/${id}`).set(bearer(adminToken))).status).toBe(404);
-    expect((await ctx.api.patch(`/api/resources/${id}/status`).set(bearer(adminToken))).status).toBe(404);
+    expect((await adminAgent.delete(`/api/resources/${id}`)).status).toBe(404);
+    expect((await adminAgent.patch(`/api/resources/${id}/status`)).status).toBe(404);
   });
 });
 
@@ -123,13 +118,13 @@ describe("public access", () => {
 
   it("hides drafts from everyone but admins", async () => {
     expect((await ctx.api.get(`/api/resources/${draftId}`)).status).toBe(404);
-    expect((await ctx.api.get(`/api/resources/${draftId}`).set(bearer(studentToken))).status).toBe(404);
-    expect((await ctx.api.get(`/api/resources/${draftId}`).set(bearer(adminToken))).status).toBe(200);
+    expect((await studentAgent.get(`/api/resources/${draftId}`)).status).toBe(404);
+    expect((await adminAgent.get(`/api/resources/${draftId}`)).status).toBe(200);
     expect((await ctx.api.get(`/api/resources/${publishedId}`)).status).toBe(200);
 
-    const adminList = await ctx.api.get("/api/resources/admin").set(bearer(adminToken));
+    const adminList = await adminAgent.get("/api/resources/admin");
     expect(adminList.body.resources.some((r: { _id: string }) => r._id === draftId)).toBe(true);
-    expect((await ctx.api.get("/api/resources/admin").set(bearer(studentToken))).status).toBe(403);
+    expect((await studentAgent.get("/api/resources/admin")).status).toBe(403);
   });
 
   it("counts views and downloads for published resources only", async () => {

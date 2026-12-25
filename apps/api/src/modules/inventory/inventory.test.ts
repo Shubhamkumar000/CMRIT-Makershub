@@ -1,22 +1,22 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { bearer, loginAdmin, newObjectId, registerStudent, validInventoryItem } from "../../test/fixtures.js";
-import { setupTestApp, type TestContext } from "../../test/harness.js";
+import { loginAdmin, newObjectId, registerStudent, validInventoryItem } from "../../test/fixtures.js";
+import { setupTestApp, type TestContext, type Agent } from "../../test/harness.js";
 
 let ctx: TestContext;
-let adminToken: string;
-let studentToken: string;
+let adminAgent: Agent;
+let studentAgent: Agent;
 
 beforeAll(async () => {
   ctx = await setupTestApp();
-  adminToken = (await loginAdmin(ctx)).token;
-  studentToken = (await registerStudent(ctx)).token;
+  adminAgent = (await loginAdmin(ctx)).agent;
+  studentAgent = (await registerStudent(ctx)).agent;
 });
 afterAll(async () => {
   await ctx.close();
 });
 
 const addItem = (overrides: Record<string, unknown> = {}) =>
-  ctx.api.post("/api/inventory").set(bearer(adminToken)).send(validInventoryItem(overrides));
+  adminAgent.post("/api/inventory").send(validInventoryItem(overrides));
 
 describe("inventory management", () => {
   it("lets an admin add items with defaults", async () => {
@@ -32,9 +32,7 @@ describe("inventory management", () => {
   });
 
   it("forbids non-admins and validates input", async () => {
-    expect((await ctx.api.post("/api/inventory").set(bearer(studentToken)).send(validInventoryItem())).status).toBe(
-      403,
-    );
+    expect((await studentAgent.post("/api/inventory").send(validInventoryItem())).status).toBe(403);
     const badFee = await addItem({ fee: "abc" });
     expect(badFee.status).toBe(400);
     expect(badFee.body.errors[0].msg).toBe("Fee must be a number");
@@ -61,18 +59,16 @@ describe("inventory management", () => {
 
   it("updates and deletes items", async () => {
     const id = (await addItem()).body.inventory._id;
-    const updated = await ctx.api.put(`/api/inventory/${id}`).set(bearer(adminToken)).send({ fee: 175 });
+    const updated = await adminAgent.put(`/api/inventory/${id}`).send({ fee: 175 });
     expect(updated.status).toBe(200);
     expect(updated.body.message).toBe("Inventory item updated successfully");
     expect(updated.body.inventory.fee).toBe(175);
-    expect((await ctx.api.put(`/api/inventory/${newObjectId()}`).set(bearer(adminToken)).send({ fee: 1 })).status).toBe(
-      404,
-    );
+    expect((await adminAgent.put(`/api/inventory/${newObjectId()}`).send({ fee: 1 })).status).toBe(404);
 
-    const deleted = await ctx.api.delete(`/api/inventory/${id}`).set(bearer(adminToken));
+    const deleted = await adminAgent.delete(`/api/inventory/${id}`);
     expect(deleted.status).toBe(200);
     expect(deleted.body.message).toBe("Inventory item deleted successfully");
-    expect((await ctx.api.delete(`/api/inventory/${id}`).set(bearer(adminToken))).status).toBe(404);
+    expect((await adminAgent.delete(`/api/inventory/${id}`)).status).toBe(404);
   });
 });
 
@@ -80,14 +76,12 @@ describe("POST /api/inventory/:id/book", () => {
   it("requires a logged-in student or MSME user", async () => {
     const id = (await addItem()).body.inventory._id;
     expect((await ctx.api.post(`/api/inventory/${id}/book`)).status).toBe(401);
-    expect((await ctx.api.post(`/api/inventory/${id}/book`).set(bearer(adminToken))).status).toBe(403);
+    expect((await adminAgent.post(`/api/inventory/${id}/book`)).status).toBe(403);
   });
 
   it("never over-books under concurrent requests", async () => {
     const id = (await addItem({ quantity: 2, available: 2 })).body.inventory._id;
-    const results = await Promise.all(
-      Array.from({ length: 6 }, () => ctx.api.post(`/api/inventory/${id}/book`).set(bearer(studentToken))),
-    );
+    const results = await Promise.all(Array.from({ length: 6 }, () => studentAgent.post(`/api/inventory/${id}/book`)));
     expect(results.filter((r) => r.status === 200)).toHaveLength(2);
     expect(results.filter((r) => r.status === 400)).toHaveLength(4);
     const item = (await ctx.api.get("/api/inventory")).body.inventory.find((i: { _id: string }) => i._id === id);
@@ -96,14 +90,14 @@ describe("POST /api/inventory/:id/book", () => {
 
   it("returns the remaining count, and 404 for unknown items", async () => {
     const id = (await addItem({ quantity: 3, available: 3 })).body.inventory._id;
-    const res = await ctx.api.post(`/api/inventory/${id}/book`).set(bearer(studentToken));
+    const res = await studentAgent.post(`/api/inventory/${id}/book`);
     expect(res.body).toEqual({ message: "Equipment booked successfully", available: 2 });
-    expect((await ctx.api.post(`/api/inventory/${newObjectId()}/book`).set(bearer(studentToken))).status).toBe(404);
+    expect((await studentAgent.post(`/api/inventory/${newObjectId()}/book`)).status).toBe(404);
   });
 
   it("refuses items under maintenance", async () => {
     const id = (await addItem({ status: "maintenance" })).body.inventory._id;
-    const res = await ctx.api.post(`/api/inventory/${id}/book`).set(bearer(studentToken));
+    const res = await studentAgent.post(`/api/inventory/${id}/book`);
     expect(res.status).toBe(400);
     expect(res.body.message).toBe("Equipment is not available for booking");
   });

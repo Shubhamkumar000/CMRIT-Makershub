@@ -1,4 +1,4 @@
-export * from "./auth.js";
+export * from "./accounts.js";
 export * from "./bookings.js";
 export * from "./events.js";
 export * from "./inventory.js";
@@ -7,5 +7,4 @@ export * from "./notifications.js";
 export * from "./resources.js";
 export * from "./startups.js";
 export * from "./tickets.js";
-export * from "./users.js";
 export * from "./validation.js";

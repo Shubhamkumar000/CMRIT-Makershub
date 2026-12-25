@@ -5,14 +5,14 @@ import {
   updateSupportRequestSchema,
 } from "@makershub/shared";
 import { Router } from "express";
-import { authenticate, requireAdmin } from "../../middleware/auth.js";
+import { authenticate, requireAdmin, requireMember } from "../../middleware/auth.js";
 import { validateBody } from "../../middleware/validate.js";
 import * as msme from "./msme.controller.js";
 
 export const msmeRouter = Router();
 
 msmeRouter.use(authenticate);
-msmeRouter.post("/", validateBody(onboardMsmeSchema), msme.onboard);
+msmeRouter.post("/", requireMember, validateBody(onboardMsmeSchema), msme.onboard);
 msmeRouter.get("/", requireAdmin, msme.listAll);
 msmeRouter.get("/my-profile", msme.myProfile);
 msmeRouter.get("/support/:requestId", msme.getSupportRequest);

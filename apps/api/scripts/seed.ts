@@ -143,7 +143,8 @@ async function seed() {
     name: config.admin.username || "Administrator",
     email: config.admin.email,
     password: await bcrypt.hash(config.admin.password, 10),
-    role: "admin",
+    accountType: "admin",
+    emailVerified: true,
   });
   await EventModel.insertMany(sampleEvents);
   await InventoryModel.insertMany(sampleInventory);

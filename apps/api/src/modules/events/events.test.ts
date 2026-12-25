@@ -1,15 +1,15 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { bearer, loginAdmin, newObjectId, registerStudent, validEvent } from "../../test/fixtures.js";
-import { setupTestApp, type TestContext } from "../../test/harness.js";
+import { loginAdmin, newObjectId, registerStudent, validEvent } from "../../test/fixtures.js";
+import { setupTestApp, type TestContext, type Agent } from "../../test/harness.js";
 
 let ctx: TestContext;
-let adminToken: string;
-let studentToken: string;
+let adminAgent: Agent;
+let studentAgent: Agent;
 
 beforeAll(async () => {
   ctx = await setupTestApp();
-  adminToken = (await loginAdmin(ctx)).token;
-  studentToken = (await registerStudent(ctx)).token;
+  adminAgent = (await loginAdmin(ctx)).agent;
+  studentAgent = (await registerStudent(ctx)).agent;
 });
 afterAll(async () => {
   await ctx.close();
@@ -17,7 +17,7 @@ afterAll(async () => {
 
 describe("events", () => {
   it("lets an admin create an event with defaults", async () => {
-    const res = await ctx.api.post("/api/events").set(bearer(adminToken)).send(validEvent());
+    const res = await adminAgent.post("/api/events").send(validEvent());
     expect(res.status).toBe(201);
     expect(res.body.message).toBe("Event created successfully");
     expect(res.body.event).toMatchObject({
@@ -31,28 +31,19 @@ describe("events", () => {
   });
 
   it("forbids non-admins and validates input", async () => {
-    const asStudent = await ctx.api.post("/api/events").set(bearer(studentToken)).send(validEvent());
+    const asStudent = await studentAgent.post("/api/events").send(validEvent());
     expect(asStudent.status).toBe(403);
     expect(asStudent.body.message).toBe("Admin access required");
     expect((await ctx.api.post("/api/events").send(validEvent())).status).toBe(401);
 
-    const invalid = await ctx.api
-      .post("/api/events")
-      .set(bearer(adminToken))
-      .send(validEvent({ title: "" }));
+    const invalid = await adminAgent.post("/api/events").send(validEvent({ title: "" }));
     expect(invalid.status).toBe(400);
     expect(invalid.body.errors[0].msg).toBe("Title is required");
   });
 
   it("lists events publicly, sorted by the date text", async () => {
-    await ctx.api
-      .post("/api/events")
-      .set(bearer(adminToken))
-      .send(validEvent({ title: "B", date: "Sep 5 2026" }));
-    await ctx.api
-      .post("/api/events")
-      .set(bearer(adminToken))
-      .send(validEvent({ title: "A", date: "Aug 18 2026" }));
+    await adminAgent.post("/api/events").send(validEvent({ title: "B", date: "Sep 5 2026" }));
+    await adminAgent.post("/api/events").send(validEvent({ title: "A", date: "Aug 18 2026" }));
     const res = await ctx.api.get("/api/events");
     expect(res.status).toBe(200);
     const dates = res.body.events.map((e: { date: string }) => e.date);
@@ -61,27 +52,25 @@ describe("events", () => {
   });
 
   it("updates and deletes events", async () => {
-    const created = await ctx.api.post("/api/events").set(bearer(adminToken)).send(validEvent());
+    const created = await adminAgent.post("/api/events").send(validEvent());
     const id = created.body.event._id;
 
-    const updated = await ctx.api.put(`/api/events/${id}`).set(bearer(adminToken)).send({ venue: "Main Auditorium" });
+    const updated = await adminAgent.put(`/api/events/${id}`).send({ venue: "Main Auditorium" });
     expect(updated.status).toBe(200);
     expect(updated.body.message).toBe("Event updated successfully");
     expect(updated.body.event.venue).toBe("Main Auditorium");
 
-    const empty = await ctx.api.put(`/api/events/${id}`).set(bearer(adminToken)).send({ title: "" });
+    const empty = await adminAgent.put(`/api/events/${id}`).send({ title: "" });
     expect(empty.status).toBe(400);
     expect(empty.body.errors[0].msg).toBe("Title cannot be empty");
 
-    expect(
-      (await ctx.api.put(`/api/events/${newObjectId()}`).set(bearer(adminToken)).send({ venue: "X" })).status,
-    ).toBe(404);
-    expect((await ctx.api.put(`/api/events/${id}`).set(bearer(studentToken)).send({ venue: "X" })).status).toBe(403);
+    expect((await adminAgent.put(`/api/events/${newObjectId()}`).send({ venue: "X" })).status).toBe(404);
+    expect((await studentAgent.put(`/api/events/${id}`).send({ venue: "X" })).status).toBe(403);
 
-    const deleted = await ctx.api.delete(`/api/events/${id}`).set(bearer(adminToken));
+    const deleted = await adminAgent.delete(`/api/events/${id}`);
     expect(deleted.status).toBe(200);
     expect(deleted.body.message).toBe("Event deleted successfully");
-    const again = await ctx.api.delete(`/api/events/${id}`).set(bearer(adminToken));
+    const again = await adminAgent.delete(`/api/events/${id}`);
     expect(again.status).toBe(404);
     expect(again.body.message).toBe("Event not found");
   });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createBookingSchema } from "./bookings.js";
-import { registerSchema } from "./auth.js";
+import { registerSchema } from "./accounts.js";
 import { nonNegativeInt, numeric, requiredTrimmedString } from "./validation.js";
 import { submitApplicationSchema } from "./startups.js";
 
@@ -34,13 +34,55 @@ describe("requiredTrimmedString", () => {
 });
 
 describe("registerSchema", () => {
-  const base = { name: "Asha", email: "asha@example.com", password: "secret12" };
-  it("accepts optional phone numbers in any locale", () => {
-    expect(registerSchema.safeParse({ ...base, phone: "+919876543210" }).success).toBe(true);
-    expect(firstError(registerSchema.safeParse({ ...base, phone: "12" }))).toBe("Valid phone number required");
+  const student = {
+    accountType: "student",
+    name: " Asha Rao ",
+    email: "Asha.Rao@CMRIT.ac.in",
+    phone: "+919876543210",
+    usn: "1CR22CS001",
+    password: "Secret123",
+  };
+
+  it("accepts a student with a college email and normalises it", () => {
+    const parsed = registerSchema.parse(student);
+    expect(parsed).toMatchObject({ name: "Asha Rao", email: "asha.rao@cmrit.ac.in" });
   });
-  it("drops unknown fields such as role", () => {
-    expect(registerSchema.parse({ ...base, role: "admin" })).not.toHaveProperty("role");
+
+  it("requires a college email for students and faculty, but not visitors", () => {
+    expect(firstError(registerSchema.safeParse({ ...student, email: "asha@gmail.com" }))).toBe(
+      "Use your @cmrit.ac.in email address",
+    );
+    const faculty = { ...student, accountType: "faculty", department: "CSE", hodName: "Dr. Rao", email: "a@gmail.com" };
+    expect(registerSchema.safeParse(faculty).success).toBe(false);
+    const visitor = {
+      accountType: "visitor",
+      name: "Ravi",
+      email: "ravi@gmail.com",
+      phone: "9876543210",
+      institution: "RVCE",
+      place: "Bengaluru",
+      visitPurpose: "Hackathon",
+      password: "Secret123",
+    };
+    expect(registerSchema.safeParse(visitor).success).toBe(true);
+  });
+
+  it("requires the type-specific details", () => {
+    expect(firstError(registerSchema.safeParse({ ...student, usn: " " }))).toBe("USN is required");
+    const faculty = { ...student, accountType: "faculty", department: "Physics", hodName: "Dr. Rao" };
+    expect(firstError(registerSchema.safeParse(faculty))).toBe("Choose your department");
+    expect(firstError(registerSchema.safeParse({ ...student, accountType: "admin" }))).toBe(
+      "Choose Student, Faculty or Others",
+    );
+  });
+
+  it.each(["short1A", "alllowercase1", "ALLUPPERCASE1", "NoNumbersHere"])("rejects the weak password %s", (password) => {
+    expect(firstError(registerSchema.safeParse({ ...student, password }))).toMatch(/at least 8 characters/);
+  });
+
+  it("requires a valid phone number and drops unknown fields", () => {
+    expect(firstError(registerSchema.safeParse({ ...student, phone: "12" }))).toBe("Enter a valid phone number");
+    expect(registerSchema.parse({ ...student, roles: ["msme"], accountType: "student" })).not.toHaveProperty("roles");
   });
 });
 

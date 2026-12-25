@@ -20,7 +20,7 @@ export async function listAll(_req: Request, res: Response) {
 }
 
 export async function getOne(req: Request<IdParams>, res: Response) {
-  const resource = await resourceService.getResource(req.params.id, req.user?.role === "admin");
+  const resource = await resourceService.getResource(req.params.id, req.user?.accountType === "admin");
   res.json({ resource });
 }
 

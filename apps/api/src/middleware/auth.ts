@@ -1,74 +1,60 @@
 import type { NextFunction, Request, Response } from "express";
-import jwt from "jsonwebtoken";
-import { config } from "../config/env.js";
 import { AppError, forbidden, unauthorized } from "../lib/errors.js";
-import { UserModel, type UserDocument } from "../modules/users/user.model.js";
+import { clearSessionCookie, readSessionCookie } from "../lib/session-cookie.js";
+import { resolveSession } from "../modules/auth/session.service.js";
+import { isAdmin, isProfileComplete, type UserDocument } from "../modules/users/user.model.js";
 
-type TokenPayload = { userId: string; role: string };
+const loadSession = async (req: Request, res: Response) => {
+  const token = readSessionCookie(req);
+  if (!token) return null;
 
-const readBearerToken = (req: Request) => {
-  const header = req.headers.authorization;
-  return header ? header.split(" ")[1] : undefined;
+  const resolved = await resolveSession(token);
+  if (!resolved) {
+    clearSessionCookie(res);
+    return null;
+  }
+  return resolved;
 };
 
-const findUserForToken = async (token: string) => {
-  const decoded = jwt.verify(token, config.jwtSecret) as TokenPayload;
-  return UserModel.findById(decoded.userId).select("-password");
-};
+export const accountBlocked = () =>
+  new AppError(403, "This account has been blocked. Contact the MakerSpace team.", "ACCOUNT_BLOCKED");
 
-// Requires a valid bearer token for an existing user.
-export const authenticate = async (req: Request, _res: Response, next: NextFunction) => {
-  const token = readBearerToken(req);
-  if (!token) {
-    throw unauthorized("Access token required");
-  }
+// Requires a logged-in, non-blocked user.
+export const authenticate = async (req: Request, res: Response, next: NextFunction) => {
+  const resolved = await loadSession(req, res);
+  if (!resolved) throw unauthorized("Please log in to continue");
+  if (resolved.user.status === "blocked") throw accountBlocked();
 
-  let user: UserDocument | null;
-  try {
-    user = await findUserForToken(token);
-  } catch {
-    throw new AppError(403, "Invalid or expired token", "INVALID_TOKEN");
-  }
-  if (!user) {
-    throw unauthorized("Invalid token - user not found");
-  }
-
-  req.user = user;
+  req.user = resolved.user;
+  req.authSession = resolved.session;
   next();
 };
 
-// Attaches the user when a valid token is present; otherwise continues anonymously.
-export const optionalAuthenticate = async (req: Request, _res: Response, next: NextFunction) => {
-  const token = readBearerToken(req);
-  req.user = null;
-  if (token) {
-    try {
-      req.user = await findUserForToken(token);
-    } catch {
-      req.user = null;
-    }
-  }
+// Attaches the user when a valid session exists; otherwise continues anonymously.
+export const optionalAuthenticate = async (req: Request, res: Response, next: NextFunction) => {
+  const resolved = await loadSession(req, res);
+  const usable = resolved && resolved.user.status !== "blocked";
+  req.user = usable ? resolved.user : null;
+  req.authSession = usable ? resolved.session : null;
   next();
 };
 
 export const requireAdmin = (req: Request, _res: Response, next: NextFunction) => {
-  if (req.user?.role !== "admin") {
-    throw forbidden("Admin access required");
-  }
+  if (!req.user || !isAdmin(req.user)) throw forbidden("Admin access required");
   next();
 };
 
-export const requireStudentOrMsme = (req: Request, _res: Response, next: NextFunction) => {
-  if (req.user?.role !== "student" && req.user?.role !== "msme") {
-    throw forbidden("Student/MSME access required");
+// Students, faculty and visitors with a completed profile (not the admin account).
+export const requireMember = (req: Request, _res: Response, next: NextFunction) => {
+  if (!req.user || isAdmin(req.user)) throw forbidden("This action is for student, faculty and visitor accounts");
+  if (!isProfileComplete(req.user)) {
+    throw new AppError(403, "Complete your profile to continue", "PROFILE_INCOMPLETE");
   }
   next();
 };
 
 // The authenticated user, for handlers behind `authenticate`.
 export const currentUser = (req: Request): UserDocument => {
-  if (!req.user) {
-    throw unauthorized("Access token required");
-  }
+  if (!req.user) throw unauthorized("Please log in to continue");
   return req.user;
 };

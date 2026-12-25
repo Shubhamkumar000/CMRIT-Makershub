@@ -6,7 +6,7 @@ import type {
 } from "@makershub/shared";
 import { badRequest, forbidden, notFound } from "../../lib/errors.js";
 import * as notifications from "../notifications/notification.service.js";
-import { UserModel, type UserDocument } from "../users/user.model.js";
+import { isAdmin, UserModel, type UserDocument } from "../users/user.model.js";
 import { MsmeModel, type MsmeDocument } from "./msme.model.js";
 import { SupportRequestModel } from "./support-request.model.js";
 
@@ -32,7 +32,6 @@ const OWNER_EDITABLE_FIELDS = [
 
 const generateReferenceId = () => `CMRIT-MSME-${Date.now().toString(36).toUpperCase()}`;
 
-const isAdmin = (user: UserDocument) => user.role === "admin";
 const isOwner = (msme: Pick<MsmeDocument, "userId">, user: UserDocument) => String(msme.userId) === String(user._id);
 
 async function findMsmeOrThrow(id: string) {
@@ -67,7 +66,8 @@ export async function onboard(user: UserDocument, input: OnboardMsmeInput) {
     referenceId: generateReferenceId(),
   });
 
-  await UserModel.findByIdAndUpdate(user._id, { role: "msme" });
+  // An account can hold several roles: the user stays a student/faculty/visitor and also becomes an MSME owner.
+  await UserModel.updateOne({ _id: user._id }, { $addToSet: { roles: "msme" } });
 
   if (supportRequired.length > 0) {
     await SupportRequestModel.insertMany(

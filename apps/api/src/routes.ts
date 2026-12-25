@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { adminUsersRouter } from "./modules/admin-users/admin-users.routes.js";
 import { authRouter } from "./modules/auth/auth.routes.js";
 import { bookingRouter } from "./modules/bookings/booking.routes.js";
 import { eventRouter } from "./modules/events/event.routes.js";
@@ -10,12 +11,15 @@ import { resourceRouter } from "./modules/resources/resource.routes.js";
 import { startupRouter } from "./modules/startups/startup.routes.js";
 import { ticketRouter } from "./modules/tickets/ticket.routes.js";
 import { uploadRouter } from "./modules/uploads/upload.routes.js";
+import { profileRouter } from "./modules/users/profile.routes.js";
 
 // Every API route, mounted under /api by app.ts.
 export const apiRouter = Router();
 
 apiRouter.use("/health", healthRouter);
 apiRouter.use("/auth", authRouter);
+apiRouter.use("/users/me", profileRouter);
+apiRouter.use("/admin/users", adminUsersRouter);
 apiRouter.use("/bookings", bookingRouter);
 apiRouter.use("/events", eventRouter);
 apiRouter.use("/inventory", inventoryRouter);

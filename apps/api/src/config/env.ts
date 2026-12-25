@@ -72,6 +72,14 @@ const envSchema = z
       }),
 
     CORS_ORIGINS: commaList,
+    // Public URL of the web app, used in links inside emails (e.g. https://cmrit-makershub.vercel.app).
+    APP_URL: optionalTrimmed,
+
+    // Accounts must click the emailed link before they can log in. Needs working email (SMTP).
+    REQUIRE_EMAIL_VERIFICATION: z.enum(["true", "false"]).default("false"),
+    SESSION_TTL_DAYS: positiveInt(30),
+    // "memory" keeps emails in an in-process outbox instead of sending them (tests only).
+    EMAIL_TRANSPORT: z.enum(["smtp", "memory"]).default("smtp"),
 
     RATE_LIMIT_WINDOW_MS: positiveInt(15 * 60 * 1000),
     RATE_LIMIT_MAX: positiveInt(300),
@@ -100,6 +108,20 @@ const envSchema = z
         message: "is required in production (comma-separated list of allowed frontend URLs)",
       });
     }
+    if (env.NODE_ENV === "production" && !env.APP_URL) {
+      ctx.addIssue({ code: "custom", path: ["APP_URL"], message: "is required in production (the web app's URL)" });
+    }
+    if (env.EMAIL_TRANSPORT === "memory" && env.NODE_ENV !== "test") {
+      ctx.addIssue({ code: "custom", path: ["EMAIL_TRANSPORT"], message: '"memory" is only allowed in tests' });
+    }
+    const smtpConfigured = Boolean((env.SMTP_USER ?? env.EMAIL_USER) && (env.SMTP_PASS ?? env.EMAIL_PASS));
+    if (env.REQUIRE_EMAIL_VERIFICATION === "true" && env.EMAIL_TRANSPORT === "smtp" && !smtpConfigured) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["REQUIRE_EMAIL_VERIFICATION"],
+        message: "needs email to be set up (SMTP_USER and SMTP_PASS)",
+      });
+    }
   });
 
 export class ConfigError extends Error {
@@ -120,6 +142,8 @@ export function parseConfig(env: Record<string, string | undefined>) {
   }
   const e = result.data;
   const smtpPort = e.SMTP_PORT;
+  const smtpUser = e.SMTP_USER ?? e.EMAIL_USER;
+  const smtpPass = e.SMTP_PASS ?? e.EMAIL_PASS;
 
   return Object.freeze({
     env: e.NODE_ENV,
@@ -136,6 +160,9 @@ export function parseConfig(env: Record<string, string | undefined>) {
       password: e.ADMIN_PASSWORD,
     }),
     corsOrigins: e.CORS_ORIGINS,
+    appUrl: (e.APP_URL ?? "http://localhost:8080").replace(/\/+$/, ""),
+    sessionTtlMs: e.SESSION_TTL_DAYS * 24 * 60 * 60 * 1000,
+    requireEmailVerification: e.REQUIRE_EMAIL_VERIFICATION === "true",
     rateLimit: Object.freeze({
       windowMs: e.RATE_LIMIT_WINDOW_MS,
       max: e.RATE_LIMIT_MAX,
@@ -149,12 +176,17 @@ export function parseConfig(env: Record<string, string | undefined>) {
             apiSecret: e.CLOUDINARY_API_SECRET,
           })
         : null,
+    email: Object.freeze({
+      transport: e.EMAIL_TRANSPORT,
+      // Emails can actually be delivered: SMTP credentials are present, or the test outbox is used.
+      enabled: e.EMAIL_TRANSPORT === "memory" || Boolean(smtpUser && smtpPass),
+    }),
     smtp: Object.freeze({
       host: e.SMTP_HOST ?? "smtp.gmail.com",
       port: smtpPort,
       secure: e.SMTP_SECURE === "true" || smtpPort === 465,
-      user: e.SMTP_USER ?? e.EMAIL_USER,
-      pass: e.SMTP_PASS ?? e.EMAIL_PASS,
+      user: smtpUser,
+      pass: smtpPass,
       from: e.SMTP_FROM ?? e.EMAIL_FROM ?? '"CMRIT Makerspace" <noreply@cmrit.ac.in>',
     }),
   });

@@ -1,6 +1,7 @@
 {
   "name": "cmrit-makershub",
   "private": true,
+  "type": "module",
   "description": "CMRIT MakerSpace & incubation platform: startup onboarding, bookings, tickets, events and resources.",
   "workspaces": [
     "apps/*",

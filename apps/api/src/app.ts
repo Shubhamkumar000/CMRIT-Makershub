@@ -1,3 +1,4 @@
+import cookieParser from "cookie-parser";
 import cors, { type CorsOptions } from "cors";
 import express from "express";
 import helmet from "helmet";
@@ -5,6 +6,7 @@ import { pinoHttp } from "pino-http";
 import { config } from "./config/env.js";
 import { logger } from "./lib/logger.js";
 import { errorHandler, notFoundHandler } from "./middleware/error-handler.js";
+import { requireAllowedOrigin } from "./middleware/origin-check.js";
 import { createRateLimiters } from "./middleware/rate-limit.js";
 import { apiRouter } from "./routes.js";
 
@@ -34,12 +36,12 @@ export function createApp() {
   app.use(cors(corsOptions));
   app.use(helmet());
 
-  if (config.isProduction) {
-    const limiters = createRateLimiters(config);
-    app.use("/api/auth", limiters.auth);
-    app.use("/api", limiters.api);
-  }
+  const limiters = createRateLimiters(config);
+  app.use("/api/auth", limiters.auth);
+  app.use("/api", limiters.api);
 
+  app.use(cookieParser());
+  app.use(requireAllowedOrigin);
   app.use(express.json({ limit: JSON_BODY_LIMIT }));
 
   app.use("/api", apiRouter);

@@ -16,6 +16,12 @@ export const TEST_ENV: Record<string, string> = {
   ADMIN_EMAIL: TEST_ADMIN.email,
   ADMIN_PASSWORD: TEST_ADMIN.password,
   CORS_ORIGINS: "",
+  APP_URL: "http://localhost:8080",
+  // Emails go to an in-memory outbox (see lib/mailer getOutbox) instead of being sent.
+  EMAIL_TRANSPORT: "memory",
+  // Rate limits apply in every environment; keep them out of the way except in tests that check them.
+  RATE_LIMIT_MAX: "100000",
+  AUTH_RATE_LIMIT_MAX: "100000",
   // Never reach real third-party services from tests (dotenv does not override values that are set).
   CLOUDINARY_CLOUD_NAME: "",
   CLOUDINARY_API_KEY: "",
@@ -28,8 +34,13 @@ export const TEST_ENV: Record<string, string> = {
   EMAIL_PASS: "",
 };
 
+export type Agent = ReturnType<typeof request.agent>;
+
 export type TestContext = {
+  // Anonymous requests (no cookies kept).
   api: ReturnType<typeof request>;
+  // A new browser-like client that keeps its session cookie between requests.
+  agent: () => Agent;
   db: Db;
   close: () => Promise<void>;
 };
@@ -51,6 +62,7 @@ export async function setupTestApp(envOverrides: Record<string, string> = {}): P
 
   return {
     api: request(app),
+    agent: () => request.agent(app),
     db: client.db(dbName),
     close: async () => {
       await client.close();

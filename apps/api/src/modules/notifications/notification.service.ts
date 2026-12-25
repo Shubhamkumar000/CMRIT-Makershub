@@ -44,7 +44,8 @@ export const notifyUser = (userId: Types.ObjectId, input: NotificationInput) =>
 // fail validation here and are silently dropped.
 export async function notifyAdmins(input: NotificationInput) {
   try {
-    const admins = await UserModel.find({ role: "admin" }).select("_id");
+    // `role` covers an admin account not yet upgraded from the deprecated field.
+    const admins = await UserModel.find({ $or: [{ accountType: "admin" }, { role: "admin" }] }).select("_id");
     if (admins.length > 0) {
       await NotificationModel.insertMany(admins.map((admin) => toDocument(admin._id, input)));
     }
