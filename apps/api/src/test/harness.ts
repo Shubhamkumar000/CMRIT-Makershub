@@ -1,14 +1,7 @@
 import { randomUUID } from "node:crypto";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-import type { Express } from "express";
 import { MongoClient, type Db } from "mongodb";
 import request from "supertest";
 import { inject } from "vitest";
-
-// API_TARGET=legacy runs the suite against the previous JavaScript backend (characterisation baseline).
-// Removed together with the legacy backend once the TypeScript API has replaced it.
-export const IS_LEGACY = process.env.API_TARGET === "legacy";
 
 export const TEST_ADMIN = {
   username: "admin",
@@ -41,17 +34,6 @@ export type TestContext = {
   close: () => Promise<void>;
 };
 
-const here = path.dirname(fileURLToPath(import.meta.url));
-const LEGACY_DIR = path.resolve(here, "../../../../backend");
-
-const waitFor = async (condition: () => boolean, timeoutMs = 15_000) => {
-  const started = Date.now();
-  while (!condition()) {
-    if (Date.now() - started > timeoutMs) throw new Error("Timed out waiting for condition");
-    await new Promise((resolve) => setTimeout(resolve, 25));
-  }
-};
-
 // Starts the API against a fresh database. Environment overrides apply before the app's config loads.
 export async function setupTestApp(envOverrides: Record<string, string> = {}): Promise<TestContext> {
   const baseUri = inject("mongoUri");
@@ -59,22 +41,10 @@ export async function setupTestApp(envOverrides: Record<string, string> = {}): P
   const mongodbUri = `${baseUri}${dbName}`;
   Object.assign(process.env, TEST_ENV, { MONGODB_URI: mongodbUri }, envOverrides);
 
-  let app: Express;
-  let closeApp: () => Promise<void>;
-
-  if (IS_LEGACY) {
-    process.env.PORT = String(20_000 + Math.floor(Math.random() * 20_000));
-    app = (await import(path.join(LEGACY_DIR, "server.js"))).default;
-    const legacyMongoose = (await import(path.join(LEGACY_DIR, "node_modules/mongoose/index.js"))).default;
-    await waitFor(() => legacyMongoose.connection.readyState === 1);
-    closeApp = () => legacyMongoose.disconnect();
-  } else {
-    const { createApp } = await import("../app.js");
-    const { connectDatabase, disconnectDatabase } = await import("../db/connect.js");
-    await connectDatabase(mongodbUri);
-    app = createApp();
-    closeApp = disconnectDatabase;
-  }
+  const { createApp } = await import("../app.js");
+  const { connectDatabase, disconnectDatabase } = await import("../db/connect.js");
+  await connectDatabase(mongodbUri);
+  const app = createApp();
 
   const client = new MongoClient(mongodbUri);
   await client.connect();
@@ -84,7 +54,7 @@ export async function setupTestApp(envOverrides: Record<string, string> = {}): P
     db: client.db(dbName),
     close: async () => {
       await client.close();
-      await closeApp();
+      await disconnectDatabase();
     },
   };
 }

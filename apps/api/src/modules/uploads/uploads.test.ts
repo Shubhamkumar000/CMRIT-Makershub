@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { bearer, loginAdmin, registerStudent } from "../../test/fixtures.js";
-import { IS_LEGACY, setupTestApp, type TestContext } from "../../test/harness.js";
+import { setupTestApp, type TestContext } from "../../test/harness.js";
 
 // Cloudinary is deliberately not configured in tests, so successful uploads are not exercised here.
 let ctx: TestContext;
@@ -30,7 +30,7 @@ describe("POST /api/uploads/event-image", () => {
     expect(res.body.message).toBe("Cloudinary is not configured on server");
   });
 
-  it.skipIf(IS_LEGACY)("rejects non-image files with 400 (previously a generic 500)", async () => {
+  it("rejects non-image files with 400", async () => {
     const res = await ctx.api
       .post("/api/uploads/event-image")
       .set(bearer(adminToken))
@@ -49,7 +49,7 @@ describe("POST /api/uploads/resource-file", () => {
     expect(asStudent.status).toBe(403);
   });
 
-  it.skipIf(IS_LEGACY)("rejects unsupported file types with 400 (previously a generic 500)", async () => {
+  it("rejects unsupported file types with 400", async () => {
     const res = await ctx.api
       .post("/api/uploads/resource-file")
       .set(bearer(adminToken))
