@@ -12,20 +12,6 @@ The problems we know about that are not fixed yet, grouped by the roadmap phase 
 
 ## Phase 3: module fixes
 
-### 3.1 Notifications
-- The model requires a `ticketId` and allows only ticket types, so MSME and support-request notifications are silently dropped.
-
-### 3.2 Tickets
-- Moving a ticket to **in-progress** saves it, then responds with an error (the notification type is not allowed).
-- The equipment list is hard-coded in the web app instead of coming from inventory. There are no comments/replies and no ticket history.
-
-### 3.3 Bookings and inventory
-- The fee and the CMRIT discount are taken from the browser as submitted. The account type (student, faculty, visitor) is not yet used for pricing.
-- "Booking date" is the day the form was submitted, not the date of use. There are no slots, clash checks or approvals.
-- Booked hardware units are never returned to stock. The stock is reduced before the booking is created, so a failed booking loses a unit.
-- Students see every booking as "Pending": the web app expects different status names than the API uses.
-- The admin "Clear Bookings" button only clears the screen; the bookings come back on the next refresh.
-
 ### 3.4 Startup and idea applications
 - File uploads on the application form use an admin-only endpoint, so they always fail for applicants.
 - Application ids use a random 5-digit suffix; a collision fails the submission.
@@ -42,10 +28,12 @@ The problems we know about that are not fixed yet, grouped by the roadmap phase 
 - The status flow and what owners may edit after submission need confirming.
 
 ### Web app, across modules
-- `AdminDashboard.tsx` is a 2,300-line component that re-fetches every collection, unpaginated, every 15 seconds, whichever tab is open.
-- 174 lint warnings: `any` types and missing hook dependencies in pages. `no-explicit-any` becomes an error once every module is typed.
-- The invoice PDF code is duplicated in three places.
-- The user dashboard still lives at `/student/dashboard` (used by faculty and visitors too).
+- Startups, events, resources and MSME are still managed on the older admin dashboard (`AdminDashboard.tsx`, about 2,000 lines, unpaginated). They move to their own admin pages with their phases.
+- 160 lint warnings, all in those older pages: `any` types and missing hook dependencies. `no-explicit-any` becomes an error once every module is typed.
+
+### Bookings (decisions to revisit)
+- Opening hours, breaks and slot length are code constants (`packages/shared/src/schedule.ts`). Closed weekdays and holidays are already admin settings.
+- A slot can't be booked once it has started, even for walk-ins.
 
 ## Phase 4: production readiness
 

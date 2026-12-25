@@ -30,7 +30,7 @@ export default function LoginPage() {
   // Already logged in: go where they were heading, or to their dashboard.
   useEffect(() => {
     if (!isLoading && user) {
-      if (isAdminUser(user)) navigate("/admin/dashboard", { replace: true });
+      if (isAdminUser(user)) navigate("/admin", { replace: true });
       else if (!user.profileComplete) navigate("/complete-profile", { replace: true });
       else navigate(from ?? dashboardPathFor(user), { replace: true });
     }

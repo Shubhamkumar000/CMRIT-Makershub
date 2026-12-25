@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Menu, X, LogIn, Search, ChevronDown, User as UserIcon } from "lucide-react";
 import cmritLogo from "@/assets/cmrit-logo.png";
+import { NotificationBell } from "@/features/notifications/components/NotificationBell";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { dashboardPathFor, isAdminUser, isMsmeOwner } from "@/features/auth/user-helpers";
 
@@ -18,6 +19,12 @@ const Navbar = () => {
   const accountMenuItems: Array<{ label: string; path: string }> = user
     ? [
         { label: "My dashboard", path: dashboardPathFor(user) },
+        ...(isAdminUser(user)
+          ? []
+          : [
+              { label: "Book a slot", path: "/book" },
+              { label: "Report an issue", path: "/report" },
+            ]),
         ...(isMsmeOwner(user) ? [{ label: "MSME dashboard", path: "/msme/dashboard" }] : []),
         ...(isAdminUser(user) ? [] : [{ label: "My profile", path: "/profile" }]),
       ]
@@ -140,6 +147,7 @@ const Navbar = () => {
               )}
             </div>
 
+            <NotificationBell className="text-[#1b4353]/90 hover:text-primary" />
             <div className="relative shrink-0">
               {user ? (
                 <>
@@ -212,16 +220,19 @@ const Navbar = () => {
           </div>
         </div>
 
-        <button
-          onClick={() => {
-            setOpen((prev) => !prev);
-            setMobileLoginOpen(false);
-          }}
-          className="ml-auto p-2 text-[#1b4353] min-[1440px]:hidden"
-          aria-label="Toggle navigation"
-        >
-          {open ? <X size={24} /> : <Menu size={24} />}
-        </button>
+        <div className="ml-auto flex items-center gap-1 min-[1440px]:hidden">
+          <NotificationBell className="text-[#1b4353]" />
+          <button
+            onClick={() => {
+              setOpen((prev) => !prev);
+              setMobileLoginOpen(false);
+            }}
+            className="p-2 text-[#1b4353]"
+            aria-label="Toggle navigation"
+          >
+            {open ? <X size={24} /> : <Menu size={24} />}
+          </button>
+        </div>
       </div>
 
       {open && (

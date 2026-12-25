@@ -101,20 +101,47 @@ src/
   main.tsx, app/          App shell, providers, routes, 404 page
   features/<area>/        pages/, components/, hooks/, api.ts (the area's API calls), types
   components/ui/          shadcn/ui primitives (generated; kept close to upstream)
-  components/layout/      Navbar, Footer
+  components/layout/      Navbar, Footer, PageHeader
   lib/http.ts             Shared HTTP client: base URL, auth header, error messages
   hooks/                  Generic hooks (toast, mobile)
   styles/globals.css      Tailwind and theme variables
 ```
 
+Server data is loaded with TanStack Query (`useQuery`/`useMutation`) in the newer pages: bookings, tickets, inventory, settings and notifications. The admin area is a nested route with its own layout (`features/admin/layout`).
+
 Auth state lives in one place: `AuthProvider` (`features/auth`) loads `/api/auth/me` once and is read through `useAuth()`. Routes are protected in `app/guards.tsx` (`RequireAuth`, `RequireMember`, `RequireAdmin`). The API is always called at `/api` on the same origin (`lib/http.ts`), and a 401 from any call resets the auth state.
 
 ## Testing
 
-- **API**: HTTP-level tests per module (`supertest`) against `mongodb-memory-server`. Each test file runs in its own process with its own database and configuration (`src/test/harness.ts`). Before the TypeScript rewrite, this suite was run against the old JavaScript backend to prove the rewrite changed no behaviour (see [decision 0004](decisions/0004-characterisation-tests.md)).
+- **API**: HTTP-level tests per module (`supertest`) against `mongodb-memory-server`, run as a single-member replica set because bookings use transactions. Time-dependent rules use `lib/clock.ts`, which tests can pin. Each test file runs in its own process with its own database and configuration (`src/test/harness.ts`). Before the TypeScript rewrite, this suite was run against the old JavaScript backend to prove the rewrite changed no behaviour (see [decision 0004](decisions/0004-characterisation-tests.md)).
 - **Shared**: unit tests for validation helpers and schemas.
 - **Web**: Vitest and Testing Library (jsdom). Coverage grows per module in Phase 3; end-to-end tests come in Phase 4.
 
 ## Data model
 
-MongoDB collections (Mongoose model → collection): `User → users`, `Session → sessions` (TTL-indexed), `Booking → bookings`, `Event → events`, `Inventory → inventories`, `Ticket → tickets`, `Notification → notifications`, `MSME → msmes`, `SupportRequest → supportrequests`, `Resource → resources`, `StartupApplication → startupapplications`. Field definitions live in each module's `*.model.ts`. Known data-shape problems (free-text dates, notifications tied only to tickets) are listed in [known-issues.md](known-issues.md).
+MongoDB collections (Mongoose model → collection):
+
+| Model | Collection | Notes |
+| --- | --- | --- |
+| `User` | `users` | |
+| `Session` | `sessions` | TTL-indexed |
+| `Inventory` | `inventories` | The catalogue: bookable and reportable items, nesting via `parentId` |
+| `Booking` | `bookings` | Snapshot of item, member and price |
+| `SlotClaim` | `slotclaims` | The double-booking guard ([decision 0007](decisions/0007-time-slot-bookings.md)) |
+| `Ticket` | `tickets` | Comments and history embedded |
+| `Notification` | `notifications` | Expire after 90 days (TTL on `expiresAt`) |
+| `Settings` | `settings` | Admin booking settings |
+| `Counter` | `counters` | Invoice and ticket numbers |
+| `Event` | `events` | |
+| `MSME` | `msmes` | |
+| `SupportRequest` | `supportrequests` | |
+| `Resource` | `resources` | |
+| `StartupApplication` | `startupapplications` | |
+
+Field definitions live in each module's `*.model.ts`. Known data-shape problems are listed in [known-issues.md](known-issues.md).
+
+### Bookings, tickets and notifications
+
+- **Bookings**: members pick an item from the inventory, a date and one run of one-hour slots. The API checks the calendar rules (`packages/shared/src/schedule.ts`), computes the price, and writes the booking with its slot claims in one transaction. See [decision 0007](decisions/0007-time-slot-bookings.md).
+- **Tickets**: raised against an inventory item or a described location; numbered, with comments, photos and a status history. Resolved tickets close themselves after 7 days. This is checked when tickets are read, so no scheduler is needed. The impact endpoint lists the bookings a fault affects, groundwork for the recommendation engine ([decision 0008](decisions/0008-recommendation-engine-readiness.md)).
+- **Notifications**: in-app only, one document per recipient, with a link to open. Sending one never fails the action that caused it.

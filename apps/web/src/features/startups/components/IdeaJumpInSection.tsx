@@ -215,7 +215,7 @@ const IdeaJumpInSection = ({ initialTrack = "startup" }: IdeaJumpInSectionProps)
 
             <div className="flex flex-col sm:flex-row gap-3 justify-center pt-4">
               <Button
-                onClick={() => navigate("/student/dashboard")}
+                onClick={() => navigate("/dashboard?tab=incubation")}
                 className="px-8 py-5 rounded-xl font-bold gap-1.5 shadow-md"
               >
                 Track Application Dashboard <ChevronRight size={16} />

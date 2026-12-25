@@ -24,7 +24,7 @@ export function RequireMember({ children }: { children: ReactNode }) {
   const location = useLocation();
   if (isLoading) return <FullPageMessage text="Checking your session..." />;
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
-  if (isAdminUser(user)) return <Navigate to="/admin/dashboard" replace />;
+  if (isAdminUser(user)) return <Navigate to="/admin" replace />;
   if (!user.profileComplete) return <Navigate to="/complete-profile" replace state={{ from: location.pathname }} />;
   return <>{children}</>;
 }

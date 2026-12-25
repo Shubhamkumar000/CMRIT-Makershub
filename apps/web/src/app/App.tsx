@@ -1,19 +1,25 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import AdminBookingsPage from "@/features/admin/bookings/AdminBookingsPage";
+import AdminInventoryPage from "@/features/admin/inventory/AdminInventoryPage";
+import AdminLayout from "@/features/admin/layout/AdminLayout";
 import AdminDashboard from "@/features/admin/pages/AdminDashboard";
+import AdminSettingsPage from "@/features/admin/settings/AdminSettingsPage";
+import AdminTicketPage from "@/features/admin/tickets/AdminTicketPage";
+import AdminTicketsPage from "@/features/admin/tickets/AdminTicketsPage";
 import AdminUsersPage from "@/features/admin/users/AdminUsersPage";
 import { AuthProvider } from "@/features/auth/AuthProvider";
 import AdminLogin from "@/features/auth/pages/AdminLogin";
 import LoginPage from "@/features/auth/pages/LoginPage";
 import VerifyEmailPage from "@/features/auth/pages/VerifyEmailPage";
-import Book3DPrinting from "@/features/bookings/pages/Book3DPrinting";
-import BookLaserPrinting from "@/features/bookings/pages/BookLaserPrinting";
-import BookMakerSpace from "@/features/bookings/pages/BookMakerSpace";
+import BookItemPage from "@/features/bookings/pages/BookItemPage";
+import BookPage from "@/features/bookings/pages/BookPage";
+import DashboardPage from "@/features/dashboard/DashboardPage";
 import HomePage from "@/features/home/pages/HomePage";
-import Hardware from "@/features/inventory/pages/Hardware";
 import MsmeDashboard from "@/features/msme/pages/MsmeDashboard";
 import MsmeHi from "@/features/msme/pages/MsmeHi";
 import MsmeOnboard from "@/features/msme/pages/MsmeOnboard";
@@ -25,12 +31,20 @@ import FacultyStartups from "@/features/startups/pages/FacultyStartups";
 import IdeaApplication from "@/features/startups/pages/IdeaApplication";
 import StartupApplication from "@/features/startups/pages/StartupApplication";
 import StudentStartups from "@/features/startups/pages/StudentStartups";
-import StudentDashboard from "@/features/student/pages/StudentDashboard";
 import ReportIssue from "@/features/tickets/pages/ReportIssue";
+import TicketPage from "@/features/tickets/pages/TicketPage";
 import { RequireAdmin, RequireAuth, RequireMember } from "./guards";
 import NotFound from "./NotFound";
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    // Errors are shown by the page; one retry covers a cold start of the free API host.
+    queries: { retry: 1, staleTime: 15_000 },
+  },
+});
+
+const member = (page: ReactNode) => <RequireMember>{page}</RequireMember>;
+const signedIn = (page: ReactNode) => <RequireAuth>{page}</RequireAuth>;
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -42,7 +56,7 @@ const App = () => (
           <Routes>
             {/* Public */}
             <Route path="/" element={<HomePage />} />
-            <Route path="/hardware" element={<Hardware />} />
+            <Route path="/book" element={<BookPage />} />
             <Route path="/apply/startup" element={<StartupApplication />} />
             <Route path="/apply/idea" element={<IdeaApplication />} />
             <Route path="/startups/student" element={<StudentStartups />} />
@@ -53,101 +67,47 @@ const App = () => (
 
             {/* Accounts */}
             <Route path="/login" element={<LoginPage />} />
-            <Route path="/student/login" element={<Navigate to="/login" replace />} />
             <Route path="/verify-email" element={<VerifyEmailPage />} />
-            <Route
-              path="/complete-profile"
-              element={
-                <RequireAuth>
-                  <CompleteProfilePage />
-                </RequireAuth>
-              }
-            />
-            <Route
-              path="/profile"
-              element={
-                <RequireAuth>
-                  <ProfilePage />
-                </RequireAuth>
-              }
-            />
+            <Route path="/complete-profile" element={signedIn(<CompleteProfilePage />)} />
+            <Route path="/profile" element={signedIn(<ProfilePage />)} />
 
             {/* Members: students, faculty and visitors */}
-            <Route
-              path="/student/dashboard"
-              element={
-                <RequireMember>
-                  <StudentDashboard />
-                </RequireMember>
-              }
-            />
-            <Route
-              path="/student/report"
-              element={
-                <RequireMember>
-                  <ReportIssue />
-                </RequireMember>
-              }
-            />
-            <Route
-              path="/book/3d-printing"
-              element={
-                <RequireMember>
-                  <Book3DPrinting />
-                </RequireMember>
-              }
-            />
-            <Route
-              path="/book/laser-printing"
-              element={
-                <RequireMember>
-                  <BookLaserPrinting />
-                </RequireMember>
-              }
-            />
-            <Route
-              path="/book/makerspace"
-              element={
-                <RequireMember>
-                  <BookMakerSpace />
-                </RequireMember>
-              }
-            />
-            <Route
-              path="/msme/onboard"
-              element={
-                <RequireMember>
-                  <MsmeOnboard />
-                </RequireMember>
-              }
-            />
-            <Route
-              path="/msme/dashboard"
-              element={
-                <RequireAuth>
-                  <MsmeDashboard />
-                </RequireAuth>
-              }
-            />
+            <Route path="/dashboard" element={member(<DashboardPage />)} />
+            <Route path="/book/:itemId" element={member(<BookItemPage />)} />
+            <Route path="/report" element={member(<ReportIssue />)} />
+            <Route path="/tickets/:id" element={member(<TicketPage />)} />
+            <Route path="/msme/onboard" element={member(<MsmeOnboard />)} />
+            <Route path="/msme/dashboard" element={signedIn(<MsmeDashboard />)} />
 
             {/* Admin */}
             <Route path="/admin/login" element={<AdminLogin />} />
             <Route
-              path="/admin/dashboard"
+              path="/admin"
               element={
                 <RequireAdmin>
-                  <AdminDashboard />
+                  <AdminLayout />
                 </RequireAdmin>
               }
-            />
-            <Route
-              path="/admin/users"
-              element={
-                <RequireAdmin>
-                  <AdminUsersPage />
-                </RequireAdmin>
-              }
-            />
+            >
+              <Route index element={<Navigate to="/admin/bookings" replace />} />
+              <Route path="bookings" element={<AdminBookingsPage />} />
+              <Route path="tickets" element={<AdminTicketsPage />} />
+              <Route path="tickets/:id" element={<AdminTicketPage />} />
+              <Route path="inventory" element={<AdminInventoryPage />} />
+              <Route path="users" element={<AdminUsersPage />} />
+              <Route path="settings" element={<AdminSettingsPage />} />
+              {/* Startups, events, resources and MSME, until they get their own pages */}
+              <Route path="dashboard" element={<AdminDashboard />} />
+            </Route>
+
+            {/* Old addresses, kept so bookmarks and links keep working */}
+            <Route path="/student/login" element={<Navigate to="/login" replace />} />
+            <Route path="/student/dashboard" element={<Navigate to="/dashboard" replace />} />
+            <Route path="/student/report" element={<Navigate to="/report" replace />} />
+            <Route path="/hardware" element={<Navigate to="/book" replace />} />
+            <Route path="/book/3d-printing" element={<Navigate to="/book" replace />} />
+            <Route path="/book/laser-printing" element={<Navigate to="/book" replace />} />
+            <Route path="/book/makerspace" element={<Navigate to="/book" replace />} />
 
             <Route path="*" element={<NotFound />} />
           </Routes>

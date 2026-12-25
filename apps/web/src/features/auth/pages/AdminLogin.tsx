@@ -18,7 +18,7 @@ const AdminLogin = () => {
   const [isForgotOpen, setIsForgotOpen] = useState(false);
 
   useEffect(() => {
-    if (user?.accountType === "admin") navigate("/admin/dashboard", { replace: true });
+    if (user?.accountType === "admin") navigate("/admin", { replace: true });
   }, [user, navigate]);
 
   const handleLogin = async () => {
@@ -26,8 +26,7 @@ const AdminLogin = () => {
     setIsSubmitting(true);
     try {
       await adminLogin(username, password);
-      toast({ title: "Welcome, Admin!", description: "Redirecting to dashboard..." });
-      navigate("/admin/dashboard");
+      navigate("/admin");
     } catch (error) {
       toast({ title: error instanceof Error ? error.message : "Login failed", variant: "destructive" });
     } finally {

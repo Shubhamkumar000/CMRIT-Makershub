@@ -3,8 +3,10 @@
 The platform for CMRIT's MakerSpace and incubation centre:
 
 - **Startup and idea onboarding**: founders apply; admins review, move applications through a status pipeline and publish incubated startups to a public directory.
-- **Issue tickets**: users report problems with equipment or facilities; admins assign and resolve them.
-- **Bookings**: 3D printing, laser cutting, makerspace and hardware, with a PDF invoice.
+- **Bookings**: anything in the inventory, by the hour, in time slots up to 7 days ahead. Double booking is impossible, CMRIT students and faculty get the admin's discount, and members pay at the accounts section with a PDF invoice.
+- **Issue tickets**: members report problems with anything in the catalogue (or anywhere else), with photos. Admins reply, assign and resolve them, and see which upcoming bookings a fault affects.
+- **Inventory**: admins manage machines, rooms, computers, furniture and facilities; booking and reporting follow automatically.
+- **Notifications**: an in-app bell for members and admins.
 - **Events, resources and MSME support**: event listings, a resource library (schemes, guides, templates) and MSME onboarding with support requests.
 - **Admin panel and user panel.**
 
@@ -25,12 +27,17 @@ How the pieces fit together: [docs/architecture.md](docs/architecture.md).
 
 ## Getting started
 
-**Prerequisites:** Node.js 24 (see `.nvmrc`; `nvm use` picks it up) and a MongoDB you can safely write to: a local `mongod`, Docker (`docker run -d -p 27017:27017 mongo:8`) or a personal Atlas cluster. **Never develop against the production database.**
+**Prerequisites:** Node.js 24 (see `.nvmrc`; `nvm use` picks it up) and a MongoDB replica set you can safely write to (bookings use transactions). Options:
+- a personal Atlas cluster;
+- Docker: `docker run -d -p 27017:27017 mongo:8 --replSet rs0`, then once `docker exec <container> mongosh --eval "rs.initiate()"`, and use `?directConnection=true` in the URI;
+- a local `mongod --replSet rs0`, initiated the same way.
+
+**Never develop against the production database.**
 
 ```bash
 npm install                                   # installs all workspaces
 cp apps/api/.env.example apps/api/.env        # then fill in the required values
-npm run seed --workspace @makershub/api       # optional: sample admin, events and inventory (wipes those collections)
+npm run seed --workspace @makershub/api       # optional: sample admin, events and catalogue (wipes those collections)
 npm run dev                                   # API on :5000 and web app on :8080
 ```
 
@@ -55,6 +62,7 @@ Run from the repository root.
 | `npm run seed --workspace @makershub/api` | Development sample data; refuses production and non-local databases |
 | `npm run smoke --workspace @makershub/api` | Runs the built API (`dist/`) against a throwaway database, as production does |
 | `npm run migrate:001 --workspace @makershub/api` | Account-types migration (dry run; add `-- --apply` to write) |
+| `npm run migrate:002 --workspace @makershub/api` | Phase 3 data migration: inventory, bookings, tickets, notifications (dry run; add `-- --apply` to write) |
 
 ## Working on the code
 

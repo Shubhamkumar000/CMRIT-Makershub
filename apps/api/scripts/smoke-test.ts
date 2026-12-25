@@ -85,7 +85,7 @@ try {
       pricePerHour: 100,
     }),
   });
-  const itemBody = await item.json();
+  const itemBody = (await item.json()) as { item?: { id: string } };
   check("admin adds a bookable item", item.status === 201, JSON.stringify(itemBody));
 
   // The first slot that can be booked from now (Sundays are closed by default).

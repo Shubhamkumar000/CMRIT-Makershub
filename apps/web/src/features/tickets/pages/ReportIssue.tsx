@@ -1,120 +1,148 @@
-import { useEffect, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Send } from "lucide-react";
+import { createTicketSchema } from "@makershub/shared";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Loader2, Wrench } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useToast } from "@/hooks/use-toast";
-import { useAuth } from "@/features/auth/hooks/useAuth";
-import { ticketsAPI } from "@/features/tickets/api";
-import { EQUIPMENT_LIST } from "@/features/tickets/constants";
+import { toast } from "@/hooks/use-toast";
+import { errorMessage } from "@/lib/format";
+import { ticketsAPI } from "../api";
+import { ItemPicker, OTHER } from "../components/ItemPicker";
+import { PhotoUploader } from "../components/PhotoUploader";
 
-const ReportIssue = () => {
+type Errors = Partial<Record<"item" | "location" | "title" | "description", string>>;
+
+const FieldError = ({ message }: { message?: string }) =>
+  message ? <p className="mt-1 text-sm text-destructive">{message}</p> : null;
+
+export default function ReportIssue() {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const { toast } = useToast();
-  const { user, isLoading } = useAuth();
-
+  const queryClient = useQueryClient();
+  const [target, setTarget] = useState<string | null>(null);
+  const [location, setLocation] = useState("");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [equipment, setEquipment] = useState(searchParams.get("equipment") || "");
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [errors, setErrors] = useState<Errors>({});
 
-  useEffect(() => {
-    if (isLoading) return;
-    if (!user) {
-      navigate("/login");
-    }
-  }, [isLoading, user, navigate]);
-
-  if (isLoading || !user) return null;
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (isSubmitting) return;
-    if (!title.trim() || !description.trim() || !equipment) {
-      toast({ title: "Please fill all fields", variant: "destructive" });
-      return;
-    }
-
-    setIsSubmitting(true);
-
-    try {
-      await ticketsAPI.create({
-        equipment,
-        title: title.trim(),
-        description: description.trim(),
-      });
-      toast({ title: "Ticket submitted successfully!" });
-      navigate("/student/dashboard");
-    } catch (error) {
+  const create = useMutation({
+    mutationFn: ticketsAPI.create,
+    onSuccess: ({ ticket }) => {
+      void queryClient.invalidateQueries({ queryKey: ["tickets"] });
       toast({
-        title: error instanceof Error ? error.message : "Failed to submit ticket",
-        variant: "destructive",
+        title: `Ticket ${ticket.reference} raised`,
+        description: "We'll keep you posted here and in your notifications.",
       });
-    } finally {
-      setIsSubmitting(false);
+      navigate(`/tickets/${ticket.id}`, { replace: true });
+    },
+    onError: (error) =>
+      toast({ title: "Could not raise the ticket", description: errorMessage(error), variant: "destructive" }),
+  });
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (!target) return setErrors({ item: "Choose what has the problem" });
+    const body = { itemId: target === OTHER ? null : target, location, title, description, photos };
+    const parsed = createTicketSchema.safeParse(body);
+    if (!parsed.success) {
+      const next: Errors = {};
+      for (const issue of parsed.error.issues) next[issue.path[0] as keyof Errors] ??= issue.message;
+      return setErrors(next);
     }
+    setErrors({});
+    create.mutate(parsed.data);
   };
 
+  const isOther = target === OTHER;
+
   return (
-    <div className="min-h-screen bg-background py-12 px-4">
-      <div className="max-w-xl mx-auto">
-        <button
-          onClick={() => navigate("/student/dashboard")}
-          className="flex items-center gap-2 text-muted-foreground hover:text-foreground mb-6 text-sm"
+    <div className="min-h-screen bg-background">
+      <PageHeader
+        title="Report an issue"
+        subtitle="Something broken or not working? Tell us."
+        icon={Wrench}
+        width="narrow"
+      />
+      <main className="mx-auto max-w-3xl px-4 py-8">
+        <form
+          onSubmit={submit}
+          className="space-y-6 rounded-2xl border border-border bg-card p-6 shadow-sm md:p-8"
+          noValidate
         >
-          <ArrowLeft size={16} /> Back to Dashboard
-        </button>
-        <Card className="border-border shadow-xl">
-          <CardHeader>
-            <CardTitle className="text-2xl font-bold">Report an Issue</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-5">
-              <div>
-                <label className="text-sm font-medium text-foreground mb-1.5 block">Equipment / Facility</label>
-                <Select value={equipment} onValueChange={setEquipment}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select equipment" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {EQUIPMENT_LIST.map((eq) => (
-                      <SelectItem key={eq} value={eq}>
-                        {eq}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <label className="text-sm font-medium text-foreground mb-1.5 block">Issue Title</label>
-                <Input
-                  placeholder="e.g. Printer nozzle clogged"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                />
-              </div>
-              <div>
-                <label className="text-sm font-medium text-foreground mb-1.5 block">Description</label>
-                <Textarea
-                  placeholder="Describe the issue in detail..."
-                  rows={4}
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                />
-              </div>
-              <Button type="submit" className="w-full gap-2" disabled={isSubmitting}>
-                <Send size={16} /> {isSubmitting ? "Submitting..." : "Submit Ticket"}
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
-      </div>
+          <div>
+            <Label>What has the problem? *</Label>
+            <div className="mt-1.5">
+              <ItemPicker
+                value={target}
+                invalid={Boolean(errors.item)}
+                onChange={(value) => {
+                  setTarget(value);
+                  setErrors((e) => ({ ...e, item: undefined }));
+                }}
+              />
+            </div>
+            <FieldError message={errors.item} />
+          </div>
+
+          <div>
+            <Label htmlFor="location">{isOther ? "Where is it? *" : "Where exactly? (optional)"}</Label>
+            <Input
+              id="location"
+              className="mt-1.5"
+              placeholder={
+                isOther ? "e.g. Incubation centre, 2nd floor, near the lift" : "e.g. second printer from the door"
+              }
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+              aria-invalid={Boolean(errors.location)}
+            />
+            <FieldError message={errors.location} />
+          </div>
+
+          <div>
+            <Label htmlFor="title">Short summary *</Label>
+            <Input
+              id="title"
+              className="mt-1.5"
+              placeholder="e.g. Projector shows no picture"
+              value={title}
+              maxLength={120}
+              onChange={(e) => setTitle(e.target.value)}
+              aria-invalid={Boolean(errors.title)}
+            />
+            <FieldError message={errors.title} />
+          </div>
+
+          <div>
+            <Label htmlFor="description">What is happening? *</Label>
+            <Textarea
+              id="description"
+              className="mt-1.5 min-h-[120px]"
+              placeholder="What did you notice, since when, and anything you already tried."
+              value={description}
+              maxLength={2000}
+              onChange={(e) => setDescription(e.target.value)}
+              aria-invalid={Boolean(errors.description)}
+            />
+            <FieldError message={errors.description} />
+          </div>
+
+          <div>
+            <Label>Photos (optional, up to 3)</Label>
+            <p className="mb-2 text-xs text-muted-foreground">A photo often saves a lot of back and forth.</p>
+            <PhotoUploader photos={photos} onChange={setPhotos} />
+          </div>
+
+          <Button type="submit" size="lg" className="w-full gap-2" disabled={create.isPending}>
+            {create.isPending && <Loader2 size={16} className="animate-spin" />}
+            {create.isPending ? "Sending..." : "Raise ticket"}
+          </Button>
+        </form>
+      </main>
     </div>
   );
-};
-
-export default ReportIssue;
+}

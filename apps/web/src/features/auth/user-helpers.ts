@@ -4,4 +4,4 @@ export const isAdminUser = (user: AuthUser | null) => user?.accountType === "adm
 export const isMsmeOwner = (user: AuthUser | null) => Boolean(user?.roles.includes("msme"));
 
 // Where "My dashboard" goes for this user.
-export const dashboardPathFor = (user: AuthUser) => (isAdminUser(user) ? "/admin/dashboard" : "/student/dashboard");
+export const dashboardPathFor = (user: AuthUser) => (isAdminUser(user) ? "/admin" : "/dashboard");

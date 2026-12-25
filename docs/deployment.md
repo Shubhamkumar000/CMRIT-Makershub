@@ -94,6 +94,25 @@ Phase 2 replaces token logins with session cookies and introduces account types.
    - `/admin/login` works, and the admin dashboard has a **Users** button;
    - an older account is sent to "Complete your profile" after logging in.
 
+## One-time: releasing Phase 3 (bookings, tickets, inventory, notifications)
+
+Phase 3 changes how bookings, tickets, inventory and notifications are stored. Migration 002 converts the existing data; run it as soon as the new API is live, because the previous API cannot read the new shapes and the new API shows unconverted records incompletely.
+
+1. **Back up the database.**
+2. **Dry run** from a developer machine (changes nothing). It lists every inventory item with the hourly price it will get, and how many bookings, tickets and notifications it will convert:
+   `MONGODB_URI=<production URI> JWT_SECRET=<any 32+ chars> ADMIN_PASSWORD=<any 12+ chars> npm run migrate:002 --workspace @makershub/api`
+3. Merge the pull request. As soon as the Render deploy is live, run the same command with `-- --apply`. It's safe to repeat.
+4. In the admin area:
+   - **Inventory**: check every item's price per hour (old flat fees became hourly prices). Add the 3D printers, laser cutters and rooms that used to be fixed pages, and anything members should be able to report (chairs, Wi-Fi, AC).
+   - **Settings**: set the CMRIT discount and holidays. Sundays are closed by default.
+5. Check:
+   - a student can book a slot at `/book`, apply the offer and download the invoice;
+   - the admin sees it under **Bookings**;
+   - a ticket raised at `/report` shows up under **Tickets**;
+   - the bell shows new notifications.
+
+Old bookings stay visible as history (no time slot, not cancellable). The database must be a replica set for bookings (transactions). MongoDB Atlas always is.
+
 ### Turning on email verification
 
 1. On Render, set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` and `SMTP_FROM` for the platform's mailbox. For Gmail or Google Workspace, use an **app password**, not the account password.
