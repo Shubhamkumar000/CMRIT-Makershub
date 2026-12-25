@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Plus, Calendar, Clock, CheckCircle2, AlertCircle, RefreshCw, Cpu, User, FileText, ShieldCheck, Wrench } from "lucide-react";
+import { Plus, Clock, CheckCircle2, AlertCircle, RefreshCw, Cpu, User, ShieldCheck, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -382,7 +382,7 @@ const MsmeDashboard = () => {
                 <div className="space-y-4">
                   <p className="text-xs font-bold text-muted-foreground uppercase tracking-wide">Activity Timeline</p>
                   <div className="relative border-l border-primary/20 ml-3.5 space-y-5">
-                    {selectedRequest.updates.map((update, idx) => {
+                    {selectedRequest.updates.map((update) => {
                       const StepIcon = statusIcons[update.status as keyof typeof statusIcons] || Clock;
                       return (
                         <div key={update._id} className="relative pl-6">

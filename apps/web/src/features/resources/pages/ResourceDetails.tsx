@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, Download, ExternalLink, Calendar, User, Building, HelpCircle, FileText, BookOpen, Video, Tag } from "lucide-react";
+import { ArrowLeft, Download, ExternalLink, Calendar, User, Building, FileText, BookOpen, Video, Tag } from "lucide-react";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import campusBg from "@/assets/campus-bg.jpg";
@@ -11,7 +11,7 @@ import { resourcesAPI } from "@/features/resources/api";
 
 const getYouTubeEmbedUrl = (url: string) => {
   if (!url) return null;
-  const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+  const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
   const match = url.match(regExp);
   return (match && match[2].length === 11) ? `https://www.youtube.com/embed/${match[2]}` : null;
 };

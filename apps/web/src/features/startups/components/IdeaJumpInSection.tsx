@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Upload, CheckCircle2, ChevronRight, Loader2, Info } from "lucide-react";
+import { CheckCircle2, ChevronRight, Loader2 } from "lucide-react";
 import { startupsAPI } from "@/features/startups/api";
 import { uploadsAPI } from "@/features/uploads/api";
 import { Button } from "@/components/ui/button";
@@ -15,7 +15,6 @@ interface IdeaJumpInSectionProps {
 
 const inputClass = "mt-2 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground outline-none transition focus:border-primary";
 const labelClass = "block text-sm font-semibold text-foreground";
-const noteClass = "mt-2 text-xs text-muted-foreground";
 
 const IdeaJumpInSection = ({ initialTrack = "startup" }: IdeaJumpInSectionProps) => {
   const navigate = useNavigate();

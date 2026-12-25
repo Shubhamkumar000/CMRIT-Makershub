@@ -205,7 +205,6 @@ const Resources = () => {
             </h2>
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
               {featuredResources.slice(0, 3).map((res) => {
-                const Icon = typeIcons[res.type as keyof typeof typeIcons] || HelpCircle;
                 return (
                   <div
                     key={res._id}

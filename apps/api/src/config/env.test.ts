@@ -1,9 +1,9 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { TEST_ENV } from "../test/harness.js";
+import type * as EnvModule from "./env.js";
 
-type ParseConfig = typeof import("./env.js").parseConfig;
-let parseConfig: ParseConfig;
-let ConfigError: typeof import("./env.js").ConfigError;
+let parseConfig: typeof EnvModule.parseConfig;
+let ConfigError: typeof EnvModule.ConfigError;
 
 const valid = { ...TEST_ENV, MONGODB_URI: "mongodb://localhost:27017/test" };
 
