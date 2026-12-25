@@ -37,7 +37,7 @@ const supportOptions = [
 
 const MsmeOnboard = () => {
   const navigate = useNavigate();
-  const { user, isLoading, updateSession } = useAuth();
+  const { user, isLoading } = useAuth();
   const [checkingProfile, setCheckingProfile] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [successData, setSuccessData] = useState<any>(null);
@@ -140,9 +140,6 @@ const MsmeOnboard = () => {
 
       const result = await msmeAPI.onboard(payload);
       if (result && result.msme) {
-        if (result.token && result.user) {
-          updateSession(result.token, result.user);
-        }
         setSuccessData(result.msme);
         toast({ title: "Registration Successful", description: "Your MSME profile has been onboarded." });
       } else {

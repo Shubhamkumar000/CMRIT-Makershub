@@ -2,7 +2,6 @@ import express from 'express';
 import { body, validationResult } from 'express-validator';
 import StartupApplication from '../models/StartupApplication.js';
 import { authenticateToken, requireAdmin, optionalAuthenticateToken } from '../middleware/auth.js';
-import { escapeRegex } from '../utils/security.js';
 
 const router = express.Router();
 
@@ -129,7 +128,7 @@ router.get('/admin', authenticateToken, requireAdmin, async (req, res) => {
     if (status) query.status = status;
 
     if (search) {
-      const regex = new RegExp(escapeRegex(search.toString().trim()), 'i');
+      const regex = new RegExp(search.toString().trim(), 'i');
       query.$or = [
         { applicationId: regex },
         { 'publicProfile.startupName': regex },

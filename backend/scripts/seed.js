@@ -6,49 +6,27 @@ import { fileURLToPath } from 'url';
 import User from '../models/User.js';
 import Event from '../models/Event.js';
 import Inventory from '../models/Inventory.js';
-import { generateUnusablePassword } from '../utils/security.js';
 
 dotenv.config();
 dns.setServers(['8.8.8.8', '1.1.1.1']);
 
-const assertSafeDevSeedEnvironment = () => {
-  if (process.env.NODE_ENV === 'production') {
-    throw new Error('Refusing to run destructive seed script in production.');
-  }
-  const hasConfirmFlag = process.argv.includes('--confirm-dev');
-  if (process.env.ALLOW_DESTRUCTIVE_SEED !== 'true' && !hasConfirmFlag) {
-    throw new Error('Refusing to run destructive seed script without ALLOW_DESTRUCTIVE_SEED=true or --confirm-dev.');
-  }
-  if (!process.env.ADMIN_EMAIL?.trim() || !process.env.ADMIN_USERNAME?.trim()) {
-    throw new Error('ADMIN_EMAIL and ADMIN_USERNAME must be explicitly configured for development seeding.');
-  }
-  if (!process.env.MONGODB_URI?.trim()) {
-    throw new Error('MONGODB_URI is required.');
-  }
-};
-
 const seedDatabase = async () => {
   try {
-    assertSafeDevSeedEnvironment();
-
-    // Clear existing data (development only)
+    // Clear existing data
     await User.deleteMany({});
     await Event.deleteMany({});
     await Inventory.deleteMany({});
 
     console.log('Database cleared');
 
-    // Create admin user using an unusable random password hash (admin auth is env-based)
-    const adminEmail = process.env.ADMIN_EMAIL.trim().toLowerCase();
-    const adminName = process.env.ADMIN_USERNAME.trim();
-    const hashedPassword = await bcrypt.hash(generateUnusablePassword(), 12);
-
+    // Create admin user
+    const hashedPassword = await bcrypt.hash('REDACTED_PASSWORD', 10);
+    
     const adminUser = new User({
-      name: adminName,
-      email: adminEmail,
+      name: 'Administrator',
+      email: 'admin@cmrit.ac.in',
       password: hashedPassword,
-      role: 'admin',
-      tokenVersion: 0
+      role: 'admin'
     });
     await adminUser.save();
     console.log('Admin user created');
@@ -171,19 +149,13 @@ const seedDatabase = async () => {
 // Run if called directly
 const currentFile = fileURLToPath(import.meta.url);
 if (process.argv[1] === currentFile) {
-  try {
-    assertSafeDevSeedEnvironment();
-  } catch (error) {
-    console.error('Seeding aborted:', error.message);
-    process.exit(1);
-  }
   mongoose.connect(process.env.MONGODB_URI)
     .then(() => {
       console.log('Connected to MongoDB');
       seedDatabase();
     })
     .catch((error) => {
-      console.error('Database connection error:', error.message);
+      console.error('Database connection error:', error);
       process.exit(1);
     });
 }

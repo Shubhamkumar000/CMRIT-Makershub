@@ -5,36 +5,16 @@ import SupportRequest from '../models/SupportRequest.js';
 import User from '../models/User.js';
 import Notification from '../models/Notification.js';
 import { authenticateToken, requireAdmin, requireStudent } from '../middleware/auth.js';
-import { generateAuthToken } from '../utils/security.js';
 
 const router = express.Router();
-
-const OWNER_EDITABLE_MSME_FIELDS = [
-  'businessName',
-  'founderName',
-  'email',
-  'phone',
-  'udyamNumber',
-  'registrationDate',
-  'businessType',
-  'sector',
-  'productService',
-  'description',
-  'businessStage',
-  'supportRequired',
-  'supportDescription',
-  'documents'
-];
-
-const VALID_MSME_STATUSES = ['Under Review', 'Active', 'On Hold', 'Completed'];
 
 // Helper helper to generate unique reference ID
 const generateReferenceId = () => {
   return `CMRIT-MSME-${Date.now().toString(36).toUpperCase()}`;
 };
 
-// 1. Submit MSME Onboarding (student/MSME only; admin accounts cannot be downgraded)
-router.post('/', authenticateToken, requireStudent, [
+// 1. Submit MSME Onboarding
+router.post('/', authenticateToken, [
   body('businessName').trim().notEmpty().withMessage('Business / Startup name is required'),
   body('founderName').trim().notEmpty().withMessage('Founder name is required'),
   body('email').isEmail().withMessage('Valid email is required'),
@@ -102,20 +82,8 @@ router.post('/', authenticateToken, requireStudent, [
 
     await msme.save();
 
-    // Only transition student -> msme; never touch admin accounts or arbitrary roles
-    let updatedUser = req.user;
-    let refreshedToken = null;
-    if (req.user.role === 'student') {
-      const transitioned = await User.findOneAndUpdate(
-        { _id: req.user._id, role: 'student' },
-        { $set: { role: 'msme' } },
-        { new: true }
-      ).select('-password -resetPasswordToken -resetPasswordExpires -resetPasswordAttempts');
-      if (transitioned) {
-        updatedUser = transitioned;
-        refreshedToken = generateAuthToken(transitioned);
-      }
-    }
+    // Upgrade user role to 'msme'
+    await User.findByIdAndUpdate(req.user._id, { role: 'msme' });
 
     // Auto-create initial support requests if supportRequired was selected
     if (supportRequired && supportRequired.length > 0) {
@@ -151,20 +119,7 @@ router.post('/', authenticateToken, requireStudent, [
 
     res.status(201).json({
       message: 'MSME connected successfully',
-      msme,
-      ...(refreshedToken && {
-        token: refreshedToken,
-        user: {
-          id: updatedUser._id,
-          name: updatedUser.name,
-          email: updatedUser.email,
-          role: updatedUser.role,
-          isCmritStudent: updatedUser.isCmritStudent,
-          usn: updatedUser.usn,
-          branch: updatedUser.branch,
-          phone: updatedUser.phone
-        }
-      })
+      msme
     });
   } catch (error) {
     console.error('MSME Onboarding error:', error);
@@ -225,43 +180,17 @@ router.put('/:id', authenticateToken, async (req, res) => {
       return res.status(404).json({ message: 'MSME not found.' });
     }
 
-    const isAdmin = req.user.role === 'admin';
-    const isOwner = msme.userId.toString() === req.user._id.toString();
-
     // Verify authorization
-    if (!isAdmin && !isOwner) {
+    if (req.user.role !== 'admin' && msme.userId.toString() !== req.user._id.toString()) {
       return res.status(403).json({ message: 'Access denied.' });
     }
 
-    // Only admins may change onboarding/approval status
-    if (Object.prototype.hasOwnProperty.call(req.body, 'status') && !isAdmin) {
-      return res.status(403).json({ message: 'Only administrators can update MSME application status.' });
-    }
+    const updates = req.body;
+    // Do not allow updating referenceId or userId manually
+    delete updates.referenceId;
+    delete updates.userId;
 
-    // Explicit allowlist prevents mass assignment of referenceId, userId, status, or internal fields
-    const updates = {};
-    for (const field of OWNER_EDITABLE_MSME_FIELDS) {
-      if (Object.prototype.hasOwnProperty.call(req.body, field)) {
-        updates[field] = req.body[field];
-      }
-    }
-
-    if (isAdmin && Object.prototype.hasOwnProperty.call(req.body, 'status')) {
-      if (!VALID_MSME_STATUSES.includes(req.body.status)) {
-        return res.status(400).json({ message: 'Invalid MSME status.' });
-      }
-      updates.status = req.body.status;
-    }
-
-    if (Object.keys(updates).length === 0) {
-      return res.status(400).json({ message: 'No valid editable fields provided.' });
-    }
-
-    const updatedMsme = await MSME.findByIdAndUpdate(
-      req.params.id,
-      { $set: updates },
-      { new: true, runValidators: true }
-    );
+    const updatedMsme = await MSME.findByIdAndUpdate(req.params.id, updates, { new: true });
     res.json({ message: 'MSME updated successfully', msme: updatedMsme });
   } catch (error) {
     console.error('Update MSME error:', error);

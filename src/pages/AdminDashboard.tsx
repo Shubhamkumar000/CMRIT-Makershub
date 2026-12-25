@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, LogOut, Users, Trash2, Wrench, AlertCircle, Clock, CheckCircle2, CalendarPlus, Pencil, X, Plus, Package, Building2, Eye, ClipboardList, Send, Lightbulb, ExternalLink, Cpu, Sparkles } from "lucide-react";
+import { ArrowLeft, LogOut, Users, Trash2, Wrench, AlertCircle, Clock, CheckCircle2, CalendarPlus, Pencil, X, Plus, Package, Building2, Eye, ClipboardList, Send, Lightbulb, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
@@ -11,7 +11,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Card } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { useAuth } from "@/hooks/useAuth";
 import campusBg from "@/assets/campus-bg.jpg";
 import { eventsAPI, ticketsAPI, notificationsAPI, inventoryAPI, bookingsAPI, uploadsAPI, msmeAPI, resourcesAPI, startupsAPI } from "@/lib/api";
 import {
@@ -45,7 +44,6 @@ const emptyEquipment = { name: "", description: "", fee: 0, cmritFee: 0, quantit
 const AdminDashboard = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { user, isLoading: authLoading, logout } = useAuth();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [events, setEvents] = useState<CampusEvent[]>([]);
@@ -255,8 +253,8 @@ const AdminDashboard = () => {
   };
 
   useEffect(() => {
-    if (authLoading) return;
-    if (!user || user.role !== "admin") { navigate("/admin/login"); return; }
+    const isLoggedIn = localStorage.getItem("admin_logged_in") || sessionStorage.getItem("admin_logged_in");
+    if (isLoggedIn !== "true") { navigate("/admin/login"); return; }
     const refresh = async () => {
       if (document.hidden) return;
       try {
@@ -268,10 +266,13 @@ const AdminDashboard = () => {
     refresh();
     const interval = setInterval(refresh, 15000);
     return () => clearInterval(interval);
-  }, [authLoading, user, navigate, activeTab]);
+  }, [navigate, activeTab]);
 
   const handleLogout = () => {
-    logout();
+    localStorage.removeItem("admin_logged_in");
+    sessionStorage.removeItem("admin_logged_in");
+    localStorage.removeItem("authToken");
+    sessionStorage.removeItem("authToken");
     navigate("/admin/login");
   };
   const handleClear = () => { localStorage.removeItem("cmrit_bookings"); setBookings([]); };

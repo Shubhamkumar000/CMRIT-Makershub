@@ -1,44 +1,46 @@
 import express from 'express';
+import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
 import { body, validationResult } from 'express-validator';
 import User from '../models/User.js';
+import config from '../config/env.js';
 import { authenticateToken } from '../middleware/auth.js';
 import { sendPasswordResetEmail } from '../utils/sendEmail.js';
-import {
-  OTP_EXPIRY_MINUTES,
-  OTP_MAX_ATTEMPTS,
-  generateAuthToken,
-  generateOtp,
-  generateUnusablePassword,
-  hashOtp,
-  safeEqualStrings
-} from '../utils/security.js';
 
 const router = express.Router();
 
-const BCRYPT_ROUNDS = 12;
-const GENERIC_LOGIN_ERROR = 'Invalid credentials';
-const GENERIC_ADMIN_LOGIN_ERROR = 'Invalid admin credentials';
-const GENERIC_RESET_REQUEST_MESSAGE = 'If an account is eligible for password reset, a verification code has been sent to your email address.';
-const GENERIC_RESET_ERROR = 'Invalid or expired password reset code';
+const RESET_CODE_TTL_MS = 15 * 60 * 1000;
+const MAX_RESET_ATTEMPTS = 5;
+const GENERIC_RESET_REQUEST_MESSAGE = 'If an account exists for this email, a password reset code has been sent to it.';
+const INVALID_RESET_CODE_MESSAGE = 'Invalid or expired password reset code';
 
-// Precomputed dummy hash to equalize timing when user does not exist or is ineligible
-let dummyHashPromise = null;
-const getDummyHash = () => {
-  if (!dummyHashPromise) {
-    dummyHashPromise = bcrypt.hash(generateUnusablePassword(), 10);
-  }
-  return dummyHashPromise;
+const normalizeEmail = (email) => email.trim().toLowerCase();
+
+const signToken = (user) => jwt.sign(
+  { userId: user._id, role: user.role },
+  config.jwtSecret,
+  { expiresIn: '7d' }
+);
+
+// Compares two strings in constant time so response timing does not leak how much of a secret matched.
+const safeEqual = (a, b) => {
+  const digestA = crypto.createHash('sha256').update(String(a)).digest();
+  const digestB = crypto.createHash('sha256').update(String(b)).digest();
+  return crypto.timingSafeEqual(digestA, digestB);
 };
+
+// Reset codes are stored hashed, so a database leak does not expose usable codes.
+const hashResetCode = (code) => crypto.createHash('sha256').update(code).digest('hex');
 
 // Register student
 router.post('/register', [
-  body('name').isString().trim().notEmpty().withMessage('Name is required'),
+  body('name').trim().notEmpty().withMessage('Name is required'),
   body('email').isEmail().withMessage('Valid email is required'),
-  body('password').isString().isLength({ min: 6 }).withMessage('Password must be at least 6 characters'),
+  body('password').isLength({ min: 6 }).withMessage('Password must be at least 6 characters'),
   body('phone').optional().isMobilePhone('any').withMessage('Valid phone number required'),
-  body('usn').optional().isString().trim(),
-  body('branch').optional().isString().trim()
+  body('usn').optional().trim(),
+  body('branch').optional().trim()
 ], async (req, res) => {
   try {
     const errors = validationResult(req);
@@ -46,37 +48,41 @@ router.post('/register', [
       return res.status(400).json({ errors: errors.array() });
     }
 
-    const { name, email, password, phone, usn, branch } = req.body;
-    const normalizedEmail = email.trim().toLowerCase();
+    const { name, password, phone, usn, branch } = req.body;
+    const email = normalizeEmail(req.body.email);
+
+    // The admin email is reserved: an account registered with it could later be promoted to admin.
+    if (email === config.admin.email) {
+      return res.status(400).json({ message: 'Email already registered' });
+    }
 
     // Check if user already exists
-    const existingUser = await User.findOne({ email: normalizedEmail });
+    const existingUser = await User.findOne({ email });
     if (existingUser) {
       return res.status(400).json({ message: 'Email already registered' });
     }
 
     // Hash password
-    const hashedPassword = await bcrypt.hash(password, BCRYPT_ROUNDS);
+    const hashedPassword = await bcrypt.hash(password, 10);
 
     // Determine if CMRIT student
     const isCmritStudent = !!(usn && branch);
 
-    // Create user (always student role)
+    // Create user
     const user = new User({
       name,
-      email: normalizedEmail,
+      email,
       password: hashedPassword,
       role: 'student',
       phone,
       usn: isCmritStudent ? usn : undefined,
       branch: isCmritStudent ? branch : undefined,
-      isCmritStudent,
-      tokenVersion: 0
+      isCmritStudent
     });
 
     await user.save();
 
-    const token = generateAuthToken(user);
+    const token = signToken(user);
 
     res.status(201).json({
       message: 'Student registered successfully',
@@ -97,10 +103,10 @@ router.post('/register', [
   }
 });
 
-// Login (student and MSME accounts only; admin accounts are rejected)
+// Login (students and MSME users). Admins must use /admin-login.
 router.post('/login', [
   body('email').isEmail().withMessage('Valid email is required'),
-  body('password').isString().notEmpty().withMessage('Password is required')
+  body('password').notEmpty().withMessage('Password is required')
 ], async (req, res) => {
   try {
     const errors = validationResult(req);
@@ -108,25 +114,28 @@ router.post('/login', [
       return res.status(400).json({ errors: errors.array() });
     }
 
-    const { email, password } = req.body;
-    const normalizedEmail = email.trim().toLowerCase();
+    const { password } = req.body;
+    const email = normalizeEmail(req.body.email);
 
-    // Explicitly select password (hidden by default via schema select: false)
-    const user = await User.findOne({ email: normalizedEmail }).select('+password');
-
-    if (!user || (user.role !== 'student' && user.role !== 'msme')) {
-      // Mitigate simple timing discrepancy
-      const dummyHash = await getDummyHash();
-      await bcrypt.compare(password, dummyHash);
-      return res.status(401).json({ message: GENERIC_LOGIN_ERROR });
+    // Find user
+    const user = await User.findOne({ email });
+    if (!user) {
+      return res.status(401).json({ message: 'Invalid credentials' });
     }
 
+    // Check password
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
-      return res.status(401).json({ message: GENERIC_LOGIN_ERROR });
+      return res.status(401).json({ message: 'Invalid credentials' });
     }
 
-    const token = generateAuthToken(user);
+    // Admin credentials are managed through ADMIN_PASSWORD; the stored hash may be stale,
+    // so the admin account must not be usable through this route.
+    if (user.role === 'admin') {
+      return res.status(403).json({ message: 'Administrators must sign in through the admin login page.' });
+    }
+
+    const token = signToken(user);
 
     res.json({
       message: 'Login successful',
@@ -164,7 +173,7 @@ router.get('/profile', authenticateToken, async (req, res) => {
   });
 });
 
-// Admin login (env-configured single admin; no hardcoded fallbacks)
+// Admin login: the single admin's credentials come from ADMIN_USERNAME / ADMIN_EMAIL / ADMIN_PASSWORD.
 router.post('/admin-login', [
   body('username').isString().trim().notEmpty().withMessage('Username is required'),
   body('password').isString().notEmpty().withMessage('Password is required')
@@ -175,45 +184,39 @@ router.post('/admin-login', [
       return res.status(400).json({ errors: errors.array() });
     }
 
-    const adminUsername = process.env.ADMIN_USERNAME?.trim();
-    const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
-    const adminPassword = process.env.ADMIN_PASSWORD;
-
-    if (!adminUsername || !adminEmail || !adminPassword) {
-      console.error('Admin login rejected: ADMIN_USERNAME, ADMIN_EMAIL, or ADMIN_PASSWORD is not configured.');
-      return res.status(503).json({ message: 'Admin authentication is not configured' });
-    }
-
     const { username, password } = req.body;
     const normalizedInput = username.trim().toLowerCase();
+    const { username: adminUsername, email: adminEmail, password: adminPassword } = config.admin;
 
-    const matchesEmail = safeEqualStrings(normalizedInput, adminEmail);
-    const matchesUsername = safeEqualStrings(normalizedInput, adminUsername.toLowerCase());
-    const passwordMatches = safeEqualStrings(password, adminPassword);
+    const usernameMatches = normalizedInput === adminEmail || normalizedInput === adminUsername.toLowerCase();
+    // Always run the password comparison so timing does not reveal whether the username matched.
+    const passwordMatches = safeEqual(password, adminPassword);
 
-    if (!(matchesEmail || matchesUsername) || !passwordMatches) {
-      return res.status(401).json({ message: GENERIC_ADMIN_LOGIN_ERROR });
+    if (!usernameMatches || !passwordMatches) {
+      return res.status(401).json({ message: 'Invalid admin credentials' });
     }
 
-    // Find existing admin record strictly without promoting non-admin accounts
     let adminUser = await User.findOne({ email: adminEmail });
 
     if (!adminUser) {
-      const unusablePasswordHash = await bcrypt.hash(generateUnusablePassword(), BCRYPT_ROUNDS);
       adminUser = new User({
-        name: adminUsername,
+        name: adminUsername || 'Administrator',
         email: adminEmail,
-        password: unusablePasswordHash,
-        role: 'admin',
-        tokenVersion: 0
+        password: await bcrypt.hash(adminPassword, 10),
+        role: 'admin'
       });
       await adminUser.save();
     } else if (adminUser.role !== 'admin') {
-      console.error('Admin login blocked: configured ADMIN_EMAIL matches a non-admin account.');
-      return res.status(401).json({ message: GENERIC_ADMIN_LOGIN_ERROR });
+      // Never promote an existing non-admin account: whoever registered it would gain admin access.
+      console.error(`Admin login refused: account ${adminEmail} exists but is not an admin. Resolve this in the database.`);
+      return res.status(409).json({ message: 'Admin account conflict. Contact the system maintainer.' });
+    } else if (!(await bcrypt.compare(adminPassword, adminUser.password))) {
+      // Keep the stored hash in step with ADMIN_PASSWORD so an old password stops working everywhere.
+      adminUser.password = await bcrypt.hash(adminPassword, 10);
+      await adminUser.save();
     }
 
-    const token = generateAuthToken(adminUser);
+    const token = signToken(adminUser);
 
     res.json({
       message: 'Admin login successful',
@@ -231,7 +234,7 @@ router.post('/admin-login', [
   }
 });
 
-// Request Password Reset Code (student & MSME accounts only)
+// Request Password Reset Code (Forgot Password)
 router.post('/forgot-password', [
   body('email').isEmail().withMessage('Valid email is required')
 ], async (req, res) => {
@@ -241,47 +244,41 @@ router.post('/forgot-password', [
       return res.status(400).json({ errors: errors.array() });
     }
 
-    const normalizedEmail = req.body.email.trim().toLowerCase();
-    const user = await User.findOne({ email: normalizedEmail });
+    const email = normalizeEmail(req.body.email);
+    const user = await User.findOne({ email });
 
-    // Return generic response for missing accounts and admin accounts to prevent enumeration
-    if (!user || user.role === 'admin' || (user.role !== 'student' && user.role !== 'msme')) {
+    // Same response whether or not the account exists, so this endpoint cannot be used to discover accounts.
+    // Admin passwords are managed through ADMIN_PASSWORD, so admins never receive a reset code.
+    if (!user || user.role === 'admin') {
       return res.json({ message: GENERIC_RESET_REQUEST_MESSAGE });
     }
 
-    const resetCode = generateOtp();
-    const otpHash = hashOtp(resetCode);
-    const expiresAt = new Date(Date.now() + OTP_EXPIRY_MINUTES * 60 * 1000);
+    const resetCode = crypto.randomInt(0, 1_000_000).toString().padStart(6, '0');
 
-    await User.updateOne(
-      { _id: user._id, role: { $in: ['student', 'msme'] } },
-      {
-        $set: {
-          resetPasswordToken: otpHash,
-          resetPasswordExpires: expiresAt,
-          resetPasswordAttempts: 0
-        }
-      }
-    );
+    user.resetPasswordToken = hashResetCode(resetCode);
+    user.resetPasswordExpires = new Date(Date.now() + RESET_CODE_TTL_MS);
+    user.resetPasswordAttempts = 0;
+    await user.save();
 
     try {
       await sendPasswordResetEmail(user.email, resetCode, user.name);
     } catch (emailErr) {
-      console.error('Failed to send reset email via SMTP:', emailErr.message);
+      // The code itself is never logged.
+      console.error(`Failed to send password reset email to user ${user._id}:`, emailErr.message);
     }
 
-    return res.json({ message: GENERIC_RESET_REQUEST_MESSAGE });
+    res.json({ message: GENERIC_RESET_REQUEST_MESSAGE });
   } catch (error) {
-    console.error('Forgot password error:', error.message);
-    return res.status(500).json({ message: 'Failed to process password reset request' });
+    console.error('Forgot password error:', error);
+    res.status(500).json({ message: 'Failed to process password reset request' });
   }
 });
 
-// Reset Password with Verification Code (student & MSME accounts only)
+// Reset Password with Verification Code
 router.post('/reset-password', [
   body('email').isEmail().withMessage('Valid email is required'),
   body('token').isString().trim().notEmpty().withMessage('Reset code is required'),
-  body('newPassword').isString().isLength({ min: 6 }).withMessage('Password must be at least 6 characters')
+  body('newPassword').isLength({ min: 6 }).withMessage('Password must be at least 6 characters')
 ], async (req, res) => {
   try {
     const errors = validationResult(req);
@@ -289,107 +286,46 @@ router.post('/reset-password', [
       return res.status(400).json({ errors: errors.array() });
     }
 
-    const normalizedEmail = req.body.email.trim().toLowerCase();
-    const submittedOtp = req.body.token.trim();
-    const submittedOtpHash = hashOtp(submittedOtp);
-    const newPassword = req.body.newPassword;
-    const now = new Date();
+    const { token, newPassword } = req.body;
+    const email = normalizeEmail(req.body.email);
 
-    const candidate = await User.findOne({ email: normalizedEmail })
-      .select('+resetPasswordToken +resetPasswordExpires +resetPasswordAttempts');
-
-    if (
-      !candidate ||
-      candidate.role === 'admin' ||
-      (candidate.role !== 'student' && candidate.role !== 'msme') ||
-      !candidate.resetPasswordToken ||
-      !candidate.resetPasswordExpires ||
-      candidate.resetPasswordExpires <= now
-    ) {
-      return res.status(400).json({ message: GENERIC_RESET_ERROR });
-    }
-
-    if ((candidate.resetPasswordAttempts ?? 0) >= OTP_MAX_ATTEMPTS) {
-      await User.updateOne(
-        { _id: candidate._id },
-        {
-          $set: {
-            resetPasswordToken: null,
-            resetPasswordExpires: null,
-            resetPasswordAttempts: 0
-          }
-        }
-      );
-      return res.status(400).json({ message: GENERIC_RESET_ERROR });
-    }
-
-    const otpMatches = safeEqualStrings(submittedOtpHash, candidate.resetPasswordToken);
-
-    if (!otpMatches) {
-      // Atomically increment attempt count; invalidate OTP once max attempts reached
-      const incremented = await User.findOneAndUpdate(
-        {
-          _id: candidate._id,
-          role: { $in: ['student', 'msme'] },
-          resetPasswordToken: candidate.resetPasswordToken,
-          resetPasswordExpires: { $gt: now },
-          resetPasswordAttempts: { $lt: OTP_MAX_ATTEMPTS }
-        },
-        { $inc: { resetPasswordAttempts: 1 } },
-        { new: true }
-      ).select('+resetPasswordAttempts');
-
-      if (!incremented || (incremented.resetPasswordAttempts ?? 0) >= OTP_MAX_ATTEMPTS) {
-        await User.updateOne(
-          {
-            _id: candidate._id,
-            resetPasswordToken: candidate.resetPasswordToken
-          },
-          {
-            $set: {
-              resetPasswordToken: null,
-              resetPasswordExpires: null,
-              resetPasswordAttempts: 0
-            }
-          }
-        );
-      }
-
-      return res.status(400).json({ message: GENERIC_RESET_ERROR });
-    }
-
-    const hashedPassword = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
-
-    // Atomically consume OTP and rotate tokenVersion to revoke existing JWTs
-    const updatedUser = await User.findOneAndUpdate(
+    // Count the attempt atomically before checking the code, so parallel guesses cannot exceed the limit.
+    const user = await User.findOneAndUpdate(
       {
-        _id: candidate._id,
-        role: { $in: ['student', 'msme'] },
-        resetPasswordToken: candidate.resetPasswordToken,
-        resetPasswordExpires: { $gt: now },
-        resetPasswordAttempts: { $lt: OTP_MAX_ATTEMPTS }
+        email,
+        role: { $ne: 'admin' },
+        resetPasswordToken: { $ne: null },
+        resetPasswordExpires: { $gt: new Date() },
+        resetPasswordAttempts: { $lt: MAX_RESET_ATTEMPTS }
       },
-      {
-        $set: {
-          password: hashedPassword,
-          resetPasswordToken: null,
-          resetPasswordExpires: null,
-          resetPasswordAttempts: 0,
-          passwordChangedAt: new Date()
-        },
-        $inc: { tokenVersion: 1 }
-      },
+      { $inc: { resetPasswordAttempts: 1 } },
       { new: true }
     );
 
-    if (!updatedUser) {
-      return res.status(400).json({ message: GENERIC_RESET_ERROR });
+    if (!user) {
+      return res.status(400).json({ message: INVALID_RESET_CODE_MESSAGE });
     }
 
-    return res.json({ message: 'Password reset successful! You can now log in with your new password.' });
+    if (!safeEqual(hashResetCode(token.trim()), user.resetPasswordToken)) {
+      if (user.resetPasswordAttempts >= MAX_RESET_ATTEMPTS) {
+        user.resetPasswordToken = null;
+        user.resetPasswordExpires = null;
+        await user.save();
+        return res.status(400).json({ message: 'Too many incorrect attempts. Please request a new reset code.' });
+      }
+      return res.status(400).json({ message: INVALID_RESET_CODE_MESSAGE });
+    }
+
+    user.password = await bcrypt.hash(newPassword, 10);
+    user.resetPasswordToken = null;
+    user.resetPasswordExpires = null;
+    user.resetPasswordAttempts = 0;
+    await user.save();
+
+    res.json({ message: 'Password reset successful! You can now log in with your new password.' });
   } catch (error) {
-    console.error('Reset password error:', error.message);
-    return res.status(500).json({ message: 'Failed to reset password' });
+    console.error('Reset password error:', error);
+    res.status(500).json({ message: 'Failed to reset password' });
   }
 });
 

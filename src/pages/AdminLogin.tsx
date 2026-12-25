@@ -10,7 +10,7 @@ import { useAuth } from "@/hooks/useAuth";
 
 const AdminLogin = () => {
   const navigate = useNavigate();
-  const { login, user, isLoading } = useAuth();
+  const { login } = useAuth();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -18,10 +18,11 @@ const AdminLogin = () => {
   const [isForgotOpen, setIsForgotOpen] = useState(false);
 
   useEffect(() => {
-    if (!isLoading && user?.role === "admin") {
+    const isAdminLoggedIn = localStorage.getItem("admin_logged_in") || sessionStorage.getItem("admin_logged_in");
+    if (isAdminLoggedIn === "true") {
       navigate("/admin/dashboard");
     }
-  }, [isLoading, user, navigate]);
+  }, [navigate]);
 
   const handleLogin = async () => {
     if (isSubmitting) return;

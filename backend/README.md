@@ -70,7 +70,7 @@ The API will be available at `http://localhost:5000`
 ### Authentication
 - `POST /api/auth/register` - Register new student
 - `POST /api/auth/login` - User login (student/admin)
-- `POST /api/auth/admin-login` - Admin login using environment-configured credentials
+- `POST /api/auth/admin-login` - Admin login with hardcoded credentials
 - `GET /api/auth/profile` - Get current user profile
 
 ### Bookings
@@ -106,9 +106,10 @@ The API will be available at `http://localhost:5000`
 - `GET /api/notifications/unread-count` - Get unread notification count
 - `DELETE /api/notifications/:id` - Delete notification
 
-## Admin Credentials
+## Default Admin Credentials
 
-Configured exclusively via backend environment variables (`ADMIN_USERNAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`). Do not commit or hardcode real credentials.
+- Username: `admin`
+- Password: `REDACTED_PASSWORD`
 
 ## Database Schema
 

@@ -6,7 +6,7 @@ interface User {
   id: string;
   name: string;
   email: string;
-  role: 'student' | 'admin' | 'msme';
+  role: 'student' | 'admin';
   isCmritStudent?: boolean;
   usn?: string;
   branch?: string;
@@ -96,8 +96,12 @@ export const useAuth = () => {
       localStorage.removeItem('admin_logged_in');
       sessionStorage.removeItem('admin_logged_in');
 
-      // Store token persistently for authenticated sessions (role is verified server-side via /auth/profile)
-      localStorage.setItem('authToken', token);
+      // Store token persistently for both students and admins
+      const storage = localStorage;
+      storage.setItem('authToken', token);
+      if (user.role === 'admin') {
+        localStorage.setItem('admin_logged_in', 'true');
+      }
 
       setAuthState({
         user,
@@ -214,19 +218,6 @@ export const useAuth = () => {
     }
   };
 
-  const updateSession = (token: string, user: User) => {
-    localStorage.setItem('authToken', token);
-    sessionStorage.removeItem('authToken');
-    localStorage.removeItem('admin_logged_in');
-    sessionStorage.removeItem('admin_logged_in');
-    setAuthState({
-      user,
-      token,
-      isLoading: false,
-      isAuthenticated: true,
-    });
-  };
-
   const logout = () => {
     clearAuth();
   };
@@ -250,7 +241,6 @@ export const useAuth = () => {
     register,
     requestPasswordReset,
     resetPassword,
-    updateSession,
     logout,
   };
 };

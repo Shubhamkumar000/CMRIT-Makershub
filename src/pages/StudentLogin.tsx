@@ -72,8 +72,8 @@ const StudentLogin = () => {
       const res = await requestPasswordReset(resetEmail);
       if (res.success) {
         toast({
-          title: "Reset Code Sent!",
-          description: `A 6-digit verification code has been sent to ${resetEmail}. Please check your email inbox.`
+          title: "Check your email",
+          description: `If an account exists for ${resetEmail}, a 6-digit verification code has been sent to it. The code is valid for 15 minutes.`
         });
         setForgotStep("reset");
       } else {
