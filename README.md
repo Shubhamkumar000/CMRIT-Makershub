@@ -1,1 +1,69 @@
+# CMRIT MakerHub
 
+The platform for CMRIT's MakerSpace and incubation centre:
+
+- **Startup and idea onboarding**: founders apply; admins review, move applications through a status pipeline and publish incubated startups to a public directory.
+- **Issue tickets**: users report problems with equipment or facilities; admins assign and resolve them.
+- **Bookings**: 3D printing, laser cutting, makerspace and hardware, with a PDF invoice.
+- **Events, resources and MSME support**: event listings, a resource library (schemes, guides, templates) and MSME onboarding with support requests.
+- **Admin panel and user panel.**
+
+Live: frontend at <https://cmrit-makershub.vercel.app>, API on Render. See [docs/deployment.md](docs/deployment.md).
+
+## Repository layout
+
+```
+apps/
+  api/        REST API: Node, Express 5, TypeScript, MongoDB (Mongoose)
+  web/        Web app: React 18, Vite, TypeScript, Tailwind, shadcn/ui
+packages/
+  shared/     Domain constants, validation schemas and types used by both apps
+docs/         Architecture, deployment, security, known issues, decisions
+```
+
+How the pieces fit together: [docs/architecture.md](docs/architecture.md).
+
+## Getting started
+
+**Prerequisites:** Node.js 24 (see `.nvmrc`; `nvm use` picks it up) and a MongoDB you can safely write to: a local `mongod`, Docker (`docker run -d -p 27017:27017 mongo:8`) or a personal Atlas cluster. **Never develop against the production database.**
+
+```bash
+npm install                                   # installs all workspaces
+cp apps/api/.env.example apps/api/.env        # then fill in the required values
+npm run seed --workspace @makershub/api       # optional: sample admin, events and inventory (wipes those collections)
+npm run dev                                   # API on :5000 and web app on :8080
+```
+
+`apps/api/.env` needs at least `MONGODB_URI`, `JWT_SECRET` (generate with `openssl rand -base64 48`) and `ADMIN_PASSWORD` (12+ characters). The API refuses to start and says what is wrong if any of them is missing or weak. The web app talks to `http://localhost:5000/api` unless `VITE_API_BASE_URL` is set.
+
+Admin login is at `/admin/login` with `ADMIN_USERNAME` (default `admin`) or `ADMIN_EMAIL`, and `ADMIN_PASSWORD`. There are no default credentials.
+
+## Scripts
+
+Run from the repository root.
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | API and web app in watch mode |
+| `npm run check` | Everything CI runs: lint, format check, typecheck, tests, builds |
+| `npm test` | All tests (the API tests start an in-memory MongoDB; the first run downloads it) |
+| `npm run lint` / `npm run format` | ESLint / Prettier (write) |
+| `npm run typecheck` | TypeScript in every workspace |
+| `npm run build` | Production builds of the web app (`apps/web/dist`) and API (`apps/api/dist`) |
+| `npm run seed --workspace @makershub/api` | Development sample data; refuses production and non-local databases |
+
+## Working on the code
+
+- Branch from `main` and open a pull request; CI must pass before merging. Don't commit directly to `main`: it deploys to production.
+- Keep the module structure: API code lives in `apps/api/src/modules/<area>/` (model, routes, controller, service); web code in `apps/web/src/features/<area>/`.
+- Statuses, categories and request validation belong in `packages/shared`, so the API and the web app can never disagree.
+- Every bug fix comes with a test that fails without the fix. Changes to stored data come with a migration script.
+- Secrets live only in `.env` files (git-ignored) and in the hosting dashboards. Never paste them into code, docs, issues or chat.
+
+## Documentation
+
+- [Architecture](docs/architecture.md): how the system is put together
+- [Deployment](docs/deployment.md): hosting, environment variables, releasing, rollback, secret rotation
+- [Security](docs/security.md): how secrets are handled, accepted dependency advisories
+- [Known issues](docs/known-issues.md): the bugs still being fixed, and the phase each one belongs to
+- [Decisions](docs/decisions/): why the main technical choices were made
