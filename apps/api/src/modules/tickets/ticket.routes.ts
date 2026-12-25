@@ -9,5 +9,11 @@ export const ticketRouter = Router();
 ticketRouter.post("/", authenticate, requireStudentOrMsme, validateBody(createTicketSchema), tickets.create);
 ticketRouter.get("/my-tickets", authenticate, requireStudentOrMsme, tickets.listMine);
 ticketRouter.get("/", authenticate, requireAdmin, tickets.listAll);
-ticketRouter.patch("/:id/status", authenticate, requireAdmin, validateBody(updateTicketStatusSchema), tickets.updateStatus);
+ticketRouter.patch(
+  "/:id/status",
+  authenticate,
+  requireAdmin,
+  validateBody(updateTicketStatusSchema),
+  tickets.updateStatus,
+);
 ticketRouter.delete("/:id", authenticate, requireAdmin, tickets.remove);

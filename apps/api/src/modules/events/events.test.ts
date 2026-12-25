@@ -36,14 +36,23 @@ describe("events", () => {
     expect(asStudent.body.message).toBe("Admin access required");
     expect((await ctx.api.post("/api/events").send(validEvent())).status).toBe(401);
 
-    const invalid = await ctx.api.post("/api/events").set(bearer(adminToken)).send(validEvent({ title: "" }));
+    const invalid = await ctx.api
+      .post("/api/events")
+      .set(bearer(adminToken))
+      .send(validEvent({ title: "" }));
     expect(invalid.status).toBe(400);
     expect(invalid.body.errors[0].msg).toBe("Title is required");
   });
 
   it("lists events publicly, sorted by the date text", async () => {
-    await ctx.api.post("/api/events").set(bearer(adminToken)).send(validEvent({ title: "B", date: "Sep 5 2026" }));
-    await ctx.api.post("/api/events").set(bearer(adminToken)).send(validEvent({ title: "A", date: "Aug 18 2026" }));
+    await ctx.api
+      .post("/api/events")
+      .set(bearer(adminToken))
+      .send(validEvent({ title: "B", date: "Sep 5 2026" }));
+    await ctx.api
+      .post("/api/events")
+      .set(bearer(adminToken))
+      .send(validEvent({ title: "A", date: "Aug 18 2026" }));
     const res = await ctx.api.get("/api/events");
     expect(res.status).toBe(200);
     const dates = res.body.events.map((e: { date: string }) => e.date);
@@ -64,7 +73,9 @@ describe("events", () => {
     expect(empty.status).toBe(400);
     expect(empty.body.errors[0].msg).toBe("Title cannot be empty");
 
-    expect((await ctx.api.put(`/api/events/${newObjectId()}`).set(bearer(adminToken)).send({ venue: "X" })).status).toBe(404);
+    expect(
+      (await ctx.api.put(`/api/events/${newObjectId()}`).set(bearer(adminToken)).send({ venue: "X" })).status,
+    ).toBe(404);
     expect((await ctx.api.put(`/api/events/${id}`).set(bearer(studentToken)).send({ venue: "X" })).status).toBe(403);
 
     const deleted = await ctx.api.delete(`/api/events/${id}`).set(bearer(adminToken));

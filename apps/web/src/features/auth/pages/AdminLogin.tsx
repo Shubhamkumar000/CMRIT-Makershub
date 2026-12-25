@@ -34,7 +34,7 @@ const AdminLogin = () => {
       setIsSubmitting(false);
       return;
     }
-    
+
     toast({ title: "Welcome, Admin!", description: "Redirecting to dashboard..." });
     navigate("/admin/dashboard");
   };
@@ -42,7 +42,10 @@ const AdminLogin = () => {
   return (
     <div className="min-h-screen bg-background flex items-center justify-center px-4">
       <div className="w-full max-w-md">
-        <button onClick={() => navigate("/")} className="flex items-center gap-2 text-muted-foreground hover:text-foreground mb-8 transition-colors">
+        <button
+          onClick={() => navigate("/")}
+          className="flex items-center gap-2 text-muted-foreground hover:text-foreground mb-8 transition-colors"
+        >
           <ArrowLeft size={18} /> Back to Home
         </button>
         <div className="bg-card rounded-2xl border border-border shadow-xl p-8 space-y-6">
@@ -57,7 +60,13 @@ const AdminLogin = () => {
           <div className="space-y-4">
             <div>
               <Label htmlFor="username">Username</Label>
-              <Input id="username" placeholder="Enter username" value={username} onChange={(e) => setUsername(e.target.value)} className="mt-1" />
+              <Input
+                id="username"
+                placeholder="Enter username"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                className="mt-1"
+              />
             </div>
             <div>
               <div className="flex justify-between items-center mb-1">
@@ -92,7 +101,12 @@ const AdminLogin = () => {
             </div>
           </div>
 
-          <Button onClick={handleLogin} size="lg" className="w-full text-lg py-6 rounded-xl font-semibold" disabled={isSubmitting}>
+          <Button
+            onClick={handleLogin}
+            size="lg"
+            className="w-full text-lg py-6 rounded-xl font-semibold"
+            disabled={isSubmitting}
+          >
             {isSubmitting ? "Logging in..." : "Login"}
           </Button>
         </div>
@@ -106,9 +120,7 @@ const AdminLogin = () => {
               <KeyRound className="text-primary" size={20} />
               Admin Password Recovery
             </DialogTitle>
-            <DialogDescription>
-              Information on resetting administrator access credentials.
-            </DialogDescription>
+            <DialogDescription>Information on resetting administrator access credentials.</DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="flex items-start gap-3 p-3 bg-muted rounded-lg border text-sm">
@@ -116,7 +128,10 @@ const AdminLogin = () => {
               <div>
                 <p className="font-semibold mb-1">Administrative Access Security</p>
                 <p className="text-muted-foreground text-xs leading-relaxed">
-                  Administrator credentials are securely managed through system environment settings. If you have lost access to the admin account, please contact the system administrator or update the <code className="bg-background px-1 py-0.5 rounded border">ADMIN_PASSWORD</code> configuration variable in the backend system settings.
+                  Administrator credentials are securely managed through system environment settings. If you have lost
+                  access to the admin account, please contact the system administrator or update the{" "}
+                  <code className="bg-background px-1 py-0.5 rounded border">ADMIN_PASSWORD</code> configuration
+                  variable in the backend system settings.
                 </p>
               </div>
             </div>

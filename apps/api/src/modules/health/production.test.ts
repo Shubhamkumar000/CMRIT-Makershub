@@ -6,7 +6,12 @@ let ctx: TestContext;
 const ALLOWED = "https://cmrit-makershub.vercel.app";
 
 beforeAll(async () => {
-  ctx = await setupTestApp({ NODE_ENV: "production", CORS_ORIGINS: ALLOWED, AUTH_RATE_LIMIT_MAX: "3", RATE_LIMIT_MAX: "1000" });
+  ctx = await setupTestApp({
+    NODE_ENV: "production",
+    CORS_ORIGINS: ALLOWED,
+    AUTH_RATE_LIMIT_MAX: "3",
+    RATE_LIMIT_MAX: "1000",
+  });
 });
 afterAll(async () => {
   await ctx.close();

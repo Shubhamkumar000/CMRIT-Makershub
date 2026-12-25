@@ -48,7 +48,9 @@ describe("POST /api/auth/register", () => {
   it("treats emails case-insensitively for duplicates", async () => {
     const email = uniqueEmail();
     await ctx.api.post("/api/auth/register").send({ name: "A", email, password: "secret12" });
-    const res = await ctx.api.post("/api/auth/register").send({ name: "B", email: email.toUpperCase(), password: "secret12" });
+    const res = await ctx.api
+      .post("/api/auth/register")
+      .send({ name: "B", email: email.toUpperCase(), password: "secret12" });
     expect(res.status).toBe(400);
     expect(res.body.message).toBe("Email already registered");
   });
@@ -122,12 +124,16 @@ describe("POST /api/auth/admin-login", () => {
     });
 
     // The admin account cannot use the student login, even with its stored password.
-    const viaStudentLogin = await ctx.api.post("/api/auth/login").send({ email: TEST_ADMIN.email, password: "REDACTED_PASSWORD" });
+    const viaStudentLogin = await ctx.api
+      .post("/api/auth/login")
+      .send({ email: TEST_ADMIN.email, password: "REDACTED_PASSWORD" });
     expect(viaStudentLogin.status).toBe(403);
     expect(viaStudentLogin.body.token).toBeUndefined();
 
     // The old default password is not accepted by the admin login.
-    const oldDefault = await ctx.api.post("/api/auth/admin-login").send({ username: "admin", password: "REDACTED_PASSWORD" });
+    const oldDefault = await ctx.api
+      .post("/api/auth/admin-login")
+      .send({ username: "admin", password: "REDACTED_PASSWORD" });
     expect(oldDefault.status).toBe(401);
 
     // Logging in with ADMIN_PASSWORD re-syncs the stored hash, so the old password stops working everywhere.
@@ -140,21 +146,29 @@ describe("POST /api/auth/admin-login", () => {
     expect(await bcrypt.compare(TEST_ADMIN.password, stored!.password)).toBe(true);
     expect(await bcrypt.compare("REDACTED_PASSWORD", stored!.password)).toBe(false);
 
-    const afterSync = await ctx.api.post("/api/auth/login").send({ email: TEST_ADMIN.email, password: "REDACTED_PASSWORD" });
+    const afterSync = await ctx.api
+      .post("/api/auth/login")
+      .send({ email: TEST_ADMIN.email, password: "REDACTED_PASSWORD" });
     expect(afterSync.status).toBe(401);
   });
 
   it("accepts the admin email as the username", async () => {
-    const res = await ctx.api.post("/api/auth/admin-login").send({ username: TEST_ADMIN.email, password: TEST_ADMIN.password });
+    const res = await ctx.api
+      .post("/api/auth/admin-login")
+      .send({ username: TEST_ADMIN.email, password: TEST_ADMIN.password });
     expect(res.status).toBe(200);
   });
 
   it("rejects wrong usernames and non-string input", async () => {
-    const wrongUser = await ctx.api.post("/api/auth/admin-login").send({ username: "nobody", password: TEST_ADMIN.password });
+    const wrongUser = await ctx.api
+      .post("/api/auth/admin-login")
+      .send({ username: "nobody", password: TEST_ADMIN.password });
     expect(wrongUser.status).toBe(401);
     expect(wrongUser.body.message).toBe("Invalid admin credentials");
 
-    const injection = await ctx.api.post("/api/auth/admin-login").send({ username: { $ne: 1 }, password: TEST_ADMIN.password });
+    const injection = await ctx.api
+      .post("/api/auth/admin-login")
+      .send({ username: { $ne: 1 }, password: TEST_ADMIN.password });
     expect(injection.status).toBe(400);
   });
 });
@@ -181,12 +195,16 @@ describe("password reset", () => {
   });
 
   const armResetCode = (email: string, code: string) =>
-    ctx.db
-      .collection("users")
-      .updateOne(
-        { email },
-        { $set: { resetPasswordToken: sha256(code), resetPasswordAttempts: 0, resetPasswordExpires: new Date(Date.now() + 60_000) } },
-      );
+    ctx.db.collection("users").updateOne(
+      { email },
+      {
+        $set: {
+          resetPasswordToken: sha256(code),
+          resetPasswordAttempts: 0,
+          resetPasswordExpires: new Date(Date.now() + 60_000),
+        },
+      },
+    );
 
   it("locks the code after 5 wrong attempts", async () => {
     const { user } = await registerStudent(ctx);
@@ -214,7 +232,9 @@ describe("password reset", () => {
     await armResetCode(user.email, "123456");
     const responses = await Promise.all(
       Array.from({ length: 20 }, (_, i) =>
-        ctx.api.post("/api/auth/reset-password").send({ email: user.email, token: String(200000 + i), newPassword: "newpass1" }),
+        ctx.api
+          .post("/api/auth/reset-password")
+          .send({ email: user.email, token: String(200000 + i), newPassword: "newpass1" }),
       ),
     );
     expect(responses.every((r) => r.status === 400)).toBe(true);
@@ -226,11 +246,15 @@ describe("password reset", () => {
     const { user } = await registerStudent(ctx);
     await armResetCode(user.email, "654321");
 
-    const ok = await ctx.api.post("/api/auth/reset-password").send({ email: user.email, token: "654321", newPassword: "newpass1" });
+    const ok = await ctx.api
+      .post("/api/auth/reset-password")
+      .send({ email: user.email, token: "654321", newPassword: "newpass1" });
     expect(ok.status).toBe(200);
     expect((await ctx.api.post("/api/auth/login").send({ email: user.email, password: "newpass1" })).status).toBe(200);
 
-    const reuse = await ctx.api.post("/api/auth/reset-password").send({ email: user.email, token: "654321", newPassword: "again123" });
+    const reuse = await ctx.api
+      .post("/api/auth/reset-password")
+      .send({ email: user.email, token: "654321", newPassword: "again123" });
     expect(reuse.status).toBe(400);
   });
 });

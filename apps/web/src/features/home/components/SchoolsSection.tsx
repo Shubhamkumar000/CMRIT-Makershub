@@ -51,13 +51,7 @@ const SchoolsSection = () => {
         <div className="relative overflow-visible rounded-3xl border border-border/50 bg-card/75 p-4 shadow-2xl backdrop-blur-sm md:p-6">
           <div className="grid grid-cols-1 gap-3 rounded-2xl overflow-visible sm:grid-cols-2 lg:grid-cols-4">
             {galleryImages.map((image, index) => (
-              <ImageCard
-                key={image.src}
-                src={image.src}
-                alt={image.alt}
-                index={index}
-                onClick={setActiveImage}
-              />
+              <ImageCard key={image.src} src={image.src} alt={image.alt} index={index} onClick={setActiveImage} />
             ))}
           </div>
         </div>

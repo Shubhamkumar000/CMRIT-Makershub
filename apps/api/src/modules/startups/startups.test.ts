@@ -46,7 +46,9 @@ describe("submitting an application", () => {
   });
 
   it("links the application to a logged-in applicant", async () => {
-    expect((await ctx.api.get("/api/startups/my-application").set(bearer(applicant.token))).body).toEqual({ application: null });
+    expect((await ctx.api.get("/api/startups/my-application").set(bearer(applicant.token))).body).toEqual({
+      application: null,
+    });
     const res = await submit(applicant.token, {
       ventureStage: "idea",
       formData: { personalInfo: { name: "Asha" }, ideaBasics: { title: "Idea X" } },
@@ -78,7 +80,10 @@ describe("admin review", () => {
 
   it("lists applications with filters and search (admin only)", async () => {
     expect((await ctx.api.get("/api/startups/admin").set(bearer(applicant.token))).status).toBe(403);
-    const faculty = await ctx.api.get("/api/startups/admin").query({ applicantType: "faculty" }).set(bearer(adminToken));
+    const faculty = await ctx.api
+      .get("/api/startups/admin")
+      .query({ applicantType: "faculty" })
+      .set(bearer(adminToken));
     expect(faculty.body.applications).toHaveLength(1);
     const ideas = await ctx.api.get("/api/startups/admin").query({ ventureStage: "idea" }).set(bearer(adminToken));
     expect(ideas.body.applications).toHaveLength(1);
@@ -96,7 +101,10 @@ describe("admin review", () => {
   });
 
   it("changes status and records who did it", async () => {
-    const res = await ctx.api.put(`/api/startups/admin/${id}/status`).set(bearer(adminToken)).send({ status: "Shortlisted" });
+    const res = await ctx.api
+      .put(`/api/startups/admin/${id}/status`)
+      .set(bearer(adminToken))
+      .send({ status: "Shortlisted" });
     expect(res.status).toBe(200);
     expect(res.body.message).toBe("Application status updated successfully");
     expect(res.body.application.status).toBe("Shortlisted");
@@ -105,7 +113,10 @@ describe("admin review", () => {
       note: "Status updated to Shortlisted.",
       changedBy: adminName,
     });
-    const invalid = await ctx.api.put(`/api/startups/admin/${id}/status`).set(bearer(adminToken)).send({ status: "Unicorn" });
+    const invalid = await ctx.api
+      .put(`/api/startups/admin/${id}/status`)
+      .set(bearer(adminToken))
+      .send({ status: "Unicorn" });
     expect(invalid.status).toBe(400);
     expect(invalid.body.errors[0].msg).toBe("Invalid status");
   });
@@ -126,7 +137,10 @@ describe("admin review", () => {
       .send({ published: true, publishedCategory: "Faculty", publicProfile: { website: "https://rao.example" } });
     expect(res.status).toBe(200);
     expect(res.body.message).toBe("Publishing preferences updated successfully");
-    expect(res.body.application.publicProfile).toMatchObject({ website: "https://rao.example", startupName: "Rao Robotics" });
+    expect(res.body.application.publicProfile).toMatchObject({
+      website: "https://rao.example",
+      startupName: "Rao Robotics",
+    });
 
     const faculty = await ctx.api.get("/api/startups/public/faculty");
     expect(faculty.body.startups).toHaveLength(1);

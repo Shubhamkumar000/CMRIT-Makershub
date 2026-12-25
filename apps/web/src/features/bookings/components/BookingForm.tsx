@@ -39,7 +39,11 @@ const BookingForm = ({ serviceName, icon: Icon, nominalFee, cmritFee }: BookingF
   useEffect(() => {
     if (isLoading) return;
     if (!user) {
-      toast({ title: "Authentication Required", description: "Please log in to book this service.", variant: "destructive" });
+      toast({
+        title: "Authentication Required",
+        description: "Please log in to book this service.",
+        variant: "destructive",
+      });
       navigate("/student/login");
       return;
     }
@@ -80,9 +84,9 @@ const BookingForm = ({ serviceName, icon: Icon, nominalFee, cmritFee }: BookingF
     if (isSubmitting) return;
 
     const error = getValidationError();
-    if (error) { 
-      toast({ title: "Invalid Details", description: error, variant: "destructive" }); 
-      return; 
+    if (error) {
+      toast({ title: "Invalid Details", description: error, variant: "destructive" });
+      return;
     }
 
     setIsSubmitting(true);
@@ -98,13 +102,13 @@ const BookingForm = ({ serviceName, icon: Icon, nominalFee, cmritFee }: BookingF
         date: new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "long", year: "numeric" }),
         isCmritStudent: isCmrit,
         usn: isCmrit ? form.usn.trim() : undefined,
-        branch: isCmrit ? form.branch : undefined
+        branch: isCmrit ? form.branch : undefined,
       };
 
       const bookingResult = await bookingsAPI.create(bookingData);
-      
+
       if (!bookingResult) {
-        throw new Error('Failed to create booking');
+        throw new Error("Failed to create booking");
       }
 
       // Generate PDF
@@ -134,14 +138,20 @@ const BookingForm = ({ serviceName, icon: Icon, nominalFee, cmritFee }: BookingF
       doc.setFont("helvetica", "normal");
       doc.setFontSize(11);
       let y = 70;
-      doc.text(`Name: ${form.name}`, 20, y); y += 8;
-      doc.text(`Phone: ${form.phone}`, 20, y); y += 8;
-      doc.text(`Email: ${form.email}`, 20, y); y += 8;
+      doc.text(`Name: ${form.name}`, 20, y);
+      y += 8;
+      doc.text(`Phone: ${form.phone}`, 20, y);
+      y += 8;
+      doc.text(`Email: ${form.email}`, 20, y);
+      y += 8;
       if (isCmrit) {
-        doc.text(`USN: ${form.usn}`, 20, y); y += 8;
-        doc.text(`Branch: ${form.branch}`, 20, y); y += 8;
+        doc.text(`USN: ${form.usn}`, 20, y);
+        y += 8;
+        doc.text(`Branch: ${form.branch}`, 20, y);
+        y += 8;
       }
-      doc.text(`Student Type: ${isCmrit ? "CMRIT Student" : "External"}`, 20, y); y += 16;
+      doc.text(`Student Type: ${isCmrit ? "CMRIT Student" : "External"}`, 20, y);
+      y += 16;
 
       doc.setFillColor(243, 244, 246);
       doc.rect(20, y, 170, 10, "F");
@@ -149,16 +159,20 @@ const BookingForm = ({ serviceName, icon: Icon, nominalFee, cmritFee }: BookingF
       doc.setFontSize(10);
       doc.text("Description", 25, y + 7);
       doc.text("Qty", 120, y + 7);
-      doc.text("Amount", 155, y + 7); y += 14;
+      doc.text("Amount", 155, y + 7);
+      y += 14;
       doc.setFont("helvetica", "normal");
       doc.text(`${serviceName} Booking`, 25, y + 4);
       doc.text("1", 125, y + 4);
-      doc.text(`Rs. ${fee}`, 155, y + 4); y += 10;
-      doc.line(20, y, 190, y); y += 8;
+      doc.text(`Rs. ${fee}`, 155, y + 4);
+      y += 10;
+      doc.line(20, y, 190, y);
+      y += 8;
       doc.setFont("helvetica", "bold");
       doc.setFontSize(12);
       doc.text("Total:", 120, y);
-      doc.text(`Rs. ${fee}`, 155, y); y += 20;
+      doc.text(`Rs. ${fee}`, 155, y);
+      y += 20;
       doc.setFont("helvetica", "italic");
       doc.setFontSize(9);
       doc.setTextColor(130, 130, 130);
@@ -171,9 +185,7 @@ const BookingForm = ({ serviceName, icon: Icon, nominalFee, cmritFee }: BookingF
       toast({ title: "Booking Confirmed!", description: "Your invoice has been downloaded." });
     } catch (error) {
       console.error("Booking error:", error);
-      const description = error instanceof Error
-        ? error.message
-        : "Failed to create booking. Please try again.";
+      const description = error instanceof Error ? error.message : "Failed to create booking. Please try again.";
       toast({ title: "Error", description, variant: "destructive" });
     } finally {
       setIsSubmitting(false);
@@ -184,7 +196,9 @@ const BookingForm = ({ serviceName, icon: Icon, nominalFee, cmritFee }: BookingF
     <div className="min-h-screen bg-background">
       <div className="bg-primary text-primary-foreground py-6">
         <div className="max-w-2xl mx-auto px-4 flex items-center gap-4">
-          <button onClick={() => navigate("/")} className="hover:opacity-80 transition-opacity"><ArrowLeft size={24} /></button>
+          <button onClick={() => navigate("/")} className="hover:opacity-80 transition-opacity">
+            <ArrowLeft size={24} />
+          </button>
           <div className="flex items-center gap-3">
             <Icon size={28} />
             <div>
@@ -201,16 +215,36 @@ const BookingForm = ({ serviceName, icon: Icon, nominalFee, cmritFee }: BookingF
           <div className="space-y-4">
             <div>
               <Label htmlFor="name">Full Name *</Label>
-              <Input id="name" placeholder="Your full name" value={form.name} onChange={(e) => handleChange("name", e.target.value)} className="mt-1" />
+              <Input
+                id="name"
+                placeholder="Your full name"
+                value={form.name}
+                onChange={(e) => handleChange("name", e.target.value)}
+                className="mt-1"
+              />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <Label htmlFor="phone">Phone Number *</Label>
-                <Input id="phone" type="tel" placeholder="10-digit number" value={form.phone} onChange={(e) => handleChange("phone", e.target.value)} className="mt-1" />
+                <Input
+                  id="phone"
+                  type="tel"
+                  placeholder="10-digit number"
+                  value={form.phone}
+                  onChange={(e) => handleChange("phone", e.target.value)}
+                  className="mt-1"
+                />
               </div>
               <div>
                 <Label htmlFor="email">Email Address *</Label>
-                <Input id="email" type="email" placeholder="you@example.com" value={form.email} onChange={(e) => handleChange("email", e.target.value)} className="mt-1" />
+                <Input
+                  id="email"
+                  type="email"
+                  placeholder="you@example.com"
+                  value={form.email}
+                  onChange={(e) => handleChange("email", e.target.value)}
+                  className="mt-1"
+                />
               </div>
             </div>
           </div>
@@ -227,14 +261,26 @@ const BookingForm = ({ serviceName, icon: Icon, nominalFee, cmritFee }: BookingF
             <div className="space-y-4 animate-in fade-in slide-in-from-top-2 duration-300">
               <div>
                 <Label htmlFor="usn">USN (University Seat Number) *</Label>
-                <Input id="usn" placeholder="e.g. 1CR22CS001" value={form.usn} onChange={(e) => handleChange("usn", e.target.value.toUpperCase())} className="mt-1" />
+                <Input
+                  id="usn"
+                  placeholder="e.g. 1CR22CS001"
+                  value={form.usn}
+                  onChange={(e) => handleChange("usn", e.target.value.toUpperCase())}
+                  className="mt-1"
+                />
               </div>
               <div>
                 <Label htmlFor="branch">Branch *</Label>
                 <Select value={form.branch} onValueChange={(v) => handleChange("branch", v)}>
-                  <SelectTrigger className="mt-1"><SelectValue placeholder="Select your branch" /></SelectTrigger>
+                  <SelectTrigger className="mt-1">
+                    <SelectValue placeholder="Select your branch" />
+                  </SelectTrigger>
                   <SelectContent>
-                    {branches.map((b) => (<SelectItem key={b} value={b}>{b}</SelectItem>))}
+                    {branches.map((b) => (
+                      <SelectItem key={b} value={b}>
+                        {b}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -251,7 +297,12 @@ const BookingForm = ({ serviceName, icon: Icon, nominalFee, cmritFee }: BookingF
             )}
           </div>
 
-          <Button onClick={generateInvoice} size="lg" className="w-full text-lg py-6 rounded-xl font-semibold" disabled={isSubmitting}>
+          <Button
+            onClick={generateInvoice}
+            size="lg"
+            className="w-full text-lg py-6 rounded-xl font-semibold"
+            disabled={isSubmitting}
+          >
             {isSubmitting ? "Processing..." : "Book & Download Invoice"}
           </Button>
         </div>

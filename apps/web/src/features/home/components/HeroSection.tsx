@@ -34,7 +34,8 @@ const HeroSection = () => {
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 w-full pt-20">
         <div className="text-center md:text-left">
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-primary-foreground leading-tight">
-            CMRIT<br />
+            CMRIT
+            <br />
             <span className="opacity-90">Makerspace</span>
           </h1>
           <p className="mt-4 text-lg text-primary-foreground/80 max-w-md mx-auto md:mx-0">

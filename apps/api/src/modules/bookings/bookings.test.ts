@@ -19,7 +19,10 @@ afterAll(async () => {
 
 describe("POST /api/bookings", () => {
   it("creates a booking for a student", async () => {
-    const res = await ctx.api.post("/api/bookings").set(bearer(studentToken)).send(validBooking({ name: "  Asha  " }));
+    const res = await ctx.api
+      .post("/api/bookings")
+      .set(bearer(studentToken))
+      .send(validBooking({ name: "  Asha  " }));
     expect(res.status).toBe(201);
     expect(res.body.message).toBe("Booking created successfully");
     expect(res.body.booking).toMatchObject({
@@ -46,7 +49,9 @@ describe("POST /api/bookings", () => {
       .post("/api/bookings")
       .set(bearer(studentToken))
       .send(validBooking({ isCmritStudent: true, usn: "1CR22CS001", branch: "CSE" }));
-    const externalDoc = await ctx.db.collection("bookings").findOne({ invoiceNumber: external.body.booking.invoiceNumber });
+    const externalDoc = await ctx.db
+      .collection("bookings")
+      .findOne({ invoiceNumber: external.body.booking.invoiceNumber });
     const cmritDoc = await ctx.db.collection("bookings").findOne({ invoiceNumber: cmrit.body.booking.invoiceNumber });
     expect(externalDoc!.usn).toBeUndefined();
     expect(cmritDoc).toMatchObject({ isCmritStudent: true, usn: "1CR22CS001", branch: "CSE" });
@@ -73,7 +78,10 @@ describe("POST /api/bookings", () => {
 
 describe("GET /api/bookings/my-bookings", () => {
   it("returns only the user's bookings, newest first, with summary fields", async () => {
-    await ctx.api.post("/api/bookings").set(bearer(otherToken)).send(validBooking({ serviceName: "Laser Cutting" }));
+    await ctx.api
+      .post("/api/bookings")
+      .set(bearer(otherToken))
+      .send(validBooking({ serviceName: "Laser Cutting" }));
     const res = await ctx.api.get("/api/bookings/my-bookings").set(bearer(otherToken));
     expect(res.status).toBe(200);
     expect(res.body.bookings).toHaveLength(1);
@@ -99,7 +107,10 @@ describe("admin booking management", () => {
     const created = await ctx.api.post("/api/bookings").set(bearer(studentToken)).send(validBooking());
     const id = created.body.booking.id;
 
-    const asStudent = await ctx.api.patch(`/api/bookings/${id}/status`).set(bearer(studentToken)).send({ status: "completed" });
+    const asStudent = await ctx.api
+      .patch(`/api/bookings/${id}/status`)
+      .set(bearer(studentToken))
+      .send({ status: "completed" });
     expect(asStudent.status).toBe(403);
 
     const res = await ctx.api
@@ -111,7 +122,10 @@ describe("admin booking management", () => {
     expect(res.body.booking).toMatchObject({ status: "completed", paymentStatus: "paid" });
     expect(res.body.booking.userId).toMatchObject({ email: expect.any(String) });
 
-    const missing = await ctx.api.patch(`/api/bookings/${newObjectId()}/status`).set(bearer(adminToken)).send({ status: "completed" });
+    const missing = await ctx.api
+      .patch(`/api/bookings/${newObjectId()}/status`)
+      .set(bearer(adminToken))
+      .send({ status: "completed" });
     expect(missing.status).toBe(404);
     expect(missing.body.message).toBe("Booking not found");
   });

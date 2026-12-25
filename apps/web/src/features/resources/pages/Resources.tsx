@@ -1,6 +1,17 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search, BookOpen, ExternalLink, Download, Video, FileText, LayoutGrid, Star, ArrowRight, HelpCircle } from "lucide-react";
+import {
+  Search,
+  BookOpen,
+  ExternalLink,
+  Download,
+  Video,
+  FileText,
+  LayoutGrid,
+  Star,
+  ArrowRight,
+  HelpCircle,
+} from "lucide-react";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import campusBg from "@/assets/campus-bg.jpg";
@@ -18,7 +29,7 @@ const categoryFilters = [
   { id: "Makerspace", label: "Makerspace" },
   { id: "Templates", label: "Templates" },
   { id: "Learning", label: "Learning" },
-  { id: "Government", label: "Government" }
+  { id: "Government", label: "Government" },
 ];
 
 const typeFilters = [
@@ -28,7 +39,7 @@ const typeFilters = [
   { id: "Video", label: "Video" },
   { id: "External Link", label: "External Link" },
   { id: "Guide", label: "Guide" },
-  { id: "Template", label: "Template" }
+  { id: "Template", label: "Template" },
 ];
 
 const typeIcons = {
@@ -37,13 +48,13 @@ const typeIcons = {
   Video: Video,
   "External Link": ExternalLink,
   Guide: BookOpen,
-  Template: LayoutGrid
+  Template: LayoutGrid,
 };
 
 const Resources = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
-  
+
   // Resources lists
   const [allResources, setAllResources] = useState<any[]>([]);
   const [featuredResources, setFeaturedResources] = useState<any[]>([]);
@@ -69,7 +80,7 @@ const Resources = () => {
       const allRes = await resourcesAPI.getAll({
         search: searchQuery,
         category: activeCategory === "all" ? "" : activeCategory,
-        type: activeType === "all" ? "" : activeType
+        type: activeType === "all" ? "" : activeType,
       });
       if (allRes && allRes.resources) {
         setAllResources(allRes.resources);
@@ -131,10 +142,8 @@ const Resources = () => {
 
       {/* Main Content Hub */}
       <div className="max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-8 pb-20 space-y-12">
-        
         {/* Search, Categories, and Type Selector Panel */}
         <div className="bg-card/40 border border-border shadow-md rounded-3xl p-6 md:p-8 space-y-6 backdrop-blur-sm">
-          
           {/* Search bar */}
           <div className="relative max-w-lg mx-auto">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" size={20} />
@@ -220,12 +229,14 @@ const Resources = () => {
                         </Badge>
                       </div>
                       <h3 className="font-extrabold text-lg text-foreground leading-snug line-clamp-1">{res.title}</h3>
-                      <p className="text-sm text-muted-foreground leading-relaxed line-clamp-3">{res.shortDescription}</p>
+                      <p className="text-sm text-muted-foreground leading-relaxed line-clamp-3">
+                        {res.shortDescription}
+                      </p>
                     </div>
 
                     <div className="flex items-center justify-between border-t border-primary/10 pt-4 mt-5">
                       <span className="text-[10px] font-bold text-muted-foreground uppercase">{res.category}</span>
-                      
+
                       {res.type === "PDF" || res.type === "Document" ? (
                         <Button
                           size="sm"
@@ -266,7 +277,8 @@ const Resources = () => {
               <HelpCircle className="mx-auto text-muted-foreground/30" size={48} />
               <p className="font-bold text-lg text-foreground">No resources found</p>
               <p className="text-sm text-muted-foreground max-w-sm mx-auto">
-                We couldn't find anything matching your filters. Try changing your search query or selecting a different category.
+                We couldn't find anything matching your filters. Try changing your search query or selecting a different
+                category.
               </p>
             </div>
           ) : (
@@ -291,14 +303,16 @@ const Resources = () => {
                         </div>
 
                         <h3 className="font-bold text-foreground text-lg leading-snug line-clamp-2">{res.title}</h3>
-                        <p className="text-sm text-muted-foreground leading-relaxed line-clamp-3">{res.shortDescription}</p>
+                        <p className="text-sm text-muted-foreground leading-relaxed line-clamp-3">
+                          {res.shortDescription}
+                        </p>
                       </div>
 
                       <div className="flex items-center justify-between border-t border-border/60 pt-4 mt-5">
                         <span className="text-[10px] font-medium text-muted-foreground">
-                          {new Date(res.createdAt).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}
+                          {new Date(res.createdAt).toLocaleDateString(undefined, { month: "short", year: "numeric" })}
                         </span>
-                        
+
                         {res.type === "PDF" || res.type === "Document" ? (
                           <Button
                             variant="outline"

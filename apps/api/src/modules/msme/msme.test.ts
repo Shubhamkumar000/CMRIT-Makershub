@@ -20,10 +20,16 @@ afterAll(async () => {
 
 describe("MSME onboarding", () => {
   it("validates input", async () => {
-    const res = await ctx.api.post("/api/msme").set(bearer(outsider.token)).send(validMsme({ businessName: " " }));
+    const res = await ctx.api
+      .post("/api/msme")
+      .set(bearer(outsider.token))
+      .send(validMsme({ businessName: " " }));
     expect(res.status).toBe(400);
     expect(res.body.errors[0].msg).toBe("Business / Startup name is required");
-    const badType = await ctx.api.post("/api/msme").set(bearer(outsider.token)).send(validMsme({ businessType: "Corp" }));
+    const badType = await ctx.api
+      .post("/api/msme")
+      .set(bearer(outsider.token))
+      .send(validMsme({ businessType: "Corp" }));
     expect(badType.body.errors[0].msg).toBe("Invalid business type");
     expect((await ctx.api.post("/api/msme").send(validMsme())).status).toBe(401);
   });
@@ -47,8 +53,15 @@ describe("MSME onboarding", () => {
     expect(profile.body.user.role).toBe("msme");
 
     const requests = await ctx.api.get(`/api/msme/${msmeId}/support`).set(bearer(owner.token));
-    expect(requests.body.requests.map((r: { category: string }) => r.category).sort()).toEqual(["Funding", "Mentorship"]);
-    expect(requests.body.requests[0]).toMatchObject({ status: "Requested", description: "Need help", expectedTimeline: "Under Review" });
+    expect(requests.body.requests.map((r: { category: string }) => r.category).sort()).toEqual([
+      "Funding",
+      "Mentorship",
+    ]);
+    expect(requests.body.requests[0]).toMatchObject({
+      status: "Requested",
+      description: "Need help",
+      expectedTimeline: "Under Review",
+    });
   });
 
   it("allows only one MSME per account", async () => {
@@ -93,15 +106,23 @@ describe("PUT /api/msme/:id", () => {
       .set(bearer(owner.token))
       .send({ businessName: "Rao Robotics Pvt", status: "Active", userId: newObjectId() });
     expect(res.status).toBe(200);
-    expect(res.body.msme).toMatchObject({ businessName: "Rao Robotics Pvt", status: "Under Review", userId: owner.user.id });
+    expect(res.body.msme).toMatchObject({
+      businessName: "Rao Robotics Pvt",
+      status: "Under Review",
+      userId: owner.user.id,
+    });
   });
 
   it("lets admins change the status, with validation", async () => {
     const res = await ctx.api.put(`/api/msme/${msmeId}`).set(bearer(adminToken)).send({ status: "Active" });
     expect(res.status).toBe(200);
     expect(res.body.msme.status).toBe("Active");
-    expect((await ctx.api.put(`/api/msme/${msmeId}`).set(bearer(adminToken)).send({ status: "Hacked" })).status).toBe(400);
-    expect((await ctx.api.put(`/api/msme/${msmeId}`).set(bearer(outsider.token)).send({ businessName: "X" })).status).toBe(403);
+    expect((await ctx.api.put(`/api/msme/${msmeId}`).set(bearer(adminToken)).send({ status: "Hacked" })).status).toBe(
+      400,
+    );
+    expect(
+      (await ctx.api.put(`/api/msme/${msmeId}`).set(bearer(outsider.token)).send({ businessName: "X" })).status,
+    ).toBe(403);
   });
 });
 
@@ -111,14 +132,20 @@ describe("support requests", () => {
   it("lets the owner open a request", async () => {
     const body = { category: "Prototyping", description: "Need a PCB", expectedTimeline: "2 weeks", priority: "high" };
     expect((await ctx.api.post(`/api/msme/${msmeId}/support`).set(bearer(outsider.token)).send(body)).status).toBe(403);
-    const invalid = await ctx.api.post(`/api/msme/${msmeId}/support`).set(bearer(owner.token)).send({ ...body, priority: "asap" });
+    const invalid = await ctx.api
+      .post(`/api/msme/${msmeId}/support`)
+      .set(bearer(owner.token))
+      .send({ ...body, priority: "asap" });
     expect(invalid.body.errors[0].msg).toBe("Invalid priority");
 
     const res = await ctx.api.post(`/api/msme/${msmeId}/support`).set(bearer(owner.token)).send(body);
     expect(res.status).toBe(201);
     expect(res.body.message).toBe("Support request created successfully");
     expect(res.body.request).toMatchObject({ category: "Prototyping", status: "Requested", priority: "high" });
-    expect(res.body.request.updates[0]).toMatchObject({ status: "Requested", note: "New support request submitted for Prototyping." });
+    expect(res.body.request.updates[0]).toMatchObject({
+      status: "Requested",
+      note: "New support request submitted for Prototyping.",
+    });
     requestId = res.body.request._id;
   });
 
@@ -131,7 +158,10 @@ describe("support requests", () => {
   });
 
   it("lets admins progress a request and records the timeline", async () => {
-    expect((await ctx.api.put(`/api/msme/support/${requestId}`).set(bearer(owner.token)).send({ status: "Completed" })).status).toBe(403);
+    expect(
+      (await ctx.api.put(`/api/msme/support/${requestId}`).set(bearer(owner.token)).send({ status: "Completed" }))
+        .status,
+    ).toBe(403);
     const res = await ctx.api
       .put(`/api/msme/support/${requestId}`)
       .set(bearer(adminToken))

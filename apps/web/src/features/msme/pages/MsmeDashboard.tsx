@@ -34,7 +34,7 @@ const statusColors = {
   "Under Review": "bg-yellow-500/15 text-yellow-700 border-yellow-300",
   Assigned: "bg-purple-500/15 text-purple-700 border-purple-300",
   "In Progress": "bg-blue-500/15 text-blue-700 border-blue-300",
-  Completed: "bg-green-500/15 text-green-700 border-green-300"
+  Completed: "bg-green-500/15 text-green-700 border-green-300",
 };
 
 const statusIcons = {
@@ -42,7 +42,7 @@ const statusIcons = {
   "Under Review": AlertCircle,
   Assigned: User,
   "In Progress": RefreshCw,
-  Completed: CheckCircle2
+  Completed: CheckCircle2,
 };
 
 const supportCategories = [
@@ -60,7 +60,7 @@ const supportCategories = [
   "Industry Connections",
   "Student Interns / Talent",
   "Mentorship",
-  "Other"
+  "Other",
 ];
 
 const MsmeDashboard = () => {
@@ -79,7 +79,7 @@ const MsmeDashboard = () => {
     category: "",
     description: "",
     expectedTimeline: "",
-    priority: "medium"
+    priority: "medium",
   });
 
   // Timeline dialog state
@@ -91,7 +91,7 @@ const MsmeDashboard = () => {
       const profileRes = await msmeAPI.getMyProfile();
       if (profileRes && profileRes.msme) {
         setMsmeProfile(profileRes.msme);
-        
+
         // Fetch support requests
         const requestsRes = await msmeAPI.getSupportRequests(profileRes.msme._id);
         if (requestsRes && requestsRes.requests) {
@@ -167,12 +167,14 @@ const MsmeDashboard = () => {
       <Navbar />
 
       <div className="flex-grow max-w-6xl w-full mx-auto px-4 py-8">
-        
         {/* Header section */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
           <div>
             <h1 className="text-3xl font-extrabold text-foreground tracking-tight">{msmeProfile.businessName}</h1>
-            <p className="text-sm text-muted-foreground">Connected with CMRIT Reference ID: <span className="font-bold text-primary font-mono">{msmeProfile.referenceId}</span></p>
+            <p className="text-sm text-muted-foreground">
+              Connected with CMRIT Reference ID:{" "}
+              <span className="font-bold text-primary font-mono">{msmeProfile.referenceId}</span>
+            </p>
           </div>
           <div className="flex gap-3">
             <Button onClick={() => setDialogOpen(true)} className="gap-2 rounded-xl shadow-md">
@@ -183,7 +185,6 @@ const MsmeDashboard = () => {
 
         {/* Info Grid */}
         <div className="grid gap-6 md:grid-cols-3 mb-8">
-          
           {/* Business Profile Details Card */}
           <Card className="md:col-span-2 border-border shadow-md rounded-2xl">
             <CardHeader className="border-b border-border/60 pb-3">
@@ -229,11 +230,13 @@ const MsmeDashboard = () => {
               </CardTitle>
             </CardHeader>
             <CardContent className="pt-6 flex flex-col items-center justify-center flex-grow space-y-4">
-              <Badge className={`${msmeProfile.status === "Active" ? "bg-green-500/15 text-green-700 border-green-300" : "bg-yellow-500/15 text-yellow-700 border-yellow-300"} text-lg px-4 py-1.5 border font-bold rounded-xl`}>
+              <Badge
+                className={`${msmeProfile.status === "Active" ? "bg-green-500/15 text-green-700 border-green-300" : "bg-yellow-500/15 text-yellow-700 border-yellow-300"} text-lg px-4 py-1.5 border font-bold rounded-xl`}
+              >
                 {msmeProfile.status}
               </Badge>
               <p className="text-xs text-center text-muted-foreground leading-relaxed">
-                {msmeProfile.status === "Under Review" 
+                {msmeProfile.status === "Under Review"
                   ? "Your request is currently being reviewed by the CMRIT Incubation Cell committee. Keep track of status changes here."
                   : "Your MSME is verified as an active partner with CMRIT Incubation Center. You can request resources and assign student teams."}
               </p>
@@ -252,7 +255,9 @@ const MsmeDashboard = () => {
               <AlertCircle size={40} className="mx-auto mb-3 opacity-30" />
               <p className="font-bold">No active support requests</p>
               <p className="text-xs mb-4">Click '+ Request New Support' to get incubator assistance.</p>
-              <Button size="sm" onClick={() => setDialogOpen(true)}><Plus size={14} className="mr-1" /> Create Request</Button>
+              <Button size="sm" onClick={() => setDialogOpen(true)}>
+                <Plus size={14} className="mr-1" /> Create Request
+              </Button>
             </div>
           ) : (
             <div className="bg-card border border-border shadow-md rounded-2xl overflow-hidden">
@@ -275,10 +280,15 @@ const MsmeDashboard = () => {
                       <TableRow key={req._id}>
                         <TableCell className="font-semibold">
                           <p className="text-foreground">{req.category}</p>
-                          <p className="text-xs text-muted-foreground line-clamp-1 font-normal md:hidden">{req.description}</p>
+                          <p className="text-xs text-muted-foreground line-clamp-1 font-normal md:hidden">
+                            {req.description}
+                          </p>
                         </TableCell>
                         <TableCell className="hidden md:table-cell">
-                          <Badge variant="outline" className={`text-xs capitalize ${req.priority === "high" ? "border-destructive text-destructive" : ""}`}>
+                          <Badge
+                            variant="outline"
+                            className={`text-xs capitalize ${req.priority === "high" ? "border-destructive text-destructive" : ""}`}
+                          >
                             {req.priority}
                           </Badge>
                         </TableCell>
@@ -319,18 +329,32 @@ const MsmeDashboard = () => {
           <form onSubmit={handleRequestSubmit} className="space-y-4 py-2">
             <div>
               <Label htmlFor="reqCategory">Support Category *</Label>
-              <Select value={newRequest.category} onValueChange={(v) => setNewRequest(prev => ({ ...prev, category: v }))}>
-                <SelectTrigger className="mt-1"><SelectValue placeholder="Select category" /></SelectTrigger>
+              <Select
+                value={newRequest.category}
+                onValueChange={(v) => setNewRequest((prev) => ({ ...prev, category: v }))}
+              >
+                <SelectTrigger className="mt-1">
+                  <SelectValue placeholder="Select category" />
+                </SelectTrigger>
                 <SelectContent>
-                  {supportCategories.map((c) => (<SelectItem key={c} value={c}>{c}</SelectItem>))}
+                  {supportCategories.map((c) => (
+                    <SelectItem key={c} value={c}>
+                      {c}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
 
             <div>
               <Label htmlFor="reqPriority">Priority *</Label>
-              <Select value={newRequest.priority} onValueChange={(v) => setNewRequest(prev => ({ ...prev, priority: v }))}>
-                <SelectTrigger className="mt-1"><SelectValue placeholder="Select priority" /></SelectTrigger>
+              <Select
+                value={newRequest.priority}
+                onValueChange={(v) => setNewRequest((prev) => ({ ...prev, priority: v }))}
+              >
+                <SelectTrigger className="mt-1">
+                  <SelectValue placeholder="Select priority" />
+                </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="low">Low</SelectItem>
                   <SelectItem value="medium">Medium</SelectItem>
@@ -341,17 +365,34 @@ const MsmeDashboard = () => {
 
             <div>
               <Label htmlFor="reqTimeline">Expected Timeline *</Label>
-              <Input id="reqTimeline" placeholder="e.g. Within 2 weeks, by end of month" value={newRequest.expectedTimeline} onChange={(e) => setNewRequest(prev => ({ ...prev, expectedTimeline: e.target.value }))} className="mt-1" />
+              <Input
+                id="reqTimeline"
+                placeholder="e.g. Within 2 weeks, by end of month"
+                value={newRequest.expectedTimeline}
+                onChange={(e) => setNewRequest((prev) => ({ ...prev, expectedTimeline: e.target.value }))}
+                className="mt-1"
+              />
             </div>
 
             <div>
               <Label htmlFor="reqDesc">Support Details / Description *</Label>
-              <Textarea id="reqDesc" placeholder="Describe the assistance, mentoring, software stack or validation help needed in detail..." rows={4} value={newRequest.description} onChange={(e) => setNewRequest(prev => ({ ...prev, description: e.target.value }))} className="mt-1" />
+              <Textarea
+                id="reqDesc"
+                placeholder="Describe the assistance, mentoring, software stack or validation help needed in detail..."
+                rows={4}
+                value={newRequest.description}
+                onChange={(e) => setNewRequest((prev) => ({ ...prev, description: e.target.value }))}
+                className="mt-1"
+              />
             </div>
 
             <DialogFooter className="pt-2">
-              <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
-              <Button type="submit" disabled={isSubmitting}>{isSubmitting ? "Submitting..." : "Submit Request"}</Button>
+              <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting ? "Submitting..." : "Submit Request"}
+              </Button>
             </DialogFooter>
           </form>
         </DialogContent>
@@ -367,14 +408,21 @@ const MsmeDashboard = () => {
                 <p className="text-xs text-muted-foreground mt-0.5">Timeline & Progress Tracking</p>
               </DialogHeader>
               <div className="space-y-6 py-4">
-                
                 {/* Brief description */}
                 <div className="bg-muted/50 border border-border p-4 rounded-xl space-y-2">
                   <p className="text-xs font-bold text-muted-foreground uppercase">Details</p>
                   <p className="text-sm leading-relaxed text-foreground">{selectedRequest.description}</p>
                   <div className="flex gap-4 pt-1 text-xs text-muted-foreground">
-                    <p>Priority: <span className="font-semibold text-foreground capitalize">{selectedRequest.priority}</span></p>
-                    <p>Assigned: <span className="font-semibold text-foreground">{selectedRequest.assignedTo || "Unassigned"}</span></p>
+                    <p>
+                      Priority:{" "}
+                      <span className="font-semibold text-foreground capitalize">{selectedRequest.priority}</span>
+                    </p>
+                    <p>
+                      Assigned:{" "}
+                      <span className="font-semibold text-foreground">
+                        {selectedRequest.assignedTo || "Unassigned"}
+                      </span>
+                    </p>
                   </div>
                 </div>
 
@@ -390,7 +438,7 @@ const MsmeDashboard = () => {
                           <div className="absolute -left-3.5 top-0 w-7 h-7 rounded-full bg-background border-2 border-primary flex items-center justify-center text-primary shadow-sm">
                             <StepIcon size={12} />
                           </div>
-                          
+
                           <div className="space-y-0.5">
                             <div className="flex items-center gap-2">
                               <span className="font-bold text-sm text-foreground">{update.status}</span>
@@ -415,7 +463,6 @@ const MsmeDashboard = () => {
                     </p>
                   </div>
                 )}
-
               </div>
               <DialogFooter>
                 <Button onClick={() => setTimelineOpen(false)}>Close Tracking</Button>

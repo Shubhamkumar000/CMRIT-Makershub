@@ -11,11 +11,61 @@ import { Search, Globe, User, BookOpen, ExternalLink, HelpCircle, Lightbulb } fr
 
 // Original static list fallback
 const staticStartups = [
-  { slNo: 1, startupName: "Pure Athera", directors: ["Ms. Shalini KV", "Mr. S K Ravi Kiran Kumar", "Mr. Jasti Ramakanth"], nature: "Partnership", registration: ["JNR-F18-2019-20 dated 5/4/2019"], address: "#10 F No 30d, 4th Cross, Bharat Residency, Koramangala 6th Block, Bangalore 560095", sector: "CleanTech", currentStage: "Incubated", shortDescription: "Providing clean tech solutions for regional environmental issues." },
-  { slNo: 2, startupName: "Nun Selene", directors: ["Ms. Swetha Shree", "Ms. Vidya Shree", "Ms. Sri Lakshmi"], nature: "Partnership", registration: ["SJN-F22-2019-20 dated 4/4/2019"], address: "#34, Kaveri street, Opposite to Jubilee school, Vijinapura, Bangalore 560016", sector: "Healthcare", currentStage: "Prototype", shortDescription: "Modern medical devices for tracking patient health indicators." },
-  { slNo: 3, startupName: "Love Rhea", directors: ["Mr. Pradeep Talashery", "Mr. Mohsin Ali Khan", "Mr. Goutham Reddy"], nature: "Partnership", registration: ["DIPP45261 dated 12/9/2019"], address: "#937, AECS layout Marathahalli, Bangalore 560037", sector: "E-Commerce", currentStage: "Incubated", shortDescription: "Design-centric sustainable fashion and retail products." },
-  { slNo: 4, startupName: "An Astrea Innovative Solutions", directors: ["Mr. Pranav Bhat", "Mr. Sarath Kumar D", "Ms. Anindita Ghosh"], nature: "Partnership", registration: ["SJN-F1015-2019-20 dated 24/12/2019"], address: "#937, AECS layout Marathahalli, Bangalore 560037", sector: "Software / AI", currentStage: "MVP", shortDescription: "AI tools optimizing document workflows for schools." },
-  { slNo: 5, startupName: "An Hestia", directors: ["Ms. Swathi N", "Mr. Nitheshkmar Reddy", "Mr. Koushik N"], nature: "Partnership", registration: ["SJN-F20-2019-20 dated 4/4/2019"], address: "#2479/3, Sapthagiri layout, Munekollalu, Bangalore 560037", sector: "IoT", currentStage: "Live", shortDescription: "Smart home automation appliances controlled by mobile apps." }
+  {
+    slNo: 1,
+    startupName: "Pure Athera",
+    directors: ["Ms. Shalini KV", "Mr. S K Ravi Kiran Kumar", "Mr. Jasti Ramakanth"],
+    nature: "Partnership",
+    registration: ["JNR-F18-2019-20 dated 5/4/2019"],
+    address: "#10 F No 30d, 4th Cross, Bharat Residency, Koramangala 6th Block, Bangalore 560095",
+    sector: "CleanTech",
+    currentStage: "Incubated",
+    shortDescription: "Providing clean tech solutions for regional environmental issues.",
+  },
+  {
+    slNo: 2,
+    startupName: "Nun Selene",
+    directors: ["Ms. Swetha Shree", "Ms. Vidya Shree", "Ms. Sri Lakshmi"],
+    nature: "Partnership",
+    registration: ["SJN-F22-2019-20 dated 4/4/2019"],
+    address: "#34, Kaveri street, Opposite to Jubilee school, Vijinapura, Bangalore 560016",
+    sector: "Healthcare",
+    currentStage: "Prototype",
+    shortDescription: "Modern medical devices for tracking patient health indicators.",
+  },
+  {
+    slNo: 3,
+    startupName: "Love Rhea",
+    directors: ["Mr. Pradeep Talashery", "Mr. Mohsin Ali Khan", "Mr. Goutham Reddy"],
+    nature: "Partnership",
+    registration: ["DIPP45261 dated 12/9/2019"],
+    address: "#937, AECS layout Marathahalli, Bangalore 560037",
+    sector: "E-Commerce",
+    currentStage: "Incubated",
+    shortDescription: "Design-centric sustainable fashion and retail products.",
+  },
+  {
+    slNo: 4,
+    startupName: "An Astrea Innovative Solutions",
+    directors: ["Mr. Pranav Bhat", "Mr. Sarath Kumar D", "Ms. Anindita Ghosh"],
+    nature: "Partnership",
+    registration: ["SJN-F1015-2019-20 dated 24/12/2019"],
+    address: "#937, AECS layout Marathahalli, Bangalore 560037",
+    sector: "Software / AI",
+    currentStage: "MVP",
+    shortDescription: "AI tools optimizing document workflows for schools.",
+  },
+  {
+    slNo: 5,
+    startupName: "An Hestia",
+    directors: ["Ms. Swathi N", "Mr. Nitheshkmar Reddy", "Mr. Koushik N"],
+    nature: "Partnership",
+    registration: ["SJN-F20-2019-20 dated 4/4/2019"],
+    address: "#2479/3, Sapthagiri layout, Munekollalu, Bangalore 560037",
+    sector: "IoT",
+    currentStage: "Live",
+    shortDescription: "Smart home automation appliances controlled by mobile apps.",
+  },
 ];
 
 const StudentStartups = () => {
@@ -23,7 +73,7 @@ const StudentStartups = () => {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [sectorFilter, setSectorFilter] = useState("all");
-  
+
   // Detail Modal states
   const [selectedStartup, setSelectedStartup] = useState<any | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
@@ -45,7 +95,7 @@ const StudentStartups = () => {
           logo: s.publicProfile?.logo || "",
           problem: s.publicProfile?.problem || "",
           solution: s.publicProfile?.solution || "",
-          incubationInfo: s.publicProfile?.incubationInfo || "Incubated at CMRIT Makerspace."
+          incubationInfo: s.publicProfile?.incubationInfo || "Incubated at CMRIT Makerspace.",
         }));
         setStartups(normalized);
       } else {
@@ -69,10 +119,11 @@ const StudentStartups = () => {
     setDetailsOpen(true);
   };
 
-  const sectors = ["all", ...new Set(startups.map(s => s.sector.toLowerCase()))];
+  const sectors = ["all", ...new Set(startups.map((s) => s.sector.toLowerCase()))];
 
-  const filteredStartups = startups.filter(s => {
-    const matchesSearch = s.startupName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+  const filteredStartups = startups.filter((s) => {
+    const matchesSearch =
+      s.startupName.toLowerCase().includes(searchQuery.toLowerCase()) ||
       s.directors.some((d: string) => d.toLowerCase().includes(searchQuery.toLowerCase())) ||
       s.shortDescription.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesSector = sectorFilter === "all" || s.sector.toLowerCase() === sectorFilter;
@@ -156,7 +207,11 @@ const StudentStartups = () => {
 
                   <div className="flex items-start gap-4">
                     {s.logo ? (
-                      <img src={s.logo} alt={s.startupName} className="w-12 h-12 rounded-xl object-contain border bg-white" />
+                      <img
+                        src={s.logo}
+                        alt={s.startupName}
+                        className="w-12 h-12 rounded-xl object-contain border bg-white"
+                      />
                     ) : (
                       <div className="w-12 h-12 rounded-xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center font-bold text-lg shrink-0">
                         {s.startupName.charAt(0)}
@@ -208,7 +263,11 @@ const StudentStartups = () => {
             <DialogHeader className="border-b pb-4">
               <div className="flex items-center gap-3">
                 {selectedStartup.logo ? (
-                  <img src={selectedStartup.logo} alt={selectedStartup.startupName} className="w-12 h-12 rounded-xl object-contain border bg-white" />
+                  <img
+                    src={selectedStartup.logo}
+                    alt={selectedStartup.startupName}
+                    className="w-12 h-12 rounded-xl object-contain border bg-white"
+                  />
                 ) : (
                   <div className="w-12 h-12 rounded-xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center font-bold text-lg">
                     {selectedStartup.startupName.charAt(0)}
@@ -268,13 +327,18 @@ const StudentStartups = () => {
               {selectedStartup.incubationInfo && (
                 <div className="space-y-1.5 bg-green-50/50 border border-green-200/50 p-4 rounded-xl">
                   <span className="text-xs font-bold text-green-700 uppercase block">CMRIT Incubation details</span>
-                  <p className="text-green-800 text-xs leading-relaxed font-medium mt-1">{selectedStartup.incubationInfo}</p>
+                  <p className="text-green-800 text-xs leading-relaxed font-medium mt-1">
+                    {selectedStartup.incubationInfo}
+                  </p>
                 </div>
               )}
 
               {selectedStartup.website && (
                 <div className="border-t pt-4 flex justify-end">
-                  <Button onClick={() => window.open(selectedStartup.website, "_blank")} className="gap-1.5 font-semibold rounded-xl">
+                  <Button
+                    onClick={() => window.open(selectedStartup.website, "_blank")}
+                    className="gap-1.5 font-semibold rounded-xl"
+                  >
                     Visit Startup Website <ExternalLink size={14} />
                   </Button>
                 </div>

@@ -1,6 +1,17 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, Download, ExternalLink, Calendar, User, Building, FileText, BookOpen, Video, Tag } from "lucide-react";
+import {
+  ArrowLeft,
+  Download,
+  ExternalLink,
+  Calendar,
+  User,
+  Building,
+  FileText,
+  BookOpen,
+  Video,
+  Tag,
+} from "lucide-react";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import campusBg from "@/assets/campus-bg.jpg";
@@ -13,7 +24,7 @@ const getYouTubeEmbedUrl = (url: string) => {
   if (!url) return null;
   const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
   const match = url.match(regExp);
-  return (match && match[2].length === 11) ? `https://www.youtube.com/embed/${match[2]}` : null;
+  return match && match[2].length === 11 ? `https://www.youtube.com/embed/${match[2]}` : null;
 };
 
 const ResourceDetails = () => {
@@ -86,7 +97,6 @@ const ResourceDetails = () => {
 
         {/* Main Resource Display card */}
         <div className="bg-card border border-border shadow-xl rounded-3xl overflow-hidden">
-          
           {/* Header block */}
           <div className="p-6 md:p-10 border-b border-border pb-6 space-y-4">
             <div className="flex flex-wrap items-center gap-2">
@@ -110,7 +120,11 @@ const ResourceDetails = () => {
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2 text-xs text-muted-foreground font-semibold">
               <span className="flex items-center gap-1.5">
                 <Calendar size={14} />
-                {new Date(resource.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}
+                {new Date(resource.createdAt).toLocaleDateString(undefined, {
+                  day: "numeric",
+                  month: "long",
+                  year: "numeric",
+                })}
               </span>
               {resource.author && (
                 <span className="flex items-center gap-1.5">
@@ -129,7 +143,6 @@ const ResourceDetails = () => {
 
           {/* Conditional Media Rendering Body */}
           <div className="p-6 md:p-10 space-y-8">
-            
             {/* If Video Type: Embed iframe or video link */}
             {resource.type === "Video" && (
               <div className="space-y-4">
@@ -164,10 +177,15 @@ const ResourceDetails = () => {
                   </div>
                   <div>
                     <h4 className="font-bold text-[#1b4353]">Downloadable Resource Available</h4>
-                    <p className="text-xs text-[#1b4353]/70">This guide/template is ready for offline reading or printing.</p>
+                    <p className="text-xs text-[#1b4353]/70">
+                      This guide/template is ready for offline reading or printing.
+                    </p>
                   </div>
                 </div>
-                <Button onClick={handleDownload} className="gap-2 font-semibold w-full sm:w-auto shrink-0 py-6 px-6 rounded-xl shadow-md">
+                <Button
+                  onClick={handleDownload}
+                  className="gap-2 font-semibold w-full sm:w-auto shrink-0 py-6 px-6 rounded-xl shadow-md"
+                >
                   <Download size={16} /> Download File
                 </Button>
               </div>
@@ -182,10 +200,15 @@ const ResourceDetails = () => {
                   </div>
                   <div>
                     <h4 className="font-bold text-[#1b4353]">External Resource Portal</h4>
-                    <p className="text-xs text-[#1b4353]/70">Visit the official portal to proceed with registration or compliance guidelines.</p>
+                    <p className="text-xs text-[#1b4353]/70">
+                      Visit the official portal to proceed with registration or compliance guidelines.
+                    </p>
                   </div>
                 </div>
-                <Button onClick={() => window.open(resource.externalUrl, "_blank")} className="gap-2 font-semibold w-full sm:w-auto shrink-0 py-6 px-6 rounded-xl shadow-md">
+                <Button
+                  onClick={() => window.open(resource.externalUrl, "_blank")}
+                  className="gap-2 font-semibold w-full sm:w-auto shrink-0 py-6 px-6 rounded-xl shadow-md"
+                >
                   Visit Portal <ExternalLink size={16} />
                 </Button>
               </div>

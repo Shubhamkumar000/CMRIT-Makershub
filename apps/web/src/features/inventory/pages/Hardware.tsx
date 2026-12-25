@@ -64,7 +64,11 @@ const Hardware = () => {
 
   const openBooking = (item: InventoryItem) => {
     if (!user) {
-      toast({ title: "Authentication Required", description: "Please log in as a student to book hardware.", variant: "destructive" });
+      toast({
+        title: "Authentication Required",
+        description: "Please log in as a student to book hardware.",
+        variant: "destructive",
+      });
       navigate("/student/login");
       return;
     }
@@ -95,7 +99,10 @@ const Hardware = () => {
     if (isSubmitting) return;
     if (!selectedItem) return;
     const error = getValidationError();
-    if (error) { toast({ title: "Invalid Details", description: error, variant: "destructive" }); return; }
+    if (error) {
+      toast({ title: "Invalid Details", description: error, variant: "destructive" });
+      return;
+    }
 
     const fee = isCmrit ? selectedItem.cmritFee : selectedItem.fee;
     setIsSubmitting(true);
@@ -142,14 +149,20 @@ const Hardware = () => {
       doc.setFont("helvetica", "normal");
       doc.setFontSize(11);
       let y = 70;
-      doc.text(`Name: ${form.name}`, 20, y); y += 8;
-      doc.text(`Phone: ${form.phone}`, 20, y); y += 8;
-      doc.text(`Email: ${form.email}`, 20, y); y += 8;
+      doc.text(`Name: ${form.name}`, 20, y);
+      y += 8;
+      doc.text(`Phone: ${form.phone}`, 20, y);
+      y += 8;
+      doc.text(`Email: ${form.email}`, 20, y);
+      y += 8;
       if (isCmrit) {
-        doc.text(`USN: ${form.usn}`, 20, y); y += 8;
-        doc.text(`Branch: ${form.branch}`, 20, y); y += 8;
+        doc.text(`USN: ${form.usn}`, 20, y);
+        y += 8;
+        doc.text(`Branch: ${form.branch}`, 20, y);
+        y += 8;
       }
-      doc.text(`Student Type: ${isCmrit ? "CMRIT Student" : "External"}`, 20, y); y += 16;
+      doc.text(`Student Type: ${isCmrit ? "CMRIT Student" : "External"}`, 20, y);
+      y += 16;
 
       doc.setFillColor(243, 244, 246);
       doc.rect(20, y, 170, 10, "F");
@@ -157,16 +170,20 @@ const Hardware = () => {
       doc.setFontSize(10);
       doc.text("Equipment", 25, y + 7);
       doc.text("Qty", 120, y + 7);
-      doc.text("Amount", 155, y + 7); y += 14;
+      doc.text("Amount", 155, y + 7);
+      y += 14;
       doc.setFont("helvetica", "normal");
       doc.text(selectedItem.name, 25, y + 4);
       doc.text("1", 125, y + 4);
-      doc.text(`Rs. ${fee}`, 155, y + 4); y += 10;
-      doc.line(20, y, 190, y); y += 8;
+      doc.text(`Rs. ${fee}`, 155, y + 4);
+      y += 10;
+      doc.line(20, y, 190, y);
+      y += 8;
       doc.setFont("helvetica", "bold");
       doc.setFontSize(12);
       doc.text("Total:", 120, y);
-      doc.text(`Rs. ${fee}`, 155, y); y += 20;
+      doc.text(`Rs. ${fee}`, 155, y);
+      y += 20;
       doc.setFont("helvetica", "italic");
       doc.setFontSize(9);
       doc.setTextColor(130, 130, 130);
@@ -190,7 +207,9 @@ const Hardware = () => {
     <div className="min-h-screen bg-background">
       <div className="bg-primary text-primary-foreground py-6">
         <div className="max-w-5xl mx-auto px-4 flex items-center gap-4">
-          <button onClick={() => navigate("/")} className="hover:opacity-80 transition-opacity"><ArrowLeft size={24} /></button>
+          <button onClick={() => navigate("/")} className="hover:opacity-80 transition-opacity">
+            <ArrowLeft size={24} />
+          </button>
           <div className="flex items-center gap-3">
             <Cpu size={28} />
             <div>
@@ -204,7 +223,10 @@ const Hardware = () => {
       <div className="max-w-5xl mx-auto px-4 py-10">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((item) => (
-            <div key={item.id} className="bg-card rounded-2xl border border-border shadow-lg p-6 flex flex-col justify-between space-y-4 hover:shadow-xl transition-shadow">
+            <div
+              key={item.id}
+              className="bg-card rounded-2xl border border-border shadow-lg p-6 flex flex-col justify-between space-y-4 hover:shadow-xl transition-shadow"
+            >
               <div>
                 <div className="flex items-start justify-between mb-2">
                   <h3 className="font-bold text-foreground text-lg leading-tight">{item.name}</h3>
@@ -219,7 +241,10 @@ const Hardware = () => {
                   <Package size={14} /> Total: {item.quantity}
                 </div>
                 <div className="flex items-baseline gap-2 mb-3">
-                  <span className="text-2xl font-bold text-primary flex items-center"><IndianRupee size={18} />{item.cmritFee}</span>
+                  <span className="text-2xl font-bold text-primary flex items-center">
+                    <IndianRupee size={18} />
+                    {item.cmritFee}
+                  </span>
                   <span className="text-sm text-muted-foreground line-through">₹{item.fee}</span>
                   <span className="text-xs text-muted-foreground">(CMRIT)</span>
                 </div>
@@ -250,16 +275,33 @@ const Hardware = () => {
           <div className="space-y-4 py-2">
             <div>
               <Label>Full Name *</Label>
-              <Input placeholder="Your full name" value={form.name} onChange={(e) => handleChange("name", e.target.value)} className="mt-1" />
+              <Input
+                placeholder="Your full name"
+                value={form.name}
+                onChange={(e) => handleChange("name", e.target.value)}
+                className="mt-1"
+              />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <Label>Phone *</Label>
-                <Input type="tel" placeholder="10-digit" value={form.phone} onChange={(e) => handleChange("phone", e.target.value)} className="mt-1" />
+                <Input
+                  type="tel"
+                  placeholder="10-digit"
+                  value={form.phone}
+                  onChange={(e) => handleChange("phone", e.target.value)}
+                  className="mt-1"
+                />
               </div>
               <div>
                 <Label>Email *</Label>
-                <Input type="email" placeholder="you@email.com" value={form.email} onChange={(e) => handleChange("email", e.target.value)} className="mt-1" />
+                <Input
+                  type="email"
+                  placeholder="you@email.com"
+                  value={form.email}
+                  onChange={(e) => handleChange("email", e.target.value)}
+                  className="mt-1"
+                />
               </div>
             </div>
 
@@ -275,14 +317,25 @@ const Hardware = () => {
               <div className="space-y-3 animate-in fade-in slide-in-from-top-2 duration-300">
                 <div>
                   <Label>USN *</Label>
-                  <Input placeholder="e.g. 1CR22CS001" value={form.usn} onChange={(e) => handleChange("usn", e.target.value.toUpperCase())} className="mt-1" />
+                  <Input
+                    placeholder="e.g. 1CR22CS001"
+                    value={form.usn}
+                    onChange={(e) => handleChange("usn", e.target.value.toUpperCase())}
+                    className="mt-1"
+                  />
                 </div>
                 <div>
                   <Label>Branch *</Label>
                   <Select value={form.branch} onValueChange={(v) => handleChange("branch", v)}>
-                    <SelectTrigger className="mt-1"><SelectValue placeholder="Select branch" /></SelectTrigger>
+                    <SelectTrigger className="mt-1">
+                      <SelectValue placeholder="Select branch" />
+                    </SelectTrigger>
                     <SelectContent>
-                      {branches.map((b) => (<SelectItem key={b} value={b}>{b}</SelectItem>))}
+                      {branches.map((b) => (
+                        <SelectItem key={b} value={b}>
+                          {b}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
@@ -302,8 +355,12 @@ const Hardware = () => {
             )}
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
-            <Button onClick={handleBooking} disabled={isSubmitting}>{isSubmitting ? "Processing..." : "Book & Download Invoice"}</Button>
+            <Button variant="outline" onClick={() => setDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleBooking} disabled={isSubmitting}>
+              {isSubmitting ? "Processing..." : "Book & Download Invoice"}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

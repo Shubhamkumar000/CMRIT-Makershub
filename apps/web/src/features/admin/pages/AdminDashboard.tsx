@@ -1,6 +1,24 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, LogOut, Users, Trash2, Wrench, AlertCircle, Clock, CheckCircle2, CalendarPlus, Pencil, X, Plus, Package, Building2, ClipboardList, Lightbulb, ExternalLink } from "lucide-react";
+import {
+  ArrowLeft,
+  LogOut,
+  Users,
+  Trash2,
+  Wrench,
+  AlertCircle,
+  Clock,
+  CheckCircle2,
+  CalendarPlus,
+  Pencil,
+  X,
+  Plus,
+  Package,
+  Building2,
+  ClipboardList,
+  Lightbulb,
+  ExternalLink,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
@@ -54,7 +72,9 @@ const AdminDashboard = () => {
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [events, setEvents] = useState<CampusEvent[]>([]);
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
-  const [activeTab, setActiveTab] = useState<"bookings" | "tickets" | "events" | "inventory" | "msme" | "resources" | "startups">("bookings");
+  const [activeTab, setActiveTab] = useState<
+    "bookings" | "tickets" | "events" | "inventory" | "msme" | "resources" | "startups"
+  >("bookings");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [adminUnread, setAdminUnread] = useState(0);
 
@@ -84,8 +104,8 @@ const AdminDashboard = () => {
       website: "",
       socialLinks: [],
       currentStage: "",
-      incubationInfo: ""
-    }
+      incubationInfo: "",
+    },
   });
 
   // Resource states
@@ -107,7 +127,7 @@ const AdminDashboard = () => {
     author: "",
     organization: "",
     status: "Draft",
-    featured: false
+    featured: false,
   });
   const [resourceSearch, setResourceSearch] = useState("");
   const [resourceCategoryFilter, setResourceCategoryFilter] = useState("all");
@@ -130,7 +150,7 @@ const AdminDashboard = () => {
     status: "",
     assignedTo: "",
     adminNotes: "",
-    timelineNote: ""
+    timelineNote: "",
   });
 
   // Event dialog state
@@ -157,7 +177,7 @@ const AdminDashboard = () => {
       status: t.status,
       assignedTo: t.assignedTo || "",
       createdAt: t.createdAt,
-      updatedAt: t.updatedAt
+      updatedAt: t.updatedAt,
     }));
     setTickets(normalizedTickets);
   };
@@ -166,15 +186,15 @@ const AdminDashboard = () => {
     const bookingsRes = await bookingsAPI.getAll();
     const normalizedBookings: Booking[] = (bookingsRes.bookings || []).map((b: any) => ({
       id: b._id || b.id,
-      name: b.name || b.userId?.name || 'Unknown',
-      phone: b.phone || b.userId?.phone || '—',
-      email: b.email || b.userId?.email || '—',
+      name: b.name || b.userId?.name || "Unknown",
+      phone: b.phone || b.userId?.phone || "—",
+      email: b.email || b.userId?.email || "—",
       isCmrit: !!b.isCmritStudent,
-      usn: b.usn || '',
-      branch: b.branch || '',
+      usn: b.usn || "",
+      branch: b.branch || "",
       service: b.serviceName,
       fee: b.fee,
-      date: b.date
+      date: b.date,
     }));
     setBookings(normalizedBookings);
   };
@@ -188,7 +208,7 @@ const AdminDashboard = () => {
       desc: ev.description || ev.desc || "",
       time: ev.time,
       venue: ev.venue,
-      image: ev.image || ""
+      image: ev.image || "",
     }));
     setEvents(normalizedEvents);
   };
@@ -203,7 +223,7 @@ const AdminDashboard = () => {
       cmritFee: item.cmritFee,
       quantity: item.quantity,
       available: item.available,
-      image: item.image
+      image: item.image,
     }));
     setInventory(normalizedInventory);
   };
@@ -234,13 +254,13 @@ const AdminDashboard = () => {
     const unreadPromise = notificationsAPI.getUnreadCount();
 
     await Promise.all([
-      fetchBookings().catch(err => console.error("Bookings fetch error:", err)),
-      fetchTickets().catch(err => console.error("Tickets fetch error:", err)),
-      fetchEvents().catch(err => console.error("Events fetch error:", err)),
-      fetchInventory().catch(err => console.error("Inventory fetch error:", err)),
-      fetchMsmes().catch(err => console.error("MSMEs fetch error:", err)),
-      fetchAdminResources().catch(err => console.error("Resources fetch error:", err)),
-      fetchAdminStartups().catch(err => console.error("Startups fetch error:", err))
+      fetchBookings().catch((err) => console.error("Bookings fetch error:", err)),
+      fetchTickets().catch((err) => console.error("Tickets fetch error:", err)),
+      fetchEvents().catch((err) => console.error("Events fetch error:", err)),
+      fetchInventory().catch((err) => console.error("Inventory fetch error:", err)),
+      fetchMsmes().catch((err) => console.error("MSMEs fetch error:", err)),
+      fetchAdminResources().catch((err) => console.error("Resources fetch error:", err)),
+      fetchAdminStartups().catch((err) => console.error("Startups fetch error:", err)),
     ]);
 
     const unreadRes = await unreadPromise;
@@ -260,7 +280,10 @@ const AdminDashboard = () => {
 
   useEffect(() => {
     const isLoggedIn = localStorage.getItem("admin_logged_in") || sessionStorage.getItem("admin_logged_in");
-    if (isLoggedIn !== "true") { navigate("/admin/login"); return; }
+    if (isLoggedIn !== "true") {
+      navigate("/admin/login");
+      return;
+    }
     const refresh = async () => {
       if (document.hidden) return;
       try {
@@ -281,7 +304,10 @@ const AdminDashboard = () => {
     sessionStorage.removeItem("authToken");
     navigate("/admin/login");
   };
-  const handleClear = () => { localStorage.removeItem("cmrit_bookings"); setBookings([]); };
+  const handleClear = () => {
+    localStorage.removeItem("cmrit_bookings");
+    setBookings([]);
+  };
 
   const handleStatusChange = async (ticketId: string, newStatus: Ticket["status"]) => {
     try {
@@ -295,10 +321,21 @@ const AdminDashboard = () => {
   const filteredTickets = statusFilter === "all" ? tickets : tickets.filter((t) => t.status === statusFilter);
 
   // Event handlers
-  const openAddEvent = () => { setEditingEvent(null); setEventForm(emptyEvent); setEventDialogOpen(true); };
+  const openAddEvent = () => {
+    setEditingEvent(null);
+    setEventForm(emptyEvent);
+    setEventDialogOpen(true);
+  };
   const openEditEvent = (ev: CampusEvent) => {
     setEditingEvent(ev);
-    setEventForm({ date: ev.date, title: ev.title, desc: ev.desc, time: ev.time, venue: ev.venue, image: ev.image || "" });
+    setEventForm({
+      date: ev.date,
+      title: ev.title,
+      desc: ev.desc,
+      time: ev.time,
+      venue: ev.venue,
+      image: ev.image || "",
+    });
     setEventDialogOpen(true);
   };
 
@@ -398,17 +435,29 @@ const AdminDashboard = () => {
       <div className="bg-primary text-primary-foreground py-4">
         <div className="max-w-6xl mx-auto px-4 flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <button onClick={() => navigate("/")} className="hover:opacity-80 transition-opacity"><ArrowLeft size={22} /></button>
+            <button onClick={() => navigate("/")} className="hover:opacity-80 transition-opacity">
+              <ArrowLeft size={22} />
+            </button>
             <div className="flex items-center gap-2">
               <Users size={24} />
               <h1 className="text-xl font-bold">Admin Dashboard</h1>
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <Button variant="outline" size="sm" onClick={handleClear} className="bg-transparent text-primary-foreground border-primary-foreground/30 hover:bg-primary-foreground/10 hover:text-primary-foreground">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleClear}
+              className="bg-transparent text-primary-foreground border-primary-foreground/30 hover:bg-primary-foreground/10 hover:text-primary-foreground"
+            >
               <Trash2 size={16} className="mr-1" /> Clear Bookings
             </Button>
-            <Button variant="outline" size="sm" onClick={handleLogout} className="bg-transparent text-primary-foreground border-primary-foreground/30 hover:bg-primary-foreground/10 hover:text-primary-foreground">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleLogout}
+              className="bg-transparent text-primary-foreground border-primary-foreground/30 hover:bg-primary-foreground/10 hover:text-primary-foreground"
+            >
               <LogOut size={16} className="mr-1" /> Logout
             </Button>
           </div>
@@ -418,28 +467,62 @@ const AdminDashboard = () => {
       <div className="max-w-6xl mx-auto px-4 py-6">
         {/* Tabs */}
         <div className="flex gap-2 mb-6 flex-wrap">
-          <Button variant={activeTab === "bookings" ? "default" : "outline"} onClick={() => setActiveTab("bookings")} className="gap-2">
+          <Button
+            variant={activeTab === "bookings" ? "default" : "outline"}
+            onClick={() => setActiveTab("bookings")}
+            className="gap-2"
+          >
             <Users size={16} /> Bookings ({bookings.length})
           </Button>
-          <Button variant={activeTab === "tickets" ? "default" : "outline"} onClick={async () => { setActiveTab("tickets"); await notificationsAPI.markRead(); setAdminUnread(0); }} className="gap-2 relative">
+          <Button
+            variant={activeTab === "tickets" ? "default" : "outline"}
+            onClick={async () => {
+              setActiveTab("tickets");
+              await notificationsAPI.markRead();
+              setAdminUnread(0);
+            }}
+            className="gap-2 relative"
+          >
             <Wrench size={16} /> Tickets ({tickets.length})
             {adminUnread > 0 && (
-              <span className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center">{adminUnread}</span>
+              <span className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center">
+                {adminUnread}
+              </span>
             )}
           </Button>
-          <Button variant={activeTab === "events" ? "default" : "outline"} onClick={() => setActiveTab("events")} className="gap-2">
+          <Button
+            variant={activeTab === "events" ? "default" : "outline"}
+            onClick={() => setActiveTab("events")}
+            className="gap-2"
+          >
             <CalendarPlus size={16} /> Events ({events.length})
           </Button>
-          <Button variant={activeTab === "inventory" ? "default" : "outline"} onClick={() => setActiveTab("inventory")} className="gap-2">
+          <Button
+            variant={activeTab === "inventory" ? "default" : "outline"}
+            onClick={() => setActiveTab("inventory")}
+            className="gap-2"
+          >
             <Package size={16} /> Inventory ({inventory.length})
           </Button>
-          <Button variant={activeTab === "msme" ? "default" : "outline"} onClick={() => setActiveTab("msme")} className="gap-2">
+          <Button
+            variant={activeTab === "msme" ? "default" : "outline"}
+            onClick={() => setActiveTab("msme")}
+            className="gap-2"
+          >
             <Building2 size={16} /> MSME ({msmes.length})
           </Button>
-          <Button variant={activeTab === "resources" ? "default" : "outline"} onClick={() => setActiveTab("resources")} className="gap-2">
+          <Button
+            variant={activeTab === "resources" ? "default" : "outline"}
+            onClick={() => setActiveTab("resources")}
+            className="gap-2"
+          >
             <ClipboardList size={16} /> Resources ({resources.length})
           </Button>
-          <Button variant={activeTab === "startups" ? "default" : "outline"} onClick={() => setActiveTab("startups")} className="gap-2">
+          <Button
+            variant={activeTab === "startups" ? "default" : "outline"}
+            onClick={() => setActiveTab("startups")}
+            className="gap-2"
+          >
             <Lightbulb size={16} /> Startups ({startupApps.length})
           </Button>
         </div>
@@ -457,9 +540,15 @@ const AdminDashboard = () => {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Date</TableHead><TableHead>Name</TableHead><TableHead>Phone</TableHead>
-                      <TableHead>Email</TableHead><TableHead>Service</TableHead><TableHead>Type</TableHead>
-                      <TableHead>USN</TableHead><TableHead>Branch</TableHead><TableHead>Fee</TableHead>
+                      <TableHead>Date</TableHead>
+                      <TableHead>Name</TableHead>
+                      <TableHead>Phone</TableHead>
+                      <TableHead>Email</TableHead>
+                      <TableHead>Service</TableHead>
+                      <TableHead>Type</TableHead>
+                      <TableHead>USN</TableHead>
+                      <TableHead>Branch</TableHead>
+                      <TableHead>Fee</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -470,7 +559,11 @@ const AdminDashboard = () => {
                         <TableCell>{b.phone}</TableCell>
                         <TableCell>{b.email}</TableCell>
                         <TableCell>{b.service}</TableCell>
-                        <TableCell><Badge variant={b.isCmrit ? "default" : "secondary"}>{b.isCmrit ? "CMRIT" : "External"}</Badge></TableCell>
+                        <TableCell>
+                          <Badge variant={b.isCmrit ? "default" : "secondary"}>
+                            {b.isCmrit ? "CMRIT" : "External"}
+                          </Badge>
+                        </TableCell>
                         <TableCell>{b.usn || "—"}</TableCell>
                         <TableCell>{b.branch || "—"}</TableCell>
                         <TableCell className="font-semibold">₹{b.fee}</TableCell>
@@ -489,7 +582,9 @@ const AdminDashboard = () => {
             <div className="flex items-center gap-3 mb-4">
               <span className="text-sm font-medium text-muted-foreground">Filter:</span>
               <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
+                <SelectTrigger className="w-40">
+                  <SelectValue />
+                </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All</SelectItem>
                   <SelectItem value="open">Open</SelectItem>
@@ -509,56 +604,75 @@ const AdminDashboard = () => {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Created</TableHead><TableHead>Title</TableHead><TableHead>Equipment</TableHead>
-                      <TableHead>User</TableHead><TableHead>Email</TableHead><TableHead>Status</TableHead>
-                      <TableHead>Assign To</TableHead><TableHead>Actions</TableHead>
+                      <TableHead>Created</TableHead>
+                      <TableHead>Title</TableHead>
+                      <TableHead>Equipment</TableHead>
+                      <TableHead>User</TableHead>
+                      <TableHead>Email</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Assign To</TableHead>
+                      <TableHead>Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {filteredTickets.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).map((t) => {
-                      const cfg = statusConfig[t.status];
-                      const Icon = cfg.icon;
-                      return (
-                        <TableRow key={t.id}>
-                          <TableCell className="text-sm whitespace-nowrap">{new Date(t.createdAt).toLocaleDateString()}</TableCell>
-                          <TableCell>
-                            <p className="font-medium">{t.title}</p>
-                            <p className="text-xs text-muted-foreground line-clamp-1">{t.description}</p>
-                          </TableCell>
-                          <TableCell className="text-sm">{t.equipment}</TableCell>
-                          <TableCell className="font-medium">{t.userName}</TableCell>
-                          <TableCell className="text-sm">{t.userEmail}</TableCell>
-                          <TableCell>
-                            <Badge className={`${cfg.color} border gap-1`}><Icon size={12} /> {cfg.label}</Badge>
-                          </TableCell>
-                          <TableCell>
-                            <Input
-                              placeholder="Staff name"
-                              defaultValue={t.assignedTo || ""}
-                              className="h-8 text-xs w-28"
-                              onBlur={async (e) => {
-                                try {
-                                  await ticketsAPI.updateStatus(t.id, { status: t.status, assignedTo: e.target.value });
-                                  await fetchTickets();
-                                } catch (error) {
-                                  toast({ title: "Failed to assign ticket", variant: "destructive" });
-                                }
-                              }}
-                            />
-                          </TableCell>
-                          <TableCell>
-                            <Select value={t.status} onValueChange={(val) => handleStatusChange(t.id, val as Ticket["status"])}>
-                              <SelectTrigger className="h-8 text-xs w-32"><SelectValue /></SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="open">Open</SelectItem>
-                                <SelectItem value="in-progress">In Progress</SelectItem>
-                                <SelectItem value="resolved">Resolved</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
+                    {filteredTickets
+                      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+                      .map((t) => {
+                        const cfg = statusConfig[t.status];
+                        const Icon = cfg.icon;
+                        return (
+                          <TableRow key={t.id}>
+                            <TableCell className="text-sm whitespace-nowrap">
+                              {new Date(t.createdAt).toLocaleDateString()}
+                            </TableCell>
+                            <TableCell>
+                              <p className="font-medium">{t.title}</p>
+                              <p className="text-xs text-muted-foreground line-clamp-1">{t.description}</p>
+                            </TableCell>
+                            <TableCell className="text-sm">{t.equipment}</TableCell>
+                            <TableCell className="font-medium">{t.userName}</TableCell>
+                            <TableCell className="text-sm">{t.userEmail}</TableCell>
+                            <TableCell>
+                              <Badge className={`${cfg.color} border gap-1`}>
+                                <Icon size={12} /> {cfg.label}
+                              </Badge>
+                            </TableCell>
+                            <TableCell>
+                              <Input
+                                placeholder="Staff name"
+                                defaultValue={t.assignedTo || ""}
+                                className="h-8 text-xs w-28"
+                                onBlur={async (e) => {
+                                  try {
+                                    await ticketsAPI.updateStatus(t.id, {
+                                      status: t.status,
+                                      assignedTo: e.target.value,
+                                    });
+                                    await fetchTickets();
+                                  } catch (error) {
+                                    toast({ title: "Failed to assign ticket", variant: "destructive" });
+                                  }
+                                }}
+                              />
+                            </TableCell>
+                            <TableCell>
+                              <Select
+                                value={t.status}
+                                onValueChange={(val) => handleStatusChange(t.id, val as Ticket["status"])}
+                              >
+                                <SelectTrigger className="h-8 text-xs w-32">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="open">Open</SelectItem>
+                                  <SelectItem value="in-progress">In Progress</SelectItem>
+                                  <SelectItem value="resolved">Resolved</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
                   </TableBody>
                 </Table>
               </div>
@@ -581,7 +695,9 @@ const AdminDashboard = () => {
                 <CalendarPlus size={48} className="mx-auto mb-4 opacity-40" />
                 <p className="text-lg font-medium">No events yet</p>
                 <p className="text-sm mb-4">Create your first campus event.</p>
-                <Button onClick={openAddEvent} className="gap-2"><Plus size={16} /> Add Event</Button>
+                <Button onClick={openAddEvent} className="gap-2">
+                  <Plus size={16} /> Add Event
+                </Button>
               </div>
             ) : (
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -591,12 +707,20 @@ const AdminDashboard = () => {
                       <img src={ev.image || campusBg} alt={ev.title} className="w-full h-full object-cover" />
                     </div>
                     <div className="flex items-start justify-between">
-                      <Badge variant="secondary" className="text-xs">{ev.date}</Badge>
+                      <Badge variant="secondary" className="text-xs">
+                        {ev.date}
+                      </Badge>
                       <div className="flex gap-1">
-                        <button onClick={() => openEditEvent(ev)} className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground">
+                        <button
+                          onClick={() => openEditEvent(ev)}
+                          className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
+                        >
                           <Pencil size={14} />
                         </button>
-                        <button onClick={() => handleDeleteEvent(ev.id)} className="p-1.5 rounded-md hover:bg-destructive/10 transition-colors text-muted-foreground hover:text-destructive">
+                        <button
+                          onClick={() => handleDeleteEvent(ev.id)}
+                          className="p-1.5 rounded-md hover:bg-destructive/10 transition-colors text-muted-foreground hover:text-destructive"
+                        >
                           <X size={14} />
                         </button>
                       </div>
@@ -621,31 +745,68 @@ const AdminDashboard = () => {
                 <div className="space-y-4 py-2">
                   <div>
                     <Label>Event Title *</Label>
-                    <Input placeholder="e.g. Hackathon 2026" value={eventForm.title} onChange={(e) => setEventForm({ ...eventForm, title: e.target.value })} className="mt-1" />
+                    <Input
+                      placeholder="e.g. Hackathon 2026"
+                      value={eventForm.title}
+                      onChange={(e) => setEventForm({ ...eventForm, title: e.target.value })}
+                      className="mt-1"
+                    />
                   </div>
                   <div>
                     <Label>Date *</Label>
-                    <Input placeholder="e.g. Aug 18 2026" value={eventForm.date} onChange={(e) => setEventForm({ ...eventForm, date: e.target.value })} className="mt-1" />
+                    <Input
+                      placeholder="e.g. Aug 18 2026"
+                      value={eventForm.date}
+                      onChange={(e) => setEventForm({ ...eventForm, date: e.target.value })}
+                      className="mt-1"
+                    />
                   </div>
                   <div>
                     <Label>Time *</Label>
-                    <Input placeholder="e.g. 09:00 AM - 06:00 PM" value={eventForm.time} onChange={(e) => setEventForm({ ...eventForm, time: e.target.value })} className="mt-1" />
+                    <Input
+                      placeholder="e.g. 09:00 AM - 06:00 PM"
+                      value={eventForm.time}
+                      onChange={(e) => setEventForm({ ...eventForm, time: e.target.value })}
+                      className="mt-1"
+                    />
                   </div>
                   <div>
                     <Label>Venue *</Label>
-                    <Input placeholder="e.g. Main Auditorium" value={eventForm.venue} onChange={(e) => setEventForm({ ...eventForm, venue: e.target.value })} className="mt-1" />
+                    <Input
+                      placeholder="e.g. Main Auditorium"
+                      value={eventForm.venue}
+                      onChange={(e) => setEventForm({ ...eventForm, venue: e.target.value })}
+                      className="mt-1"
+                    />
                   </div>
                   <div>
                     <Label>Description</Label>
-                    <Textarea placeholder="Brief description of the event" value={eventForm.desc} onChange={(e) => setEventForm({ ...eventForm, desc: e.target.value })} className="mt-1" rows={3} />
+                    <Textarea
+                      placeholder="Brief description of the event"
+                      value={eventForm.desc}
+                      onChange={(e) => setEventForm({ ...eventForm, desc: e.target.value })}
+                      className="mt-1"
+                      rows={3}
+                    />
                   </div>
                   <div>
                     <Label>Event Image URL</Label>
-                    <Input placeholder="https://example.com/event-image.jpg" value={eventForm.image} onChange={(e) => setEventForm({ ...eventForm, image: e.target.value })} className="mt-1" />
+                    <Input
+                      placeholder="https://example.com/event-image.jpg"
+                      value={eventForm.image}
+                      onChange={(e) => setEventForm({ ...eventForm, image: e.target.value })}
+                      className="mt-1"
+                    />
                   </div>
                   <div>
                     <Label>Or Upload Image</Label>
-                    <Input type="file" accept="image/*" onChange={(e) => handleEventImageUpload(e.target.files?.[0])} className="mt-1" disabled={isUploadingEventImage} />
+                    <Input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => handleEventImageUpload(e.target.files?.[0])}
+                      className="mt-1"
+                      disabled={isUploadingEventImage}
+                    />
                     {isUploadingEventImage && <p className="mt-1 text-xs text-muted-foreground">Uploading image...</p>}
                   </div>
                   {eventForm.image && (
@@ -655,8 +816,12 @@ const AdminDashboard = () => {
                   )}
                 </div>
                 <DialogFooter>
-                  <Button variant="outline" onClick={() => setEventDialogOpen(false)}>Cancel</Button>
-                  <Button onClick={handleSaveEvent} disabled={isUploadingEventImage}>{editingEvent ? "Save Changes" : "Create Event"}</Button>
+                  <Button variant="outline" onClick={() => setEventDialogOpen(false)}>
+                    Cancel
+                  </Button>
+                  <Button onClick={handleSaveEvent} disabled={isUploadingEventImage}>
+                    {editingEvent ? "Save Changes" : "Create Event"}
+                  </Button>
                 </DialogFooter>
               </DialogContent>
             </Dialog>
@@ -668,7 +833,14 @@ const AdminDashboard = () => {
           <>
             <div className="flex items-center justify-between mb-4">
               <p className="text-sm text-muted-foreground">Manage hardware equipment available for booking.</p>
-              <Button onClick={() => { setEditingItem(null); setInvForm(emptyEquipment); setInvDialogOpen(true); }} className="gap-2">
+              <Button
+                onClick={() => {
+                  setEditingItem(null);
+                  setInvForm(emptyEquipment);
+                  setInvDialogOpen(true);
+                }}
+                className="gap-2"
+              >
                 <Plus size={16} /> Add Equipment
               </Button>
             </div>
@@ -677,23 +849,38 @@ const AdminDashboard = () => {
               <div className="text-center py-20 text-muted-foreground">
                 <Package size={48} className="mx-auto mb-4 opacity-40" />
                 <p className="text-lg font-medium">No equipment yet</p>
-                <Button onClick={() => { setEditingItem(null); setInvForm(emptyEquipment); setInvDialogOpen(true); }} className="gap-2 mt-4"><Plus size={16} /> Add Equipment</Button>
+                <Button
+                  onClick={() => {
+                    setEditingItem(null);
+                    setInvForm(emptyEquipment);
+                    setInvDialogOpen(true);
+                  }}
+                  className="gap-2 mt-4"
+                >
+                  <Plus size={16} /> Add Equipment
+                </Button>
               </div>
             ) : (
               <div className="bg-card rounded-xl border border-border shadow overflow-x-auto">
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Name</TableHead><TableHead>Description</TableHead>
-                      <TableHead>Fee (Ext)</TableHead><TableHead>Fee (CMRIT)</TableHead>
-                      <TableHead>Total</TableHead><TableHead>Available</TableHead><TableHead>Actions</TableHead>
+                      <TableHead>Name</TableHead>
+                      <TableHead>Description</TableHead>
+                      <TableHead>Fee (Ext)</TableHead>
+                      <TableHead>Fee (CMRIT)</TableHead>
+                      <TableHead>Total</TableHead>
+                      <TableHead>Available</TableHead>
+                      <TableHead>Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {inventory.map((item) => (
                       <TableRow key={item.id}>
                         <TableCell className="font-medium">{item.name}</TableCell>
-                        <TableCell className="text-sm text-muted-foreground max-w-[200px] truncate">{item.description}</TableCell>
+                        <TableCell className="text-sm text-muted-foreground max-w-[200px] truncate">
+                          {item.description}
+                        </TableCell>
                         <TableCell>₹{item.fee}</TableCell>
                         <TableCell>₹{item.cmritFee}</TableCell>
                         <TableCell>{item.quantity}</TableCell>
@@ -702,16 +889,29 @@ const AdminDashboard = () => {
                         </TableCell>
                         <TableCell>
                           <div className="flex gap-1">
-                            <button onClick={() => {
-                              setEditingItem(item);
-                              setInvForm({ name: item.name, description: item.description, fee: item.fee, cmritFee: item.cmritFee, quantity: item.quantity, available: item.available });
-                              setInvDialogOpen(true);
-                            }} className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground">
+                            <button
+                              onClick={() => {
+                                setEditingItem(item);
+                                setInvForm({
+                                  name: item.name,
+                                  description: item.description,
+                                  fee: item.fee,
+                                  cmritFee: item.cmritFee,
+                                  quantity: item.quantity,
+                                  available: item.available,
+                                });
+                                setInvDialogOpen(true);
+                              }}
+                              className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
+                            >
                               <Pencil size={14} />
                             </button>
-                            <button onClick={() => {
-                              handleDeleteInventory(item.id);
-                            }} className="p-1.5 rounded-md hover:bg-destructive/10 transition-colors text-muted-foreground hover:text-destructive">
+                            <button
+                              onClick={() => {
+                                handleDeleteInventory(item.id);
+                              }}
+                              className="p-1.5 rounded-md hover:bg-destructive/10 transition-colors text-muted-foreground hover:text-destructive"
+                            >
                               <X size={14} />
                             </button>
                           </div>
@@ -731,35 +931,68 @@ const AdminDashboard = () => {
                 <div className="space-y-4 py-2">
                   <div>
                     <Label>Equipment Name *</Label>
-                    <Input placeholder="e.g. Arduino Kit" value={invForm.name} onChange={(e) => setInvForm({ ...invForm, name: e.target.value })} className="mt-1" />
+                    <Input
+                      placeholder="e.g. Arduino Kit"
+                      value={invForm.name}
+                      onChange={(e) => setInvForm({ ...invForm, name: e.target.value })}
+                      className="mt-1"
+                    />
                   </div>
                   <div>
                     <Label>Description</Label>
-                    <Textarea placeholder="Brief description" value={invForm.description} onChange={(e) => setInvForm({ ...invForm, description: e.target.value })} className="mt-1" rows={2} />
+                    <Textarea
+                      placeholder="Brief description"
+                      value={invForm.description}
+                      onChange={(e) => setInvForm({ ...invForm, description: e.target.value })}
+                      className="mt-1"
+                      rows={2}
+                    />
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <Label>External Fee (₹) *</Label>
-                      <Input type="number" value={invForm.fee} onChange={(e) => setInvForm({ ...invForm, fee: Number(e.target.value) })} className="mt-1" />
+                      <Input
+                        type="number"
+                        value={invForm.fee}
+                        onChange={(e) => setInvForm({ ...invForm, fee: Number(e.target.value) })}
+                        className="mt-1"
+                      />
                     </div>
                     <div>
                       <Label>CMRIT Fee (₹) *</Label>
-                      <Input type="number" value={invForm.cmritFee} onChange={(e) => setInvForm({ ...invForm, cmritFee: Number(e.target.value) })} className="mt-1" />
+                      <Input
+                        type="number"
+                        value={invForm.cmritFee}
+                        onChange={(e) => setInvForm({ ...invForm, cmritFee: Number(e.target.value) })}
+                        className="mt-1"
+                      />
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <Label>Total Quantity *</Label>
-                      <Input type="number" value={invForm.quantity} onChange={(e) => setInvForm({ ...invForm, quantity: Number(e.target.value) })} className="mt-1" />
+                      <Input
+                        type="number"
+                        value={invForm.quantity}
+                        onChange={(e) => setInvForm({ ...invForm, quantity: Number(e.target.value) })}
+                        className="mt-1"
+                      />
                     </div>
                     <div>
                       <Label>Available *</Label>
-                      <Input type="number" value={invForm.available} onChange={(e) => setInvForm({ ...invForm, available: Number(e.target.value) })} className="mt-1" />
+                      <Input
+                        type="number"
+                        value={invForm.available}
+                        onChange={(e) => setInvForm({ ...invForm, available: Number(e.target.value) })}
+                        className="mt-1"
+                      />
                     </div>
                   </div>
                 </div>
                 <DialogFooter>
-                  <Button variant="outline" onClick={() => setInvDialogOpen(false)}>Cancel</Button>
+                  <Button variant="outline" onClick={() => setInvDialogOpen(false)}>
+                    Cancel
+                  </Button>
                   <Button onClick={handleSaveInventory}>{editingItem ? "Save Changes" : "Add Equipment"}</Button>
                 </DialogFooter>
               </DialogContent>
@@ -789,7 +1022,9 @@ const AdminDashboard = () => {
                 </span>
               </Card>
               <Card className="p-4 border-border shadow-sm flex flex-col justify-between">
-                <span className="text-xs text-muted-foreground uppercase font-bold text-slate-500">On Hold / Completed</span>
+                <span className="text-xs text-muted-foreground uppercase font-bold text-slate-500">
+                  On Hold / Completed
+                </span>
                 <span className="text-3xl font-extrabold text-purple-600">
                   {msmes.filter((m) => m.status === "On Hold" || m.status === "Completed").length}
                 </span>
@@ -806,7 +1041,9 @@ const AdminDashboard = () => {
               />
               <div className="flex gap-2 w-full sm:w-auto">
                 <Select value={msmeStatusFilter} onValueChange={setMsmeStatusFilter}>
-                  <SelectTrigger className="w-full sm:w-36"><SelectValue placeholder="Status" /></SelectTrigger>
+                  <SelectTrigger className="w-full sm:w-36">
+                    <SelectValue placeholder="Status" />
+                  </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Status</SelectItem>
                     <SelectItem value="Under Review">Under Review</SelectItem>
@@ -816,7 +1053,9 @@ const AdminDashboard = () => {
                   </SelectContent>
                 </Select>
                 <Select value={msmeStageFilter} onValueChange={setMsmeStageFilter}>
-                  <SelectTrigger className="w-full sm:w-40"><SelectValue placeholder="Stage" /></SelectTrigger>
+                  <SelectTrigger className="w-full sm:w-40">
+                    <SelectValue placeholder="Stage" />
+                  </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Stages</SelectItem>
                     <SelectItem value="Idea">Idea</SelectItem>
@@ -872,8 +1111,8 @@ const AdminDashboard = () => {
                                 m.status === "Active"
                                   ? "bg-green-500/15 text-green-700 border-green-300"
                                   : m.status === "Under Review"
-                                  ? "bg-yellow-500/15 text-yellow-700 border-yellow-300"
-                                  : "bg-slate-500/15 text-slate-700 border-slate-300"
+                                    ? "bg-yellow-500/15 text-yellow-700 border-yellow-300"
+                                    : "bg-slate-500/15 text-slate-700 border-slate-300"
                               }
                             >
                               {m.status}
@@ -915,7 +1154,10 @@ const AdminDashboard = () => {
                   <>
                     <DialogHeader>
                       <DialogTitle className="text-xl font-extrabold">{selectedMsme.businessName}</DialogTitle>
-                      <p className="text-xs text-muted-foreground">Reference ID: <span className="font-bold text-primary font-mono">{selectedMsme.referenceId}</span></p>
+                      <p className="text-xs text-muted-foreground">
+                        Reference ID:{" "}
+                        <span className="font-bold text-primary font-mono">{selectedMsme.referenceId}</span>
+                      </p>
                     </DialogHeader>
 
                     <div className="space-y-6 py-4">
@@ -931,11 +1173,15 @@ const AdminDashboard = () => {
                         </div>
                         <div>
                           <span className="text-muted-foreground block text-xs">Email / Phone:</span>
-                          <span className="font-semibold">{selectedMsme.email} / {selectedMsme.phone}</span>
+                          <span className="font-semibold">
+                            {selectedMsme.email} / {selectedMsme.phone}
+                          </span>
                         </div>
                         <div>
                           <span className="text-muted-foreground block text-xs">Sector / Stage:</span>
-                          <span className="font-semibold">{selectedMsme.sector} ({selectedMsme.businessStage})</span>
+                          <span className="font-semibold">
+                            {selectedMsme.sector} ({selectedMsme.businessStage})
+                          </span>
                         </div>
                         <div>
                           <span className="text-muted-foreground block text-xs">Business Type:</span>
@@ -943,7 +1189,9 @@ const AdminDashboard = () => {
                         </div>
                         <div>
                           <span className="text-muted-foreground block text-xs">Registration Date:</span>
-                          <span className="font-semibold">{new Date(selectedMsme.registrationDate).toLocaleDateString()}</span>
+                          <span className="font-semibold">
+                            {new Date(selectedMsme.registrationDate).toLocaleDateString()}
+                          </span>
                         </div>
                       </div>
 
@@ -957,7 +1205,9 @@ const AdminDashboard = () => {
                       <div className="border-t border-b border-border/60 py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
                         <div className="space-y-0.5">
                           <h4 className="text-sm font-bold">Review MSME Onboarding</h4>
-                          <p className="text-xs text-muted-foreground">Verify and update this partner's membership status.</p>
+                          <p className="text-xs text-muted-foreground">
+                            Verify and update this partner's membership status.
+                          </p>
                         </div>
                         <Select
                           value={selectedMsme.status}
@@ -974,7 +1224,9 @@ const AdminDashboard = () => {
                             }
                           }}
                         >
-                          <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
+                          <SelectTrigger className="w-44">
+                            <SelectValue />
+                          </SelectTrigger>
                           <SelectContent>
                             <SelectItem value="Under Review">Under Review</SelectItem>
                             <SelectItem value="Active">Active</SelectItem>
@@ -999,12 +1251,15 @@ const AdminDashboard = () => {
                                 <div className="flex items-start justify-between gap-2">
                                   <div>
                                     <h5 className="font-bold text-sm text-foreground">{req.category}</h5>
-                                    <p className="text-xs text-muted-foreground mt-0.5">Timeline: {req.expectedTimeline} | Priority: <span className="capitalize">{req.priority}</span></p>
+                                    <p className="text-xs text-muted-foreground mt-0.5">
+                                      Timeline: {req.expectedTimeline} | Priority:{" "}
+                                      <span className="capitalize">{req.priority}</span>
+                                    </p>
                                   </div>
                                   <Badge className="text-xs font-semibold">{req.status}</Badge>
                                 </div>
                                 <p className="text-xs leading-relaxed text-foreground/80">{req.description}</p>
-                                
+
                                 {req.assignedTo && (
                                   <p className="text-xs text-primary font-medium">Assigned To: {req.assignedTo}</p>
                                 )}
@@ -1023,7 +1278,7 @@ const AdminDashboard = () => {
                                         status: req.status,
                                         assignedTo: req.assignedTo || "",
                                         adminNotes: req.adminNotes || "",
-                                        timelineNote: ""
+                                        timelineNote: "",
                                       });
                                       setRequestUpdateDialogOpen(true);
                                     }}
@@ -1056,9 +1311,11 @@ const AdminDashboard = () => {
                         <Label>Progress Status *</Label>
                         <Select
                           value={requestUpdateForm.status}
-                          onValueChange={(v) => setRequestUpdateForm(prev => ({ ...prev, status: v }))}
+                          onValueChange={(v) => setRequestUpdateForm((prev) => ({ ...prev, status: v }))}
                         >
-                          <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                          <SelectTrigger className="mt-1">
+                            <SelectValue />
+                          </SelectTrigger>
                           <SelectContent>
                             <SelectItem value="Requested">Requested</SelectItem>
                             <SelectItem value="Under Review">Under Review</SelectItem>
@@ -1075,7 +1332,7 @@ const AdminDashboard = () => {
                           id="assignField"
                           placeholder="e.g. Dr. XYZ, Incubation Cell"
                           value={requestUpdateForm.assignedTo}
-                          onChange={(e) => setRequestUpdateForm(prev => ({ ...prev, assignedTo: e.target.value }))}
+                          onChange={(e) => setRequestUpdateForm((prev) => ({ ...prev, assignedTo: e.target.value }))}
                           className="mt-1"
                         />
                       </div>
@@ -1086,7 +1343,7 @@ const AdminDashboard = () => {
                           id="notesField"
                           placeholder="Internal comments about this request..."
                           value={requestUpdateForm.adminNotes}
-                          onChange={(e) => setRequestUpdateForm(prev => ({ ...prev, adminNotes: e.target.value }))}
+                          onChange={(e) => setRequestUpdateForm((prev) => ({ ...prev, adminNotes: e.target.value }))}
                           className="mt-1"
                           rows={2}
                         />
@@ -1098,20 +1355,25 @@ const AdminDashboard = () => {
                           id="timelineField"
                           placeholder="Write progress detail (e.g. Mentor assigned / Prototype completed)"
                           value={requestUpdateForm.timelineNote}
-                          onChange={(e) => setRequestUpdateForm(prev => ({ ...prev, timelineNote: e.target.value }))}
+                          onChange={(e) => setRequestUpdateForm((prev) => ({ ...prev, timelineNote: e.target.value }))}
                           className="mt-1"
                         />
                       </div>
                     </div>
                     <DialogFooter>
-                      <Button variant="outline" onClick={() => setRequestUpdateDialogOpen(false)}>Cancel</Button>
+                      <Button variant="outline" onClick={() => setRequestUpdateDialogOpen(false)}>
+                        Cancel
+                      </Button>
                       <Button
                         onClick={async () => {
                           try {
                             const res = await msmeAPI.updateSupportRequest(selectedRequest._id, requestUpdateForm);
                             if (res && res.request) {
-                              toast({ title: "Support Updated", description: "Request updated and notification dispatched." });
-                              
+                              toast({
+                                title: "Support Updated",
+                                description: "Request updated and notification dispatched.",
+                              });
+
                               // Reload current MSME's support requests list
                               const reqsRes = await msmeAPI.getSupportRequests(selectedMsme._id);
                               if (reqsRes && reqsRes.requests) {
@@ -1141,7 +1403,9 @@ const AdminDashboard = () => {
             {/* Resource statistics banner */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
               <Card className="p-4 border-border shadow-sm flex flex-col justify-between">
-                <span className="text-xs text-muted-foreground uppercase font-bold text-slate-500">Total Resources</span>
+                <span className="text-xs text-muted-foreground uppercase font-bold text-slate-500">
+                  Total Resources
+                </span>
                 <span className="text-3xl font-extrabold text-foreground">{resources.length}</span>
               </Card>
               <Card className="p-4 border-border shadow-sm flex flex-col justify-between">
@@ -1176,7 +1440,9 @@ const AdminDashboard = () => {
               </div>
               <div className="flex flex-wrap gap-2 w-full sm:w-auto">
                 <Select value={resourceCategoryFilter} onValueChange={setResourceCategoryFilter}>
-                  <SelectTrigger className="w-full sm:w-36"><SelectValue placeholder="Category" /></SelectTrigger>
+                  <SelectTrigger className="w-full sm:w-36">
+                    <SelectValue placeholder="Category" />
+                  </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Categories</SelectItem>
                     <SelectItem value="Government Schemes & Grants">Schemes & Grants</SelectItem>
@@ -1188,7 +1454,9 @@ const AdminDashboard = () => {
                   </SelectContent>
                 </Select>
                 <Select value={resourceTypeFilter} onValueChange={setResourceTypeFilter}>
-                  <SelectTrigger className="w-full sm:w-28"><SelectValue placeholder="Type" /></SelectTrigger>
+                  <SelectTrigger className="w-full sm:w-28">
+                    <SelectValue placeholder="Type" />
+                  </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Types</SelectItem>
                     <SelectItem value="PDF">PDF</SelectItem>
@@ -1200,7 +1468,9 @@ const AdminDashboard = () => {
                   </SelectContent>
                 </Select>
                 <Select value={resourceStatusFilter} onValueChange={setResourceStatusFilter}>
-                  <SelectTrigger className="w-full sm:w-28"><SelectValue placeholder="Status" /></SelectTrigger>
+                  <SelectTrigger className="w-full sm:w-28">
+                    <SelectValue placeholder="Status" />
+                  </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Status</SelectItem>
                     <SelectItem value="Published">Published</SelectItem>
@@ -1224,7 +1494,7 @@ const AdminDashboard = () => {
                       author: "",
                       organization: "",
                       status: "Draft",
-                      featured: false
+                      featured: false,
                     });
                     setResourceDialogOpen(true);
                   }}
@@ -1261,8 +1531,10 @@ const AdminDashboard = () => {
                         const matchesSearch =
                           r.title.toLowerCase().includes(resourceSearch.toLowerCase()) ||
                           r.shortDescription.toLowerCase().includes(resourceSearch.toLowerCase()) ||
-                          (r.tags && r.tags.some((t: string) => t.toLowerCase().includes(resourceSearch.toLowerCase())));
-                        const matchesCategory = resourceCategoryFilter === "all" || r.category === resourceCategoryFilter;
+                          (r.tags &&
+                            r.tags.some((t: string) => t.toLowerCase().includes(resourceSearch.toLowerCase())));
+                        const matchesCategory =
+                          resourceCategoryFilter === "all" || r.category === resourceCategoryFilter;
                         const matchesType = resourceTypeFilter === "all" || r.type === resourceTypeFilter;
                         const matchesStatus = resourceStatusFilter === "all" || r.status === resourceStatusFilter;
                         return matchesSearch && matchesCategory && matchesType && matchesStatus;
@@ -1284,7 +1556,13 @@ const AdminDashboard = () => {
                                 }
                               }}
                             >
-                              <Badge className={r.status === "Published" ? "bg-green-500/15 text-green-700 border-green-300" : "bg-yellow-500/15 text-yellow-700 border-yellow-300"}>
+                              <Badge
+                                className={
+                                  r.status === "Published"
+                                    ? "bg-green-500/15 text-green-700 border-green-300"
+                                    : "bg-yellow-500/15 text-yellow-700 border-yellow-300"
+                                }
+                              >
                                 {r.status}
                               </Badge>
                             </button>
@@ -1301,7 +1579,13 @@ const AdminDashboard = () => {
                                 }
                               }}
                             >
-                              <Badge className={r.featured ? "bg-purple-500/15 text-purple-700 border-purple-300" : "bg-slate-500/15 text-slate-700 border-slate-300"}>
+                              <Badge
+                                className={
+                                  r.featured
+                                    ? "bg-purple-500/15 text-purple-700 border-purple-300"
+                                    : "bg-slate-500/15 text-slate-700 border-slate-300"
+                                }
+                              >
                                 {r.featured ? "Yes" : "No"}
                               </Badge>
                             </button>
@@ -1330,7 +1614,7 @@ const AdminDashboard = () => {
                                     author: r.author || "",
                                     organization: r.organization || "",
                                     status: r.status,
-                                    featured: r.featured
+                                    featured: r.featured,
                                   });
                                   setResourceDialogOpen(true);
                                 }}
@@ -1369,7 +1653,9 @@ const AdminDashboard = () => {
             <Dialog open={resourceDialogOpen} onOpenChange={setResourceDialogOpen}>
               <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
-                  <DialogTitle>{selectedResource ? "Edit Resource Library Item" : "Add Resource Library Item"}</DialogTitle>
+                  <DialogTitle>
+                    {selectedResource ? "Edit Resource Library Item" : "Add Resource Library Item"}
+                  </DialogTitle>
                 </DialogHeader>
 
                 <div className="space-y-4 py-2 text-sm">
@@ -1379,7 +1665,7 @@ const AdminDashboard = () => {
                       <Input
                         id="resTitle"
                         value={resourceForm.title}
-                        onChange={(e) => setResourceForm(prev => ({ ...prev, title: e.target.value }))}
+                        onChange={(e) => setResourceForm((prev) => ({ ...prev, title: e.target.value }))}
                         placeholder="e.g. MSME Registration Guide"
                         className="mt-1"
                       />
@@ -1388,9 +1674,11 @@ const AdminDashboard = () => {
                       <Label htmlFor="resCategory">Category *</Label>
                       <Select
                         value={resourceForm.category}
-                        onValueChange={(v) => setResourceForm(prev => ({ ...prev, category: v }))}
+                        onValueChange={(v) => setResourceForm((prev) => ({ ...prev, category: v }))}
                       >
-                        <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                        <SelectTrigger className="mt-1">
+                          <SelectValue />
+                        </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="Government Schemes & Grants">Government Schemes & Grants</SelectItem>
                           <SelectItem value="Guides & Documents">Guides & Documents</SelectItem>
@@ -1408,9 +1696,11 @@ const AdminDashboard = () => {
                       <Label htmlFor="resType">Resource Type *</Label>
                       <Select
                         value={resourceForm.type}
-                        onValueChange={(v) => setResourceForm(prev => ({ ...prev, type: v }))}
+                        onValueChange={(v) => setResourceForm((prev) => ({ ...prev, type: v }))}
                       >
-                        <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                        <SelectTrigger className="mt-1">
+                          <SelectValue />
+                        </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="PDF">PDF</SelectItem>
                           <SelectItem value="Document">Document</SelectItem>
@@ -1426,7 +1716,7 @@ const AdminDashboard = () => {
                       <Input
                         id="resTags"
                         value={resourceForm.tags}
-                        onChange={(e) => setResourceForm(prev => ({ ...prev, tags: e.target.value }))}
+                        onChange={(e) => setResourceForm((prev) => ({ ...prev, tags: e.target.value }))}
                         placeholder="e.g. MSME, Funding, PitchDeck"
                         className="mt-1"
                       />
@@ -1439,7 +1729,7 @@ const AdminDashboard = () => {
                       <Input
                         id="resAuthor"
                         value={resourceForm.author}
-                        onChange={(e) => setResourceForm(prev => ({ ...prev, author: e.target.value }))}
+                        onChange={(e) => setResourceForm((prev) => ({ ...prev, author: e.target.value }))}
                         placeholder="e.g. Placement Cell, Incubation Team"
                         className="mt-1"
                       />
@@ -1449,7 +1739,7 @@ const AdminDashboard = () => {
                       <Input
                         id="resOrg"
                         value={resourceForm.organization}
-                        onChange={(e) => setResourceForm(prev => ({ ...prev, organization: e.target.value }))}
+                        onChange={(e) => setResourceForm((prev) => ({ ...prev, organization: e.target.value }))}
                         placeholder="e.g. CMRIT, StartupIndia"
                         className="mt-1"
                       />
@@ -1461,14 +1751,16 @@ const AdminDashboard = () => {
                     <Input
                       id="resShortDesc"
                       value={resourceForm.shortDescription}
-                      onChange={(e) => setResourceForm(prev => ({ ...prev, shortDescription: e.target.value }))}
+                      onChange={(e) => setResourceForm((prev) => ({ ...prev, shortDescription: e.target.value }))}
                       placeholder="Brief one-line summary for cards listing..."
                       className="mt-1"
                     />
                   </div>
 
                   {/* PDF or Document File Upload Widget */}
-                  {(resourceForm.type === "PDF" || resourceForm.type === "Document" || resourceForm.type === "Template") && (
+                  {(resourceForm.type === "PDF" ||
+                    resourceForm.type === "Document" ||
+                    resourceForm.type === "Template") && (
                     <div className="border border-border/80 p-4 rounded-xl space-y-2">
                       <Label className="font-semibold block">Resource Document File *</Label>
                       <div className="flex gap-2 items-center">
@@ -1482,7 +1774,7 @@ const AdminDashboard = () => {
                             try {
                               const res = await uploadsAPI.uploadResourceFile(file);
                               if (res && res.url) {
-                                setResourceForm(prev => ({ ...prev, fileUrl: res.url }));
+                                setResourceForm((prev) => ({ ...prev, fileUrl: res.url }));
                                 toast({ title: "File Uploaded Successfully" });
                               }
                             } catch (err: any) {
@@ -1493,7 +1785,9 @@ const AdminDashboard = () => {
                           }}
                         />
                       </div>
-                      {isUploadingResourceFile && <p className="text-xs text-muted-foreground animate-pulse">Uploading file to Cloudinary...</p>}
+                      {isUploadingResourceFile && (
+                        <p className="text-xs text-muted-foreground animate-pulse">Uploading file to Cloudinary...</p>
+                      )}
                       {resourceForm.fileUrl && (
                         <p className="text-xs font-mono text-green-600 truncate">Uploaded: {resourceForm.fileUrl}</p>
                       )}
@@ -1507,7 +1801,7 @@ const AdminDashboard = () => {
                       <Input
                         id="resExt"
                         value={resourceForm.externalUrl}
-                        onChange={(e) => setResourceForm(prev => ({ ...prev, externalUrl: e.target.value }))}
+                        onChange={(e) => setResourceForm((prev) => ({ ...prev, externalUrl: e.target.value }))}
                         placeholder="https://udyamregistration.gov.in"
                         className="mt-1"
                       />
@@ -1521,7 +1815,7 @@ const AdminDashboard = () => {
                       <Input
                         id="resVid"
                         value={resourceForm.videoUrl}
-                        onChange={(e) => setResourceForm(prev => ({ ...prev, videoUrl: e.target.value }))}
+                        onChange={(e) => setResourceForm((prev) => ({ ...prev, videoUrl: e.target.value }))}
                         placeholder="https://www.youtube.com/watch?v=..."
                         className="mt-1"
                       />
@@ -1534,7 +1828,7 @@ const AdminDashboard = () => {
                     <Textarea
                       id="resFullDesc"
                       value={resourceForm.description}
-                      onChange={(e) => setResourceForm(prev => ({ ...prev, description: e.target.value }))}
+                      onChange={(e) => setResourceForm((prev) => ({ ...prev, description: e.target.value }))}
                       placeholder="Type the full text, manual guide, or instructions here..."
                       rows={5}
                       className="mt-1"
@@ -1546,9 +1840,11 @@ const AdminDashboard = () => {
                       <Label>Publishing Status</Label>
                       <Select
                         value={resourceForm.status}
-                        onValueChange={(v) => setResourceForm(prev => ({ ...prev, status: v }))}
+                        onValueChange={(v) => setResourceForm((prev) => ({ ...prev, status: v }))}
                       >
-                        <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                        <SelectTrigger className="mt-1">
+                          <SelectValue />
+                        </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="Draft">Draft</SelectItem>
                           <SelectItem value="Published">Published</SelectItem>
@@ -1560,7 +1856,7 @@ const AdminDashboard = () => {
                         type="checkbox"
                         id="resFeatured"
                         checked={resourceForm.featured}
-                        onChange={(e) => setResourceForm(prev => ({ ...prev, featured: e.target.checked }))}
+                        onChange={(e) => setResourceForm((prev) => ({ ...prev, featured: e.target.checked }))}
                         className="w-4 h-4 rounded border-border"
                       />
                       <label htmlFor="resFeatured" className="font-semibold cursor-pointer select-none">
@@ -1571,23 +1867,32 @@ const AdminDashboard = () => {
                 </div>
 
                 <DialogFooter className="border-t pt-4">
-                  <Button variant="outline" onClick={() => setResourceDialogOpen(false)}>Cancel</Button>
+                  <Button variant="outline" onClick={() => setResourceDialogOpen(false)}>
+                    Cancel
+                  </Button>
                   <Button
                     disabled={isUploadingResourceFile}
                     onClick={async () => {
                       if (!resourceForm.title.trim() || !resourceForm.shortDescription.trim()) {
-                        toast({ title: "Incomplete Details", description: "Title and Short description are required.", variant: "destructive" });
+                        toast({
+                          title: "Incomplete Details",
+                          description: "Title and Short description are required.",
+                          variant: "destructive",
+                        });
                         return;
                       }
 
                       // Parse tags
                       const tagsArray = resourceForm.tags
-                        ? resourceForm.tags.split(",").map(t => t.trim()).filter(Boolean)
+                        ? resourceForm.tags
+                            .split(",")
+                            .map((t) => t.trim())
+                            .filter(Boolean)
                         : [];
 
                       const payload = {
                         ...resourceForm,
-                        tags: tagsArray
+                        tags: tagsArray,
                       };
 
                       try {
@@ -1619,7 +1924,9 @@ const AdminDashboard = () => {
             {/* Startup Statistics Cards */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
               <Card className="p-4 border-border shadow-sm flex flex-col justify-between">
-                <span className="text-xs text-muted-foreground uppercase font-bold text-slate-500">Total Applications</span>
+                <span className="text-xs text-muted-foreground uppercase font-bold text-slate-500">
+                  Total Applications
+                </span>
                 <span className="text-3xl font-extrabold text-foreground">{startupApps.length}</span>
               </Card>
               <Card className="p-4 border-border shadow-sm flex flex-col justify-between">
@@ -1631,11 +1938,20 @@ const AdminDashboard = () => {
               <Card className="p-4 border-border shadow-sm flex flex-col justify-between">
                 <span className="text-xs text-muted-foreground uppercase font-bold text-slate-500">Under Review</span>
                 <span className="text-3xl font-extrabold text-blue-600">
-                  {startupApps.filter((s) => s.status === "Under Review" || s.status === "Shortlisted" || s.status === "Interview / Discussion").length}
+                  {
+                    startupApps.filter(
+                      (s) =>
+                        s.status === "Under Review" ||
+                        s.status === "Shortlisted" ||
+                        s.status === "Interview / Discussion",
+                    ).length
+                  }
                 </span>
               </Card>
               <Card className="p-4 border-border shadow-sm flex flex-col justify-between">
-                <span className="text-xs text-muted-foreground uppercase font-bold text-slate-500">Approved/Incubated</span>
+                <span className="text-xs text-muted-foreground uppercase font-bold text-slate-500">
+                  Approved/Incubated
+                </span>
                 <span className="text-3xl font-extrabold text-green-600">
                   {startupApps.filter((s) => s.status === "Approved" || s.status === "Incubated").length}
                 </span>
@@ -1654,7 +1970,9 @@ const AdminDashboard = () => {
               </div>
               <div className="flex flex-wrap gap-2 w-full sm:w-auto">
                 <Select value={appTypeFilter} onValueChange={setAppTypeFilter}>
-                  <SelectTrigger className="w-full sm:w-36"><SelectValue placeholder="Applicant Type" /></SelectTrigger>
+                  <SelectTrigger className="w-full sm:w-36">
+                    <SelectValue placeholder="Applicant Type" />
+                  </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Applicants</SelectItem>
                     <SelectItem value="student">Student</SelectItem>
@@ -1663,7 +1981,9 @@ const AdminDashboard = () => {
                   </SelectContent>
                 </Select>
                 <Select value={appStageFilter} onValueChange={setAppStageFilter}>
-                  <SelectTrigger className="w-full sm:w-28"><SelectValue placeholder="Venture Stage" /></SelectTrigger>
+                  <SelectTrigger className="w-full sm:w-28">
+                    <SelectValue placeholder="Venture Stage" />
+                  </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Stages</SelectItem>
                     <SelectItem value="startup">Startup</SelectItem>
@@ -1671,7 +1991,9 @@ const AdminDashboard = () => {
                   </SelectContent>
                 </Select>
                 <Select value={appStatusFilter} onValueChange={setAppStatusFilter}>
-                  <SelectTrigger className="w-full sm:w-32"><SelectValue placeholder="Status" /></SelectTrigger>
+                  <SelectTrigger className="w-full sm:w-32">
+                    <SelectValue placeholder="Status" />
+                  </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Status</SelectItem>
                     <SelectItem value="Submitted">Submitted</SelectItem>
@@ -1713,7 +2035,8 @@ const AdminDashboard = () => {
                     {startupApps
                       .filter((s) => {
                         const founderName = s.formData.founderInformation?.name || s.formData.personalInfo?.name || "";
-                        const founderEmail = s.formData.founderInformation?.email || s.formData.personalInfo?.email || "";
+                        const founderEmail =
+                          s.formData.founderInformation?.email || s.formData.personalInfo?.email || "";
                         const startupName = s.publicProfile?.startupName || "";
                         const matchesSearch =
                           s.applicationId.toLowerCase().includes(appSearch.toLowerCase()) ||
@@ -1726,7 +2049,8 @@ const AdminDashboard = () => {
                         return matchesSearch && matchesType && matchesStage && matchesStatus;
                       })
                       .map((s) => {
-                        const founderName = s.formData.founderInformation?.name || s.formData.personalInfo?.name || "N/A";
+                        const founderName =
+                          s.formData.founderInformation?.name || s.formData.personalInfo?.name || "N/A";
                         const startupName = s.publicProfile?.startupName || "Idea Stage";
                         return (
                           <TableRow key={s._id}>
@@ -1736,24 +2060,27 @@ const AdminDashboard = () => {
                             <TableCell className="capitalize text-xs font-semibold">{s.ventureStage}</TableCell>
                             <TableCell className="max-w-[150px] truncate">{startupName}</TableCell>
                             <TableCell>
-                              <Badge className={
-                                s.status === "Incubated" || s.status === "Approved"
-                                  ? "bg-green-500/15 text-green-700 border-green-300"
-                                  : s.status === "Rejected"
-                                    ? "bg-red-500/15 text-red-700 border-red-300"
-                                    : "bg-yellow-500/15 text-yellow-700 border-yellow-300"
-                              }>
+                              <Badge
+                                className={
+                                  s.status === "Incubated" || s.status === "Approved"
+                                    ? "bg-green-500/15 text-green-700 border-green-300"
+                                    : s.status === "Rejected"
+                                      ? "bg-red-500/15 text-red-700 border-red-300"
+                                      : "bg-yellow-500/15 text-yellow-700 border-yellow-300"
+                                }
+                              >
                                 {s.status}
                               </Badge>
                             </TableCell>
                             <TableCell>
-                              <Badge variant={s.published ? "default" : "outline"} className="text-[10px] uppercase font-bold">
+                              <Badge
+                                variant={s.published ? "default" : "outline"}
+                                className="text-[10px] uppercase font-bold"
+                              >
                                 {s.published ? `Yes (${s.publishedCategory})` : "No"}
                               </Badge>
                             </TableCell>
-                            <TableCell className="text-xs">
-                              {new Date(s.createdAt).toLocaleDateString()}
-                            </TableCell>
+                            <TableCell className="text-xs">{new Date(s.createdAt).toLocaleDateString()}</TableCell>
                             <TableCell>
                               <Button
                                 size="sm"
@@ -1766,24 +2093,53 @@ const AdminDashboard = () => {
                                       setSelectedApp(res.application);
                                       setNotesForm({
                                         adminNotes: res.application.adminNotes || "",
-                                        assignedTo: res.application.assignedTo || ""
+                                        assignedTo: res.application.assignedTo || "",
                                       });
                                       setPublishForm({
                                         published: res.application.published || false,
                                         publishedCategory: res.application.publishedCategory || "Student",
                                         publicProfile: {
                                           logo: res.application.publicProfile?.logo || "",
-                                          startupName: res.application.publicProfile?.startupName || res.application.formData.startupBasics?.name || res.application.formData.ideaBasics?.title || "",
-                                          founder: res.application.publicProfile?.founder || res.application.formData.founderInformation?.name || res.application.formData.personalInfo?.name || "",
-                                          sector: res.application.publicProfile?.sector || res.application.formData.startupBasics?.tagline || "",
-                                          shortDescription: res.application.publicProfile?.shortDescription || res.application.formData.startupBasics?.elevatorPitch || res.application.formData.ideaBasics?.elevatorPitch || "",
-                                          problem: res.application.publicProfile?.problem || res.application.formData.startupBasics?.problemStatement || res.application.formData.ideaBasics?.problemStatement || "",
-                                          solution: res.application.publicProfile?.solution || res.application.formData.solutionDetails?.solutionExplanation || res.application.formData.solutionDetails?.ideaDetails || "",
-                                          website: res.application.publicProfile?.website || res.application.formData.productStage?.demoLink || "",
+                                          startupName:
+                                            res.application.publicProfile?.startupName ||
+                                            res.application.formData.startupBasics?.name ||
+                                            res.application.formData.ideaBasics?.title ||
+                                            "",
+                                          founder:
+                                            res.application.publicProfile?.founder ||
+                                            res.application.formData.founderInformation?.name ||
+                                            res.application.formData.personalInfo?.name ||
+                                            "",
+                                          sector:
+                                            res.application.publicProfile?.sector ||
+                                            res.application.formData.startupBasics?.tagline ||
+                                            "",
+                                          shortDescription:
+                                            res.application.publicProfile?.shortDescription ||
+                                            res.application.formData.startupBasics?.elevatorPitch ||
+                                            res.application.formData.ideaBasics?.elevatorPitch ||
+                                            "",
+                                          problem:
+                                            res.application.publicProfile?.problem ||
+                                            res.application.formData.startupBasics?.problemStatement ||
+                                            res.application.formData.ideaBasics?.problemStatement ||
+                                            "",
+                                          solution:
+                                            res.application.publicProfile?.solution ||
+                                            res.application.formData.solutionDetails?.solutionExplanation ||
+                                            res.application.formData.solutionDetails?.ideaDetails ||
+                                            "",
+                                          website:
+                                            res.application.publicProfile?.website ||
+                                            res.application.formData.productStage?.demoLink ||
+                                            "",
                                           socialLinks: res.application.publicProfile?.socialLinks || [],
-                                          currentStage: res.application.publicProfile?.currentStage || res.application.formData.productStage?.currentStage || (res.application.ventureStage === "idea" ? "Idea" : "Prototype"),
-                                          incubationInfo: res.application.publicProfile?.incubationInfo || ""
-                                        }
+                                          currentStage:
+                                            res.application.publicProfile?.currentStage ||
+                                            res.application.formData.productStage?.currentStage ||
+                                            (res.application.ventureStage === "idea" ? "Idea" : "Prototype"),
+                                          incubationInfo: res.application.publicProfile?.incubationInfo || "",
+                                        },
                                       });
                                       setAppDetailsOpen(true);
                                     }
@@ -1812,7 +2168,10 @@ const AdminDashboard = () => {
                       <div>
                         <DialogTitle className="font-extrabold text-xl">{selectedApp.applicationId}</DialogTitle>
                         <p className="text-xs text-muted-foreground font-semibold mt-1">
-                          Venture Stage: <span className="capitalize text-foreground font-bold">{selectedApp.ventureStage}</span> | Applicant: <span className="capitalize text-foreground font-bold">{selectedApp.applicantType}</span>
+                          Venture Stage:{" "}
+                          <span className="capitalize text-foreground font-bold">{selectedApp.ventureStage}</span> |
+                          Applicant:{" "}
+                          <span className="capitalize text-foreground font-bold">{selectedApp.applicantType}</span>
                         </p>
                       </div>
                       <div className="flex gap-2">
@@ -1840,36 +2199,43 @@ const AdminDashboard = () => {
 
                   <div className="space-y-6 py-4 text-sm">
                     {/* Publication helper alert */}
-                    {(selectedApp.status === "Approved" || selectedApp.status === "Incubated") && !selectedApp.published && (
-                      <div className="bg-yellow-50 border border-yellow-200 text-yellow-800 rounded-xl p-4 flex gap-2.5 items-start text-xs font-semibold">
-                        <AlertCircle className="w-4 h-4 shrink-0 text-yellow-600 mt-0.5" />
-                        <div>
-                          <p className="font-bold">Publish to Public Directory</p>
-                          <p className="text-muted-foreground font-normal mt-0.5">
-                            This application has been marked as <strong>{selectedApp.status}</strong>, but it is not published to the student/faculty startups directory yet. Click the <strong>Publish Settings</strong> button in the top right to publish it.
-                          </p>
+                    {(selectedApp.status === "Approved" || selectedApp.status === "Incubated") &&
+                      !selectedApp.published && (
+                        <div className="bg-yellow-50 border border-yellow-200 text-yellow-800 rounded-xl p-4 flex gap-2.5 items-start text-xs font-semibold">
+                          <AlertCircle className="w-4 h-4 shrink-0 text-yellow-600 mt-0.5" />
+                          <div>
+                            <p className="font-bold">Publish to Public Directory</p>
+                            <p className="text-muted-foreground font-normal mt-0.5">
+                              This application has been marked as <strong>{selectedApp.status}</strong>, but it is not
+                              published to the student/faculty startups directory yet. Click the{" "}
+                              <strong>Publish Settings</strong> button in the top right to publish it.
+                            </p>
+                          </div>
                         </div>
-                      </div>
-                    )}
+                      )}
 
                     {/* Admin internal notes widget */}
                     <div className="grid md:grid-cols-2 gap-4 border border-border bg-slate-50 p-4 rounded-xl">
                       <div>
-                        <Label htmlFor="appAssignee" className="font-semibold text-xs text-muted-foreground uppercase">Assigned Incubator Admin</Label>
+                        <Label htmlFor="appAssignee" className="font-semibold text-xs text-muted-foreground uppercase">
+                          Assigned Incubator Admin
+                        </Label>
                         <Input
                           id="appAssignee"
                           value={notesForm.assignedTo}
-                          onChange={(e) => setNotesForm(prev => ({ ...prev, assignedTo: e.target.value }))}
+                          onChange={(e) => setNotesForm((prev) => ({ ...prev, assignedTo: e.target.value }))}
                           placeholder="Admin Name / Team"
                           className="mt-1 bg-white h-8 text-xs font-semibold"
                         />
                       </div>
                       <div>
-                        <Label htmlFor="appNotes" className="font-semibold text-xs text-muted-foreground uppercase">Internal Admin notes (Private)</Label>
+                        <Label htmlFor="appNotes" className="font-semibold text-xs text-muted-foreground uppercase">
+                          Internal Admin notes (Private)
+                        </Label>
                         <Textarea
                           id="appNotes"
                           value={notesForm.adminNotes}
-                          onChange={(e) => setNotesForm(prev => ({ ...prev, adminNotes: e.target.value }))}
+                          onChange={(e) => setNotesForm((prev) => ({ ...prev, adminNotes: e.target.value }))}
                           placeholder="Type private admin evaluation reviews..."
                           rows={2}
                           className="mt-1 bg-white text-xs"
@@ -1895,8 +2261,10 @@ const AdminDashboard = () => {
 
                     {/* Question Answers Details Section */}
                     <div className="space-y-4">
-                      <h4 className="font-extrabold text-foreground border-b pb-1 uppercase text-xs tracking-wider text-primary">Submitted Form Information</h4>
-                      
+                      <h4 className="font-extrabold text-foreground border-b pb-1 uppercase text-xs tracking-wider text-primary">
+                        Submitted Form Information
+                      </h4>
+
                       {selectedApp.ventureStage === "startup" ? (
                         /* Render Startup Detailed sections */
                         <div className="space-y-5">
@@ -1904,14 +2272,55 @@ const AdminDashboard = () => {
                           <div className="space-y-2">
                             <h5 className="font-bold text-slate-800 text-sm">1. Founder Information</h5>
                             <div className="grid grid-cols-2 gap-y-2 gap-x-4 pl-3 border-l-2 border-slate-200">
-                              <p><span className="text-muted-foreground font-semibold">Name:</span> {selectedApp.formData.founderInformation?.name}</p>
-                              <p><span className="text-muted-foreground font-semibold">Email:</span> {selectedApp.formData.founderInformation?.email}</p>
-                              <p><span className="text-muted-foreground font-semibold">Phone:</span> {selectedApp.formData.founderInformation?.phone}</p>
-                              <p><span className="text-muted-foreground font-semibold">College/Dept/Year:</span> {selectedApp.formData.founderInformation?.collegeDeptYear || "N/A"}</p>
-                              <p><span className="text-muted-foreground font-semibold">LinkedIn:</span> <a href={selectedApp.formData.founderInformation?.linkedin} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">{selectedApp.formData.founderInformation?.linkedin || "N/A"}</a></p>
-                              <p><span className="text-muted-foreground font-semibold">GitHub:</span> <a href={selectedApp.formData.founderInformation?.github} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">{selectedApp.formData.founderInformation?.github || "N/A"}</a></p>
-                              <p className="col-span-2"><span className="text-muted-foreground font-semibold">Previous Startup:</span> {selectedApp.formData.founderInformation?.prevExperience} {selectedApp.formData.founderInformation?.prevExperienceDetails ? `(${selectedApp.formData.founderInformation.prevExperienceDetails})` : ""}</p>
-                              <p className="col-span-2"><span className="text-muted-foreground font-semibold">Work Experience:</span> {selectedApp.formData.founderInformation?.workExperience || "N/A"}</p>
+                              <p>
+                                <span className="text-muted-foreground font-semibold">Name:</span>{" "}
+                                {selectedApp.formData.founderInformation?.name}
+                              </p>
+                              <p>
+                                <span className="text-muted-foreground font-semibold">Email:</span>{" "}
+                                {selectedApp.formData.founderInformation?.email}
+                              </p>
+                              <p>
+                                <span className="text-muted-foreground font-semibold">Phone:</span>{" "}
+                                {selectedApp.formData.founderInformation?.phone}
+                              </p>
+                              <p>
+                                <span className="text-muted-foreground font-semibold">College/Dept/Year:</span>{" "}
+                                {selectedApp.formData.founderInformation?.collegeDeptYear || "N/A"}
+                              </p>
+                              <p>
+                                <span className="text-muted-foreground font-semibold">LinkedIn:</span>{" "}
+                                <a
+                                  href={selectedApp.formData.founderInformation?.linkedin}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-primary hover:underline"
+                                >
+                                  {selectedApp.formData.founderInformation?.linkedin || "N/A"}
+                                </a>
+                              </p>
+                              <p>
+                                <span className="text-muted-foreground font-semibold">GitHub:</span>{" "}
+                                <a
+                                  href={selectedApp.formData.founderInformation?.github}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-primary hover:underline"
+                                >
+                                  {selectedApp.formData.founderInformation?.github || "N/A"}
+                                </a>
+                              </p>
+                              <p className="col-span-2">
+                                <span className="text-muted-foreground font-semibold">Previous Startup:</span>{" "}
+                                {selectedApp.formData.founderInformation?.prevExperience}{" "}
+                                {selectedApp.formData.founderInformation?.prevExperienceDetails
+                                  ? `(${selectedApp.formData.founderInformation.prevExperienceDetails})`
+                                  : ""}
+                              </p>
+                              <p className="col-span-2">
+                                <span className="text-muted-foreground font-semibold">Work Experience:</span>{" "}
+                                {selectedApp.formData.founderInformation?.workExperience || "N/A"}
+                              </p>
                             </div>
                           </div>
 
@@ -1919,11 +2328,26 @@ const AdminDashboard = () => {
                           <div className="space-y-2">
                             <h5 className="font-bold text-slate-800 text-sm">2. Team Details</h5>
                             <div className="grid grid-cols-2 gap-y-2 gap-x-4 pl-3 border-l-2 border-slate-200">
-                              <p><span className="text-muted-foreground font-semibold">Team Size:</span> {selectedApp.formData.teamDetails?.size}</p>
-                              <p><span className="text-muted-foreground font-semibold">Duration Together:</span> {selectedApp.formData.teamDetails?.duration || "N/A"}</p>
-                              <p className="col-span-2"><span className="text-muted-foreground font-semibold">Cofounder Names/Roles:</span> {selectedApp.formData.teamDetails?.cofounders || "N/A"}</p>
-                              <p><span className="text-muted-foreground font-semibold">Equity split:</span> {selectedApp.formData.teamDetails?.equitySplit || "N/A"}</p>
-                              <p><span className="text-muted-foreground font-semibold">Team Conflicts:</span> {selectedApp.formData.teamDetails?.conflicts || "N/A"}</p>
+                              <p>
+                                <span className="text-muted-foreground font-semibold">Team Size:</span>{" "}
+                                {selectedApp.formData.teamDetails?.size}
+                              </p>
+                              <p>
+                                <span className="text-muted-foreground font-semibold">Duration Together:</span>{" "}
+                                {selectedApp.formData.teamDetails?.duration || "N/A"}
+                              </p>
+                              <p className="col-span-2">
+                                <span className="text-muted-foreground font-semibold">Cofounder Names/Roles:</span>{" "}
+                                {selectedApp.formData.teamDetails?.cofounders || "N/A"}
+                              </p>
+                              <p>
+                                <span className="text-muted-foreground font-semibold">Equity split:</span>{" "}
+                                {selectedApp.formData.teamDetails?.equitySplit || "N/A"}
+                              </p>
+                              <p>
+                                <span className="text-muted-foreground font-semibold">Team Conflicts:</span>{" "}
+                                {selectedApp.formData.teamDetails?.conflicts || "N/A"}
+                              </p>
                             </div>
                           </div>
 
@@ -1931,11 +2355,28 @@ const AdminDashboard = () => {
                           <div className="space-y-2">
                             <h5 className="font-bold text-slate-800 text-sm">3. Startup Basics</h5>
                             <div className="pl-3 border-l-2 border-slate-200 space-y-2">
-                              <p><span className="text-muted-foreground font-semibold">Startup Name:</span> <span className="font-bold text-slate-900">{selectedApp.formData.startupBasics?.name}</span></p>
-                              <p><span className="text-muted-foreground font-semibold">Tagline:</span> {selectedApp.formData.startupBasics?.tagline || "N/A"}</p>
-                              <p className="whitespace-pre-wrap"><span className="text-muted-foreground font-semibold">Elevator Pitch:</span> {selectedApp.formData.startupBasics?.elevatorPitch || "N/A"}</p>
-                              <p className="whitespace-pre-wrap"><span className="text-muted-foreground font-semibold">Detailed Problem:</span> {selectedApp.formData.startupBasics?.problemStatement || "N/A"}</p>
-                              <p><span className="text-muted-foreground font-semibold">Target Demographics:</span> {selectedApp.formData.startupBasics?.targetAudience || "N/A"}</p>
+                              <p>
+                                <span className="text-muted-foreground font-semibold">Startup Name:</span>{" "}
+                                <span className="font-bold text-slate-900">
+                                  {selectedApp.formData.startupBasics?.name}
+                                </span>
+                              </p>
+                              <p>
+                                <span className="text-muted-foreground font-semibold">Tagline:</span>{" "}
+                                {selectedApp.formData.startupBasics?.tagline || "N/A"}
+                              </p>
+                              <p className="whitespace-pre-wrap">
+                                <span className="text-muted-foreground font-semibold">Elevator Pitch:</span>{" "}
+                                {selectedApp.formData.startupBasics?.elevatorPitch || "N/A"}
+                              </p>
+                              <p className="whitespace-pre-wrap">
+                                <span className="text-muted-foreground font-semibold">Detailed Problem:</span>{" "}
+                                {selectedApp.formData.startupBasics?.problemStatement || "N/A"}
+                              </p>
+                              <p>
+                                <span className="text-muted-foreground font-semibold">Target Demographics:</span>{" "}
+                                {selectedApp.formData.startupBasics?.targetAudience || "N/A"}
+                              </p>
                             </div>
                           </div>
 
@@ -1943,10 +2384,22 @@ const AdminDashboard = () => {
                           <div className="space-y-2">
                             <h5 className="font-bold text-slate-800 text-sm">4. Solution & Replicability</h5>
                             <div className="pl-3 border-l-2 border-slate-200 space-y-2">
-                              <p className="whitespace-pre-wrap"><span className="text-muted-foreground font-semibold">Proposed Solution:</span> {selectedApp.formData.solutionDetails?.solutionExplanation}</p>
-                              <p className="whitespace-pre-wrap"><span className="text-muted-foreground font-semibold">Why is it better:</span> {selectedApp.formData.solutionDetails?.solutionBetter}</p>
-                              <p className="whitespace-pre-wrap"><span className="text-muted-foreground font-semibold">Features:</span> {selectedApp.formData.solutionDetails?.solutionFeatures}</p>
-                              <p className="whitespace-pre-wrap"><span className="text-muted-foreground font-semibold">Defensibility ( USP / IP ):</span> {selectedApp.formData.solutionDetails?.solutionReplicate}</p>
+                              <p className="whitespace-pre-wrap">
+                                <span className="text-muted-foreground font-semibold">Proposed Solution:</span>{" "}
+                                {selectedApp.formData.solutionDetails?.solutionExplanation}
+                              </p>
+                              <p className="whitespace-pre-wrap">
+                                <span className="text-muted-foreground font-semibold">Why is it better:</span>{" "}
+                                {selectedApp.formData.solutionDetails?.solutionBetter}
+                              </p>
+                              <p className="whitespace-pre-wrap">
+                                <span className="text-muted-foreground font-semibold">Features:</span>{" "}
+                                {selectedApp.formData.solutionDetails?.solutionFeatures}
+                              </p>
+                              <p className="whitespace-pre-wrap">
+                                <span className="text-muted-foreground font-semibold">Defensibility ( USP / IP ):</span>{" "}
+                                {selectedApp.formData.solutionDetails?.solutionReplicate}
+                              </p>
                             </div>
                           </div>
 
@@ -1954,23 +2407,65 @@ const AdminDashboard = () => {
                           <div className="space-y-2">
                             <h5 className="font-bold text-slate-800 text-sm">5. Traction, Product & Target Market</h5>
                             <div className="grid grid-cols-2 gap-y-2 gap-x-4 pl-3 border-l-2 border-slate-200">
-                              <p><span className="text-muted-foreground font-semibold">Product Stage:</span> {selectedApp.formData.productStage?.currentStage}</p>
-                              <p><span className="text-muted-foreground font-semibold">Demo link:</span> <a href={selectedApp.formData.productStage?.demoLink} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">{selectedApp.formData.productStage?.demoLink || "N/A"}</a></p>
-                              <p><span className="text-muted-foreground font-semibold">Total Users:</span> {selectedApp.formData.tractionMetrics?.usersCount}</p>
-                              <p><span className="text-muted-foreground font-semibold">Active Users:</span> {selectedApp.formData.tractionMetrics?.activeUsers || "N/A"}</p>
-                              <p><span className="text-muted-foreground font-semibold">Growth rate:</span> {selectedApp.formData.tractionMetrics?.growthRate || "N/A"}%</p>
-                              <p><span className="text-muted-foreground font-semibold">Revenue:</span> {selectedApp.formData.tractionMetrics?.revenue || "N/A"}</p>
-                              <p className="col-span-2"><span className="text-muted-foreground font-semibold">Target Market Audience:</span> {selectedApp.formData.targetMarket?.targetAudienceText || "N/A"}</p>
-                              <p><span className="text-muted-foreground font-semibold">TAM/SAM/SOM:</span> {selectedApp.formData.targetMarket?.marketSize || "N/A"}</p>
-                              <p><span className="text-muted-foreground font-semibold">Geography focus:</span> {selectedApp.formData.targetMarket?.geographyFocus || "N/A"}</p>
+                              <p>
+                                <span className="text-muted-foreground font-semibold">Product Stage:</span>{" "}
+                                {selectedApp.formData.productStage?.currentStage}
+                              </p>
+                              <p>
+                                <span className="text-muted-foreground font-semibold">Demo link:</span>{" "}
+                                <a
+                                  href={selectedApp.formData.productStage?.demoLink}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-primary hover:underline"
+                                >
+                                  {selectedApp.formData.productStage?.demoLink || "N/A"}
+                                </a>
+                              </p>
+                              <p>
+                                <span className="text-muted-foreground font-semibold">Total Users:</span>{" "}
+                                {selectedApp.formData.tractionMetrics?.usersCount}
+                              </p>
+                              <p>
+                                <span className="text-muted-foreground font-semibold">Active Users:</span>{" "}
+                                {selectedApp.formData.tractionMetrics?.activeUsers || "N/A"}
+                              </p>
+                              <p>
+                                <span className="text-muted-foreground font-semibold">Growth rate:</span>{" "}
+                                {selectedApp.formData.tractionMetrics?.growthRate || "N/A"}%
+                              </p>
+                              <p>
+                                <span className="text-muted-foreground font-semibold">Revenue:</span>{" "}
+                                {selectedApp.formData.tractionMetrics?.revenue || "N/A"}
+                              </p>
+                              <p className="col-span-2">
+                                <span className="text-muted-foreground font-semibold">Target Market Audience:</span>{" "}
+                                {selectedApp.formData.targetMarket?.targetAudienceText || "N/A"}
+                              </p>
+                              <p>
+                                <span className="text-muted-foreground font-semibold">TAM/SAM/SOM:</span>{" "}
+                                {selectedApp.formData.targetMarket?.marketSize || "N/A"}
+                              </p>
+                              <p>
+                                <span className="text-muted-foreground font-semibold">Geography focus:</span>{" "}
+                                {selectedApp.formData.targetMarket?.geographyFocus || "N/A"}
+                              </p>
                             </div>
                             {selectedApp.formData.productStage?.screenshots?.length > 0 && (
                               <div className="pl-3 border-l-2 border-slate-200 mt-2">
-                                <span className="text-muted-foreground font-semibold block text-xs">Attached Files / Pitch Deck:</span>
+                                <span className="text-muted-foreground font-semibold block text-xs">
+                                  Attached Files / Pitch Deck:
+                                </span>
                                 <div className="flex flex-wrap gap-2 mt-1">
                                   {selectedApp.formData.productStage.screenshots.map((url: string, idx: number) => (
-                                    <Button key={idx} size="sm" variant="outline" onClick={() => window.open(url, "_blank")} className="text-xs h-7 gap-1">
-                                      View Document {idx+1} <ExternalLink size={12} />
+                                    <Button
+                                      key={idx}
+                                      size="sm"
+                                      variant="outline"
+                                      onClick={() => window.open(url, "_blank")}
+                                      className="text-xs h-7 gap-1"
+                                    >
+                                      View Document {idx + 1} <ExternalLink size={12} />
                                     </Button>
                                   ))}
                                 </div>
@@ -1982,11 +2477,26 @@ const AdminDashboard = () => {
                           <div className="space-y-2">
                             <h5 className="font-bold text-slate-800 text-sm">6. Business Model & Tech</h5>
                             <div className="pl-3 border-l-2 border-slate-200 space-y-2">
-                              <p><span className="text-muted-foreground font-semibold">Revenue Model:</span> {selectedApp.formData.businessModel?.revenueModel}</p>
-                              <p><span className="text-muted-foreground font-semibold">Pricing Strategy:</span> {selectedApp.formData.businessModel?.pricingStrategy}</p>
-                              <p><span className="text-muted-foreground font-semibold">Tech stack:</span> {selectedApp.formData.techOperations?.techStack || "N/A"}</p>
-                              <p><span className="text-muted-foreground font-semibold">Product Builder:</span> {selectedApp.formData.techOperations?.productBuilder || "N/A"}</p>
-                              <p className="whitespace-pre-wrap"><span className="text-muted-foreground font-semibold">Scalability/Concerns:</span> {selectedApp.formData.techOperations?.scalabilityConcerns || "N/A"}</p>
+                              <p>
+                                <span className="text-muted-foreground font-semibold">Revenue Model:</span>{" "}
+                                {selectedApp.formData.businessModel?.revenueModel}
+                              </p>
+                              <p>
+                                <span className="text-muted-foreground font-semibold">Pricing Strategy:</span>{" "}
+                                {selectedApp.formData.businessModel?.pricingStrategy}
+                              </p>
+                              <p>
+                                <span className="text-muted-foreground font-semibold">Tech stack:</span>{" "}
+                                {selectedApp.formData.techOperations?.techStack || "N/A"}
+                              </p>
+                              <p>
+                                <span className="text-muted-foreground font-semibold">Product Builder:</span>{" "}
+                                {selectedApp.formData.techOperations?.productBuilder || "N/A"}
+                              </p>
+                              <p className="whitespace-pre-wrap">
+                                <span className="text-muted-foreground font-semibold">Scalability/Concerns:</span>{" "}
+                                {selectedApp.formData.techOperations?.scalabilityConcerns || "N/A"}
+                              </p>
                             </div>
                           </div>
 
@@ -1994,9 +2504,20 @@ const AdminDashboard = () => {
                           <div className="space-y-2">
                             <h5 className="font-bold text-slate-800 text-sm">7. Support Required & Final Filters</h5>
                             <div className="pl-3 border-l-2 border-slate-200 space-y-2">
-                              <p><span className="text-muted-foreground font-semibold">Needs Help With:</span> {(selectedApp.formData.supportRequired?.supportOptions || []).join(", ") || "N/A"}</p>
-                              <p className="whitespace-pre-wrap"><span className="text-muted-foreground font-semibold">Detailed Support explanation:</span> {selectedApp.formData.supportRequired?.supportHelpExplain || "N/A"}</p>
-                              <p className="whitespace-pre-wrap"><span className="text-muted-foreground font-semibold">Why Incubation:</span> {selectedApp.formData.finalFilter?.whySelect}</p>
+                              <p>
+                                <span className="text-muted-foreground font-semibold">Needs Help With:</span>{" "}
+                                {(selectedApp.formData.supportRequired?.supportOptions || []).join(", ") || "N/A"}
+                              </p>
+                              <p className="whitespace-pre-wrap">
+                                <span className="text-muted-foreground font-semibold">
+                                  Detailed Support explanation:
+                                </span>{" "}
+                                {selectedApp.formData.supportRequired?.supportHelpExplain || "N/A"}
+                              </p>
+                              <p className="whitespace-pre-wrap">
+                                <span className="text-muted-foreground font-semibold">Why Incubation:</span>{" "}
+                                {selectedApp.formData.finalFilter?.whySelect}
+                              </p>
                             </div>
                           </div>
                         </div>
@@ -2007,12 +2528,44 @@ const AdminDashboard = () => {
                           <div className="space-y-2">
                             <h5 className="font-bold text-slate-800 text-sm">1. Personal Info</h5>
                             <div className="grid grid-cols-2 gap-y-2 gap-x-4 pl-3 border-l-2 border-slate-200">
-                              <p><span className="text-muted-foreground font-semibold">Name:</span> {selectedApp.formData.personalInfo?.name}</p>
-                              <p><span className="text-muted-foreground font-semibold">Email:</span> {selectedApp.formData.personalInfo?.email}</p>
-                              <p><span className="text-muted-foreground font-semibold">Phone:</span> {selectedApp.formData.personalInfo?.phone}</p>
-                              <p><span className="text-muted-foreground font-semibold">College/Dept/Year:</span> {selectedApp.formData.personalInfo?.collegeDeptYear || "N/A"}</p>
-                              <p><span className="text-muted-foreground font-semibold">LinkedIn:</span> <a href={selectedApp.formData.personalInfo?.linkedin} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">{selectedApp.formData.personalInfo?.linkedin || "N/A"}</a></p>
-                              <p><span className="text-muted-foreground font-semibold">GitHub:</span> <a href={selectedApp.formData.personalInfo?.github} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">{selectedApp.formData.personalInfo?.github || "N/A"}</a></p>
+                              <p>
+                                <span className="text-muted-foreground font-semibold">Name:</span>{" "}
+                                {selectedApp.formData.personalInfo?.name}
+                              </p>
+                              <p>
+                                <span className="text-muted-foreground font-semibold">Email:</span>{" "}
+                                {selectedApp.formData.personalInfo?.email}
+                              </p>
+                              <p>
+                                <span className="text-muted-foreground font-semibold">Phone:</span>{" "}
+                                {selectedApp.formData.personalInfo?.phone}
+                              </p>
+                              <p>
+                                <span className="text-muted-foreground font-semibold">College/Dept/Year:</span>{" "}
+                                {selectedApp.formData.personalInfo?.collegeDeptYear || "N/A"}
+                              </p>
+                              <p>
+                                <span className="text-muted-foreground font-semibold">LinkedIn:</span>{" "}
+                                <a
+                                  href={selectedApp.formData.personalInfo?.linkedin}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-primary hover:underline"
+                                >
+                                  {selectedApp.formData.personalInfo?.linkedin || "N/A"}
+                                </a>
+                              </p>
+                              <p>
+                                <span className="text-muted-foreground font-semibold">GitHub:</span>{" "}
+                                <a
+                                  href={selectedApp.formData.personalInfo?.github}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-primary hover:underline"
+                                >
+                                  {selectedApp.formData.personalInfo?.github || "N/A"}
+                                </a>
+                              </p>
                             </div>
                           </div>
 
@@ -2020,13 +2573,36 @@ const AdminDashboard = () => {
                           <div className="space-y-2">
                             <h5 className="font-bold text-slate-800 text-sm">2. Idea Basics & Solution</h5>
                             <div className="pl-3 border-l-2 border-slate-200 space-y-2">
-                              <p><span className="text-muted-foreground font-semibold">Idea Title:</span> <span className="font-bold text-slate-900">{selectedApp.formData.ideaBasics?.title}</span></p>
-                              <p><span className="text-muted-foreground font-semibold">Elevator pitch:</span> {selectedApp.formData.ideaBasics?.elevatorPitch || "N/A"}</p>
-                              <p className="whitespace-pre-wrap"><span className="text-muted-foreground font-semibold">Problem:</span> {selectedApp.formData.ideaBasics?.problemStatement || "N/A"}</p>
-                              <p><span className="text-muted-foreground font-semibold">Target Audience:</span> {selectedApp.formData.ideaBasics?.targetAudience || "N/A"}</p>
-                              <p className="whitespace-pre-wrap"><span className="text-muted-foreground font-semibold">Solution detail:</span> {selectedApp.formData.solutionDetails?.ideaDetails}</p>
-                              <p><span className="text-muted-foreground font-semibold">Key features:</span> {selectedApp.formData.solutionDetails?.keyFeatures}</p>
-                              <p><span className="text-muted-foreground font-semibold">Why will it work:</span> {selectedApp.formData.solutionDetails?.whyWillWork}</p>
+                              <p>
+                                <span className="text-muted-foreground font-semibold">Idea Title:</span>{" "}
+                                <span className="font-bold text-slate-900">
+                                  {selectedApp.formData.ideaBasics?.title}
+                                </span>
+                              </p>
+                              <p>
+                                <span className="text-muted-foreground font-semibold">Elevator pitch:</span>{" "}
+                                {selectedApp.formData.ideaBasics?.elevatorPitch || "N/A"}
+                              </p>
+                              <p className="whitespace-pre-wrap">
+                                <span className="text-muted-foreground font-semibold">Problem:</span>{" "}
+                                {selectedApp.formData.ideaBasics?.problemStatement || "N/A"}
+                              </p>
+                              <p>
+                                <span className="text-muted-foreground font-semibold">Target Audience:</span>{" "}
+                                {selectedApp.formData.ideaBasics?.targetAudience || "N/A"}
+                              </p>
+                              <p className="whitespace-pre-wrap">
+                                <span className="text-muted-foreground font-semibold">Solution detail:</span>{" "}
+                                {selectedApp.formData.solutionDetails?.ideaDetails}
+                              </p>
+                              <p>
+                                <span className="text-muted-foreground font-semibold">Key features:</span>{" "}
+                                {selectedApp.formData.solutionDetails?.keyFeatures}
+                              </p>
+                              <p>
+                                <span className="text-muted-foreground font-semibold">Why will it work:</span>{" "}
+                                {selectedApp.formData.solutionDetails?.whyWillWork}
+                              </p>
                             </div>
                           </div>
 
@@ -2034,11 +2610,29 @@ const AdminDashboard = () => {
                           <div className="space-y-2">
                             <h5 className="font-bold text-slate-800 text-sm">3. Validation & Understanding</h5>
                             <div className="pl-3 border-l-2 border-slate-200 space-y-2">
-                              <p><span className="text-muted-foreground font-semibold">Why does problem exist:</span> {selectedApp.formData.problemUnderstanding?.whyExists}</p>
-                              <p><span className="text-muted-foreground font-semibold">Current Solutions:</span> {selectedApp.formData.problemUnderstanding?.currentSolutions}</p>
-                              <p><span className="text-muted-foreground font-semibold">Current Solutions flaws:</span> {selectedApp.formData.problemUnderstanding?.currentSolutionsCons}</p>
-                              <p><span className="text-muted-foreground font-semibold">Talked to users:</span> {selectedApp.formData.validationLight?.talkedToUsers} {selectedApp.formData.validationLight?.talkedToUsersInsights ? `(Insights: ${selectedApp.formData.validationLight.talkedToUsersInsights})` : ""}</p>
-                              <p><span className="text-muted-foreground font-semibold">Secondary research done:</span> {selectedApp.formData.validationLight?.researchDone || "N/A"}</p>
+                              <p>
+                                <span className="text-muted-foreground font-semibold">Why does problem exist:</span>{" "}
+                                {selectedApp.formData.problemUnderstanding?.whyExists}
+                              </p>
+                              <p>
+                                <span className="text-muted-foreground font-semibold">Current Solutions:</span>{" "}
+                                {selectedApp.formData.problemUnderstanding?.currentSolutions}
+                              </p>
+                              <p>
+                                <span className="text-muted-foreground font-semibold">Current Solutions flaws:</span>{" "}
+                                {selectedApp.formData.problemUnderstanding?.currentSolutionsCons}
+                              </p>
+                              <p>
+                                <span className="text-muted-foreground font-semibold">Talked to users:</span>{" "}
+                                {selectedApp.formData.validationLight?.talkedToUsers}{" "}
+                                {selectedApp.formData.validationLight?.talkedToUsersInsights
+                                  ? `(Insights: ${selectedApp.formData.validationLight.talkedToUsersInsights})`
+                                  : ""}
+                              </p>
+                              <p>
+                                <span className="text-muted-foreground font-semibold">Secondary research done:</span>{" "}
+                                {selectedApp.formData.validationLight?.researchDone || "N/A"}
+                              </p>
                             </div>
                           </div>
 
@@ -2046,11 +2640,29 @@ const AdminDashboard = () => {
                           <div className="space-y-2">
                             <h5 className="font-bold text-slate-800 text-sm">4. Team, commitment & support</h5>
                             <div className="pl-3 border-l-2 border-slate-200 space-y-2">
-                              <p><span className="text-muted-foreground font-semibold">Team layout:</span> {selectedApp.formData.teamCollaboration?.teamType} {selectedApp.formData.teamCollaboration?.lookingForCofounders === "Yes" ? "(Looking for Co-founders)" : ""}</p>
-                              <p><span className="text-muted-foreground font-semibold">Preferred roles:</span> {selectedApp.formData.teamCollaboration?.preferredRoles || "N/A"}</p>
-                              <p><span className="text-muted-foreground font-semibold">Commitment:</span> {selectedApp.formData.interestCommitment?.hoursPerWeek} hours per week</p>
-                              <p><span className="text-muted-foreground font-semibold">Incubation Support Needed:</span> {(selectedApp.formData.supportNeeded?.supportOptions || []).join(", ") || "N/A"}</p>
-                              <p><span className="text-muted-foreground font-semibold">Selection Pitch:</span> {selectedApp.formData.finalFilter?.whySelect}</p>
+                              <p>
+                                <span className="text-muted-foreground font-semibold">Team layout:</span>{" "}
+                                {selectedApp.formData.teamCollaboration?.teamType}{" "}
+                                {selectedApp.formData.teamCollaboration?.lookingForCofounders === "Yes"
+                                  ? "(Looking for Co-founders)"
+                                  : ""}
+                              </p>
+                              <p>
+                                <span className="text-muted-foreground font-semibold">Preferred roles:</span>{" "}
+                                {selectedApp.formData.teamCollaboration?.preferredRoles || "N/A"}
+                              </p>
+                              <p>
+                                <span className="text-muted-foreground font-semibold">Commitment:</span>{" "}
+                                {selectedApp.formData.interestCommitment?.hoursPerWeek} hours per week
+                              </p>
+                              <p>
+                                <span className="text-muted-foreground font-semibold">Incubation Support Needed:</span>{" "}
+                                {(selectedApp.formData.supportNeeded?.supportOptions || []).join(", ") || "N/A"}
+                              </p>
+                              <p>
+                                <span className="text-muted-foreground font-semibold">Selection Pitch:</span>{" "}
+                                {selectedApp.formData.finalFilter?.whySelect}
+                              </p>
                             </div>
                           </div>
                         </div>
@@ -2074,9 +2686,11 @@ const AdminDashboard = () => {
                       <Label htmlFor="statusSelect">Application status</Label>
                       <Select
                         value={statusForm.status}
-                        onValueChange={(v) => setStatusForm(prev => ({ ...prev, status: v }))}
+                        onValueChange={(v) => setStatusForm((prev) => ({ ...prev, status: v }))}
                       >
-                        <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                        <SelectTrigger className="mt-1">
+                          <SelectValue />
+                        </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="Submitted">Submitted</SelectItem>
                           <SelectItem value="Under Review">Under Review</SelectItem>
@@ -2096,7 +2710,7 @@ const AdminDashboard = () => {
                         id="statusNote"
                         required
                         value={statusForm.note}
-                        onChange={(e) => setStatusForm(prev => ({ ...prev, note: e.target.value }))}
+                        onChange={(e) => setStatusForm((prev) => ({ ...prev, note: e.target.value }))}
                         placeholder="e.g. Incubation review completed, scheduled interview for 22nd Aug..."
                         rows={3}
                         className="mt-1"
@@ -2106,11 +2720,17 @@ const AdminDashboard = () => {
                 )}
 
                 <DialogFooter className="border-t pt-4">
-                  <Button variant="outline" onClick={() => setStatusDialogOpen(false)}>Cancel</Button>
+                  <Button variant="outline" onClick={() => setStatusDialogOpen(false)}>
+                    Cancel
+                  </Button>
                   <Button
                     onClick={async () => {
                       if (!statusForm.note.trim()) {
-                        toast({ title: "Required Field", description: "Please enter a timeline note.", variant: "destructive" });
+                        toast({
+                          title: "Required Field",
+                          description: "Please enter a timeline note.",
+                          variant: "destructive",
+                        });
                         return;
                       }
                       try {
@@ -2151,7 +2771,10 @@ const AdminDashboard = () => {
                         onChange={(e) => setPublishForm((prev: any) => ({ ...prev, published: e.target.checked }))}
                         className="w-4 h-4 rounded border-border"
                       />
-                      <label htmlFor="publishCheck" className="font-semibold cursor-pointer select-none text-foreground">
+                      <label
+                        htmlFor="publishCheck"
+                        className="font-semibold cursor-pointer select-none text-foreground"
+                      >
                         Publish to Public Directory
                       </label>
                     </div>
@@ -2161,7 +2784,9 @@ const AdminDashboard = () => {
                         value={publishForm.publishedCategory}
                         onValueChange={(v) => setPublishForm((prev: any) => ({ ...prev, publishedCategory: v }))}
                       >
-                        <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                        <SelectTrigger className="mt-1">
+                          <SelectValue />
+                        </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="Student">Student Startup</SelectItem>
                           <SelectItem value="Faculty">Faculty Startup</SelectItem>
@@ -2171,24 +2796,40 @@ const AdminDashboard = () => {
                   </div>
 
                   <div className="border border-border p-4 rounded-xl space-y-4 bg-slate-50">
-                    <span className="text-xs font-bold text-slate-700 block uppercase border-b pb-1">Public Startup Profile details</span>
-                    
+                    <span className="text-xs font-bold text-slate-700 block uppercase border-b pb-1">
+                      Public Startup Profile details
+                    </span>
+
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        <Label htmlFor="pubName" className="text-xs font-semibold">Startup Name *</Label>
+                        <Label htmlFor="pubName" className="text-xs font-semibold">
+                          Startup Name *
+                        </Label>
                         <Input
                           id="pubName"
                           value={publishForm.publicProfile.startupName}
-                          onChange={(e) => setPublishForm((prev: any) => ({ ...prev, publicProfile: { ...prev.publicProfile, startupName: e.target.value } }))}
+                          onChange={(e) =>
+                            setPublishForm((prev: any) => ({
+                              ...prev,
+                              publicProfile: { ...prev.publicProfile, startupName: e.target.value },
+                            }))
+                          }
                           className="mt-1 bg-white h-9 text-xs"
                         />
                       </div>
                       <div>
-                        <Label htmlFor="pubFounder" className="text-xs font-semibold">Founder Names *</Label>
+                        <Label htmlFor="pubFounder" className="text-xs font-semibold">
+                          Founder Names *
+                        </Label>
                         <Input
                           id="pubFounder"
                           value={publishForm.publicProfile.founder}
-                          onChange={(e) => setPublishForm((prev: any) => ({ ...prev, publicProfile: { ...prev.publicProfile, founder: e.target.value } }))}
+                          onChange={(e) =>
+                            setPublishForm((prev: any) => ({
+                              ...prev,
+                              publicProfile: { ...prev.publicProfile, founder: e.target.value },
+                            }))
+                          }
                           className="mt-1 bg-white h-9 text-xs"
                         />
                       </div>
@@ -2196,33 +2837,54 @@ const AdminDashboard = () => {
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        <Label htmlFor="pubSector" className="text-xs font-semibold">Venture Sector *</Label>
+                        <Label htmlFor="pubSector" className="text-xs font-semibold">
+                          Venture Sector *
+                        </Label>
                         <Input
                           id="pubSector"
                           value={publishForm.publicProfile.sector}
-                          onChange={(e) => setPublishForm((prev: any) => ({ ...prev, publicProfile: { ...prev.publicProfile, sector: e.target.value } }))}
+                          onChange={(e) =>
+                            setPublishForm((prev: any) => ({
+                              ...prev,
+                              publicProfile: { ...prev.publicProfile, sector: e.target.value },
+                            }))
+                          }
                           placeholder="e.g. AI / EdTech"
                           className="mt-1 bg-white h-9 text-xs"
                         />
                       </div>
                       <div>
-                        <Label htmlFor="pubStage" className="text-xs font-semibold">Current Stage *</Label>
+                        <Label htmlFor="pubStage" className="text-xs font-semibold">
+                          Current Stage *
+                        </Label>
                         <Input
                           id="pubStage"
                           value={publishForm.publicProfile.currentStage}
-                          onChange={(e) => setPublishForm((prev: any) => ({ ...prev, publicProfile: { ...prev.publicProfile, currentStage: e.target.value } }))}
+                          onChange={(e) =>
+                            setPublishForm((prev: any) => ({
+                              ...prev,
+                              publicProfile: { ...prev.publicProfile, currentStage: e.target.value },
+                            }))
+                          }
                           className="mt-1 bg-white h-9 text-xs"
                         />
                       </div>
                     </div>
 
                     <div>
-                      <Label htmlFor="pubLogo" className="text-xs font-semibold">Logo Image URL</Label>
+                      <Label htmlFor="pubLogo" className="text-xs font-semibold">
+                        Logo Image URL
+                      </Label>
                       <div className="flex gap-2 mt-1">
                         <Input
                           id="pubLogo"
                           value={publishForm.publicProfile.logo}
-                          onChange={(e) => setPublishForm((prev: any) => ({ ...prev, publicProfile: { ...prev.publicProfile, logo: e.target.value } }))}
+                          onChange={(e) =>
+                            setPublishForm((prev: any) => ({
+                              ...prev,
+                              publicProfile: { ...prev.publicProfile, logo: e.target.value },
+                            }))
+                          }
                           placeholder="https://..."
                           className="bg-white h-9 text-xs flex-grow"
                         />
@@ -2237,7 +2899,7 @@ const AdminDashboard = () => {
                               if (res && res.url) {
                                 setPublishForm((prev: any) => ({
                                   ...prev,
-                                  publicProfile: { ...prev.publicProfile, logo: res.url }
+                                  publicProfile: { ...prev.publicProfile, logo: res.url },
                                 }));
                                 toast({ title: "Logo Uploaded!" });
                               }
@@ -2251,32 +2913,53 @@ const AdminDashboard = () => {
                     </div>
 
                     <div>
-                      <Label htmlFor="pubDesc" className="text-xs font-semibold">Short Summary description *</Label>
+                      <Label htmlFor="pubDesc" className="text-xs font-semibold">
+                        Short Summary description *
+                      </Label>
                       <Input
                         id="pubDesc"
                         value={publishForm.publicProfile.shortDescription}
-                        onChange={(e) => setPublishForm((prev: any) => ({ ...prev, publicProfile: { ...prev.publicProfile, shortDescription: e.target.value } }))}
+                        onChange={(e) =>
+                          setPublishForm((prev: any) => ({
+                            ...prev,
+                            publicProfile: { ...prev.publicProfile, shortDescription: e.target.value },
+                          }))
+                        }
                         className="mt-1 bg-white h-9 text-xs"
                       />
                     </div>
 
                     <div>
-                      <Label htmlFor="pubProblem" className="text-xs font-semibold">Problem Solved</Label>
+                      <Label htmlFor="pubProblem" className="text-xs font-semibold">
+                        Problem Solved
+                      </Label>
                       <Textarea
                         id="pubProblem"
                         value={publishForm.publicProfile.problem}
-                        onChange={(e) => setPublishForm((prev: any) => ({ ...prev, publicProfile: { ...prev.publicProfile, problem: e.target.value } }))}
+                        onChange={(e) =>
+                          setPublishForm((prev: any) => ({
+                            ...prev,
+                            publicProfile: { ...prev.publicProfile, problem: e.target.value },
+                          }))
+                        }
                         rows={2}
                         className="mt-1 bg-white text-xs"
                       />
                     </div>
 
                     <div>
-                      <Label htmlFor="pubSolution" className="text-xs font-semibold">Solution Provided</Label>
+                      <Label htmlFor="pubSolution" className="text-xs font-semibold">
+                        Solution Provided
+                      </Label>
                       <Textarea
                         id="pubSolution"
                         value={publishForm.publicProfile.solution}
-                        onChange={(e) => setPublishForm((prev: any) => ({ ...prev, publicProfile: { ...prev.publicProfile, solution: e.target.value } }))}
+                        onChange={(e) =>
+                          setPublishForm((prev: any) => ({
+                            ...prev,
+                            publicProfile: { ...prev.publicProfile, solution: e.target.value },
+                          }))
+                        }
                         rows={2}
                         className="mt-1 bg-white text-xs"
                       />
@@ -2284,20 +2967,34 @@ const AdminDashboard = () => {
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        <Label htmlFor="pubWeb" className="text-xs font-semibold">Website URL</Label>
+                        <Label htmlFor="pubWeb" className="text-xs font-semibold">
+                          Website URL
+                        </Label>
                         <Input
                           id="pubWeb"
                           value={publishForm.publicProfile.website}
-                          onChange={(e) => setPublishForm((prev: any) => ({ ...prev, publicProfile: { ...prev.publicProfile, website: e.target.value } }))}
+                          onChange={(e) =>
+                            setPublishForm((prev: any) => ({
+                              ...prev,
+                              publicProfile: { ...prev.publicProfile, website: e.target.value },
+                            }))
+                          }
                           className="mt-1 bg-white h-9 text-xs"
                         />
                       </div>
                       <div>
-                        <Label htmlFor="pubIncInfo" className="text-xs font-semibold">Incubation details (optional)</Label>
+                        <Label htmlFor="pubIncInfo" className="text-xs font-semibold">
+                          Incubation details (optional)
+                        </Label>
                         <Input
                           id="pubIncInfo"
                           value={publishForm.publicProfile.incubationInfo}
-                          onChange={(e) => setPublishForm((prev: any) => ({ ...prev, publicProfile: { ...prev.publicProfile, incubationInfo: e.target.value } }))}
+                          onChange={(e) =>
+                            setPublishForm((prev: any) => ({
+                              ...prev,
+                              publicProfile: { ...prev.publicProfile, incubationInfo: e.target.value },
+                            }))
+                          }
                           placeholder="e.g. Incubated under CMRIT HI scheme"
                           className="mt-1 bg-white h-9 text-xs"
                         />
@@ -2307,7 +3004,9 @@ const AdminDashboard = () => {
                 </div>
 
                 <DialogFooter className="border-t pt-4">
-                  <Button variant="outline" onClick={() => setPublishingDialogOpen(false)}>Cancel</Button>
+                  <Button variant="outline" onClick={() => setPublishingDialogOpen(false)}>
+                    Cancel
+                  </Button>
                   <Button
                     onClick={async () => {
                       try {

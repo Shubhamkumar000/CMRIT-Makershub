@@ -28,7 +28,8 @@ export async function createBooking(userId: Types.ObjectId, input: CreateBooking
 export const listBookingsForUser = (userId: Types.ObjectId) =>
   BookingModel.find({ userId }).sort({ createdAt: -1 }).select(MY_BOOKING_FIELDS);
 
-export const listAllBookings = () => BookingModel.find().populate("userId", USER_SUMMARY_FIELDS).sort({ createdAt: -1 });
+export const listAllBookings = () =>
+  BookingModel.find().populate("userId", USER_SUMMARY_FIELDS).sort({ createdAt: -1 });
 
 export async function updateBookingStatus(id: string, input: UpdateBookingStatusInput) {
   // Only the fields that were sent are changed.

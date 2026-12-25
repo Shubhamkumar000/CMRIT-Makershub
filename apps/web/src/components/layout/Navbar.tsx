@@ -135,7 +135,13 @@ const Navbar = () => {
                       <button
                         onClick={() => {
                           setLoginMenuOpen(false);
-                          navigate(user.role === "admin" ? "/admin/dashboard" : user.role === "msme" ? "/msme/dashboard" : "/student/dashboard");
+                          navigate(
+                            user.role === "admin"
+                              ? "/admin/dashboard"
+                              : user.role === "msme"
+                                ? "/msme/dashboard"
+                                : "/student/dashboard",
+                          );
                         }}
                         className="w-full rounded px-3 py-2 text-left text-sm font-medium text-foreground transition-colors hover:bg-accent"
                       >
@@ -273,7 +279,13 @@ const Navbar = () => {
                     onClick={() => {
                       setOpen(false);
                       setMobileLoginOpen(false);
-                      navigate(user.role === "admin" ? "/admin/dashboard" : user.role === "msme" ? "/msme/dashboard" : "/student/dashboard");
+                      navigate(
+                        user.role === "admin"
+                          ? "/admin/dashboard"
+                          : user.role === "msme"
+                            ? "/msme/dashboard"
+                            : "/student/dashboard",
+                      );
                     }}
                     className="block w-full py-2 text-left text-sm font-medium text-[#1b4353]/80 hover:text-primary pl-4"
                   >

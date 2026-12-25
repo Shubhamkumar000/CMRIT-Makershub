@@ -20,6 +20,16 @@ startupRouter.get("/public/:id", startups.getPublic);
 const admin = [authenticate, requireAdmin];
 startupRouter.get("/admin", ...admin, startups.adminList);
 startupRouter.get("/admin/:id", ...admin, startups.adminGet);
-startupRouter.put("/admin/:id/status", ...admin, validateBody(updateApplicationStatusSchema), startups.adminUpdateStatus);
+startupRouter.put(
+  "/admin/:id/status",
+  ...admin,
+  validateBody(updateApplicationStatusSchema),
+  startups.adminUpdateStatus,
+);
 startupRouter.put("/admin/:id/notes", ...admin, validateBody(updateApplicationNotesSchema), startups.adminUpdateNotes);
-startupRouter.put("/admin/:id/publish", ...admin, validateBody(updateApplicationPublishSchema), startups.adminUpdatePublishing);
+startupRouter.put(
+  "/admin/:id/publish",
+  ...admin,
+  validateBody(updateApplicationPublishSchema),
+  startups.adminUpdatePublishing,
+);

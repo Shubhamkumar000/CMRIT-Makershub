@@ -23,11 +23,18 @@ describe("inventory management", () => {
     const res = await addItem();
     expect(res.status).toBe(201);
     expect(res.body.message).toBe("Inventory item added successfully");
-    expect(res.body.inventory).toMatchObject({ name: "Creality Ender 3", category: "general", status: "available", image: "" });
+    expect(res.body.inventory).toMatchObject({
+      name: "Creality Ender 3",
+      category: "general",
+      status: "available",
+      image: "",
+    });
   });
 
   it("forbids non-admins and validates input", async () => {
-    expect((await ctx.api.post("/api/inventory").set(bearer(studentToken)).send(validInventoryItem())).status).toBe(403);
+    expect((await ctx.api.post("/api/inventory").set(bearer(studentToken)).send(validInventoryItem())).status).toBe(
+      403,
+    );
     const badFee = await addItem({ fee: "abc" });
     expect(badFee.status).toBe(400);
     expect(badFee.body.errors[0].msg).toBe("Fee must be a number");
@@ -54,7 +61,9 @@ describe("inventory management", () => {
     expect(updated.status).toBe(200);
     expect(updated.body.message).toBe("Inventory item updated successfully");
     expect(updated.body.inventory.fee).toBe(175);
-    expect((await ctx.api.put(`/api/inventory/${newObjectId()}`).set(bearer(adminToken)).send({ fee: 1 })).status).toBe(404);
+    expect((await ctx.api.put(`/api/inventory/${newObjectId()}`).set(bearer(adminToken)).send({ fee: 1 })).status).toBe(
+      404,
+    );
 
     const deleted = await ctx.api.delete(`/api/inventory/${id}`).set(bearer(adminToken));
     expect(deleted.status).toBe(200);

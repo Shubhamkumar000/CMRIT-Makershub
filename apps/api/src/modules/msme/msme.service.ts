@@ -83,7 +83,10 @@ export async function onboard(user: UserDocument, input: OnboardMsmeInput) {
     );
   }
 
-  await notifications.notifyAdmins({ message: `New MSME Onboarding request: "${input.businessName}"`, type: "msme_created" });
+  await notifications.notifyAdmins({
+    message: `New MSME Onboarding request: "${input.businessName}"`,
+    type: "msme_created",
+  });
 
   return msme;
 }

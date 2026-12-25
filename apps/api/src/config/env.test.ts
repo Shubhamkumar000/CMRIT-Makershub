@@ -47,7 +47,12 @@ describe("parseConfig", () => {
   });
 
   it("allows development without CORS_ORIGINS and parses lists", () => {
-    const config = parseConfig({ ...valid, NODE_ENV: "development", CORS_ORIGINS: " https://a.com , https://b.com ,", DNS_SERVERS: "8.8.8.8,1.1.1.1" });
+    const config = parseConfig({
+      ...valid,
+      NODE_ENV: "development",
+      CORS_ORIGINS: " https://a.com , https://b.com ,",
+      DNS_SERVERS: "8.8.8.8,1.1.1.1",
+    });
     expect(config.corsOrigins).toEqual(["https://a.com", "https://b.com"]);
     expect(config.dnsServers).toEqual(["8.8.8.8", "1.1.1.1"]);
   });

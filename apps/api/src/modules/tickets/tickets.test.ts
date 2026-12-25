@@ -37,9 +37,15 @@ describe("POST /api/tickets", () => {
       assignedTo: "",
     });
 
-    const notifications = await ctx.db.collection("notifications").find({ ticketId: { $exists: true } }).toArray();
+    const notifications = await ctx.db
+      .collection("notifications")
+      .find({ ticketId: { $exists: true } })
+      .toArray();
     const adminNotice = notifications.find((n) => String(n.userId) === adminId);
-    expect(adminNotice).toMatchObject({ type: "ticket_created", message: `New ticket: "Laser not firing" from Asha Rao` });
+    expect(adminNotice).toMatchObject({
+      type: "ticket_created",
+      message: `New ticket: "Laser not firing" from Asha Rao`,
+    });
   });
 
   it("validates input and requires a student or MSME user", async () => {
@@ -81,13 +87,18 @@ describe("PATCH /api/tickets/:id/status", () => {
     expect(res.body.message).toBe("Ticket updated successfully");
     expect(res.body.ticket).toMatchObject({ status: "resolved", assignedTo: "Lab Assistant" });
 
-    const notice = await ctx.db.collection("notifications").findOne({ userId: { $exists: true }, type: "ticket_resolved" });
+    const notice = await ctx.db
+      .collection("notifications")
+      .findOne({ userId: { $exists: true }, type: "ticket_resolved" });
     expect(notice!.message).toBe(`Your ticket "Laser not firing" has been resolved!`);
   });
 
   it("KNOWN BUG (Phase 3.2): moving to in-progress updates the ticket but responds with an error", async () => {
     const id = (await createTicket()).body.ticket._id;
-    const res = await ctx.api.patch(`/api/tickets/${id}/status`).set(bearer(adminToken)).send({ status: "in-progress" });
+    const res = await ctx.api
+      .patch(`/api/tickets/${id}/status`)
+      .set(bearer(adminToken))
+      .send({ status: "in-progress" });
     expect(res.status).toBeGreaterThanOrEqual(400);
     const stored = await ctx.db.collection("tickets").findOne({ title: "Laser not firing", status: "in-progress" });
     expect(stored).not.toBeNull();
@@ -98,8 +109,13 @@ describe("PATCH /api/tickets/:id/status", () => {
     const invalid = await ctx.api.patch(`/api/tickets/${id}/status`).set(bearer(adminToken)).send({ status: "closed" });
     expect(invalid.status).toBe(400);
     expect(invalid.body.errors[0].msg).toBe("Invalid status");
-    expect((await ctx.api.patch(`/api/tickets/${id}/status`).set(bearer(student.token)).send({ status: "resolved" })).status).toBe(403);
-    expect((await ctx.api.patch(`/api/tickets/${newObjectId()}/status`).set(bearer(adminToken)).send({ status: "open" })).status).toBe(404);
+    expect(
+      (await ctx.api.patch(`/api/tickets/${id}/status`).set(bearer(student.token)).send({ status: "resolved" })).status,
+    ).toBe(403);
+    expect(
+      (await ctx.api.patch(`/api/tickets/${newObjectId()}/status`).set(bearer(adminToken)).send({ status: "open" }))
+        .status,
+    ).toBe(404);
   });
 });
 

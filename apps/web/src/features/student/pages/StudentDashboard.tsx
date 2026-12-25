@@ -1,6 +1,17 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, LogOut, Plus, Bell, AlertCircle, Clock, CheckCircle2, Calendar, Download, Lightbulb } from "lucide-react";
+import {
+  ArrowLeft,
+  LogOut,
+  Plus,
+  Bell,
+  AlertCircle,
+  Clock,
+  CheckCircle2,
+  Calendar,
+  Download,
+  Lightbulb,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -74,7 +85,7 @@ const StudentDashboard = () => {
           ticketsAPI.getMyTickets(),
           bookingsAPI.getMyBookings(),
           notificationsAPI.getUnreadCount(),
-          startupsAPI.getMyApplication().catch(() => ({ application: null }))
+          startupsAPI.getMyApplication().catch(() => ({ application: null })),
         ]);
 
         const normalizedTickets: Ticket[] = (ticketsRes.tickets || []).map((t: any) => ({
@@ -83,7 +94,7 @@ const StudentDashboard = () => {
           equipment: t.equipment,
           description: t.description,
           status: t.status,
-          createdAt: t.createdAt
+          createdAt: t.createdAt,
         }));
 
         const normalizedBookings: Booking[] = (bookingsRes.bookings || []).map((b: any) => ({
@@ -94,7 +105,7 @@ const StudentDashboard = () => {
           date: b.date,
           status: b.status,
           paymentStatus: b.paymentStatus,
-          createdAt: b.createdAt
+          createdAt: b.createdAt,
         }));
 
         setTickets(normalizedTickets);
@@ -160,14 +171,20 @@ const StudentDashboard = () => {
       doc.setFont("helvetica", "normal");
       doc.setFontSize(11);
       let y = 70;
-      doc.text(`Name: ${user.name}`, 20, y); y += 8;
-      doc.text(`Phone: ${user.phone || "N/A"}`, 20, y); y += 8;
-      doc.text(`Email: ${user.email}`, 20, y); y += 8;
+      doc.text(`Name: ${user.name}`, 20, y);
+      y += 8;
+      doc.text(`Phone: ${user.phone || "N/A"}`, 20, y);
+      y += 8;
+      doc.text(`Email: ${user.email}`, 20, y);
+      y += 8;
       if (isCmrit) {
-        doc.text(`USN: ${user.usn || "N/A"}`, 20, y); y += 8;
-        doc.text(`Branch: ${user.branch || "N/A"}`, 20, y); y += 8;
+        doc.text(`USN: ${user.usn || "N/A"}`, 20, y);
+        y += 8;
+        doc.text(`Branch: ${user.branch || "N/A"}`, 20, y);
+        y += 8;
       }
-      doc.text(`Student Type: ${isCmrit ? "CMRIT Student" : "External"}`, 20, y); y += 16;
+      doc.text(`Student Type: ${isCmrit ? "CMRIT Student" : "External"}`, 20, y);
+      y += 16;
 
       // Table Header
       doc.setFillColor(243, 244, 246);
@@ -176,21 +193,25 @@ const StudentDashboard = () => {
       doc.setFontSize(10);
       doc.text("Description", 25, y + 7);
       doc.text("Qty", 120, y + 7);
-      doc.text("Amount", 155, y + 7); y += 14;
-      
+      doc.text("Amount", 155, y + 7);
+      y += 14;
+
       // Table Row
       doc.setFont("helvetica", "normal");
       doc.text(`${serviceName} Booking`, 25, y + 4);
       doc.text("1", 125, y + 4);
-      doc.text(`Rs. ${fee}`, 155, y + 4); y += 10;
-      doc.line(20, y, 190, y); y += 8;
-      
+      doc.text(`Rs. ${fee}`, 155, y + 4);
+      y += 10;
+      doc.line(20, y, 190, y);
+      y += 8;
+
       // Total
       doc.setFont("helvetica", "bold");
       doc.setFontSize(12);
       doc.text("Total:", 120, y);
-      doc.text(`Rs. ${fee}`, 155, y); y += 20;
-      
+      doc.text(`Rs. ${fee}`, 155, y);
+      y += 20;
+
       // Footer
       doc.setFont("helvetica", "italic");
       doc.setFontSize(9);
@@ -212,20 +233,34 @@ const StudentDashboard = () => {
       <div className="bg-primary text-primary-foreground py-4">
         <div className="max-w-5xl mx-auto px-4 flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <button onClick={() => navigate("/")} className="hover:opacity-80"><ArrowLeft size={22} /></button>
+            <button onClick={() => navigate("/")} className="hover:opacity-80">
+              <ArrowLeft size={22} />
+            </button>
             <h1 className="text-xl font-bold">MakerSpace Dashboard</h1>
           </div>
           <div className="flex items-center gap-3">
             <button onClick={handleMarkRead} className="relative hover:opacity-80">
               <Bell size={20} />
               {unread > 0 && (
-                <span className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">{unread}</span>
+                <span className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
+                  {unread}
+                </span>
               )}
             </button>
-            <Button size="sm" variant="outline" onClick={() => navigate("/student/report")} className="bg-black/20 text-white border-white/45 hover:bg-black/35 hover:text-white gap-1.5 shadow-sm">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => navigate("/student/report")}
+              className="bg-black/20 text-white border-white/45 hover:bg-black/35 hover:text-white gap-1.5 shadow-sm"
+            >
               <Plus size={16} /> Report Issue
             </Button>
-            <Button size="sm" variant="outline" onClick={handleLogout} className="bg-black/20 text-white border-white/45 hover:bg-black/35 hover:text-white gap-1.5 shadow-sm">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={handleLogout}
+              className="bg-black/20 text-white border-white/45 hover:bg-black/35 hover:text-white gap-1.5 shadow-sm"
+            >
               <LogOut size={16} /> Logout
             </Button>
           </div>
@@ -234,7 +269,8 @@ const StudentDashboard = () => {
 
       <div className="max-w-5xl mx-auto px-4 py-8">
         <p className="text-muted-foreground mb-6">
-          Welcome back, <span className="font-semibold text-foreground">{user.name}</span>! Track your equipment bookings and support requests below.
+          Welcome back, <span className="font-semibold text-foreground">{user.name}</span>! Track your equipment
+          bookings and support requests below.
         </p>
 
         {/* Tab selection */}
@@ -271,13 +307,15 @@ const StudentDashboard = () => {
           </button>
         </div>
 
-        {activeTab === "bookings" && (
-          bookings.length === 0 ? (
+        {activeTab === "bookings" &&
+          (bookings.length === 0 ? (
             <div className="text-center py-20 text-muted-foreground">
               <Calendar size={48} className="mx-auto mb-4 opacity-40" />
               <p className="text-lg font-medium">No bookings yet</p>
               <p className="text-sm mb-4">Book a 3D printing or equipment service to get started.</p>
-              <Button onClick={() => navigate("/")} className="gap-2">Book a Service</Button>
+              <Button onClick={() => navigate("/")} className="gap-2">
+                Book a Service
+              </Button>
             </div>
           ) : (
             <div className="space-y-3">
@@ -292,15 +330,15 @@ const StudentDashboard = () => {
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <h3 className="font-bold text-foreground text-lg leading-snug">{b.serviceName}</h3>
-                          <Badge variant="outline" className="text-xs font-mono">{b.invoiceNumber}</Badge>
+                          <Badge variant="outline" className="text-xs font-mono">
+                            {b.invoiceNumber}
+                          </Badge>
                         </div>
                         <p className="text-sm text-muted-foreground mt-1.5 flex items-center gap-1.5">
                           <Calendar size={14} className="opacity-70" /> Booked on: {b.date}
                         </p>
                         <div className="flex items-center gap-3 mt-3 flex-wrap">
-                          <div className="flex items-center gap-1 text-sm font-bold text-primary">
-                            ₹{b.fee}
-                          </div>
+                          <div className="flex items-center gap-1 text-sm font-bold text-primary">₹{b.fee}</div>
                           <Badge className={`${statusCfg.color} border gap-1 text-xs px-2 py-0.5`}>
                             <StatusIcon size={12} /> {statusCfg.label}
                           </Badge>
@@ -324,55 +362,61 @@ const StudentDashboard = () => {
                 );
               })}
             </div>
-          )
-        )}
+          ))}
 
-        {activeTab === "tickets" && (
-          tickets.length === 0 ? (
+        {activeTab === "tickets" &&
+          (tickets.length === 0 ? (
             <div className="text-center py-20 text-muted-foreground">
               <AlertCircle size={48} className="mx-auto mb-4 opacity-40" />
               <p className="text-lg font-medium">No tickets yet</p>
               <p className="text-sm mb-4">Report an issue to get started.</p>
-              <Button onClick={() => navigate("/student/report")} className="gap-2"><Plus size={16} /> Report Issue</Button>
+              <Button onClick={() => navigate("/student/report")} className="gap-2">
+                <Plus size={16} /> Report Issue
+              </Button>
             </div>
           ) : (
             <div className="space-y-3">
-              {tickets.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).map((t) => {
-                const cfg = statusConfig[t.status];
-                const Icon = cfg.icon;
-                return (
-                  <Card key={t.id} className="border-border">
-                    <CardContent className="p-4 flex items-start justify-between gap-4">
-                      <div className="flex-1 min-w-0">
-                        <h3 className="font-semibold text-foreground truncate">{t.title}</h3>
-                        <p className="text-sm text-muted-foreground mt-0.5">{t.equipment}</p>
-                        <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{t.description}</p>
-                        <p className="text-xs text-muted-foreground mt-2">
-                          {new Date(t.createdAt).toLocaleDateString()} · {new Date(t.createdAt).toLocaleTimeString()}
-                        </p>
-                      </div>
-                      <Badge className={`${cfg.color} border gap-1 shrink-0`}>
-                        <Icon size={12} /> {cfg.label}
-                      </Badge>
-                    </CardContent>
-                  </Card>
-                );
-              })}
+              {tickets
+                .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+                .map((t) => {
+                  const cfg = statusConfig[t.status];
+                  const Icon = cfg.icon;
+                  return (
+                    <Card key={t.id} className="border-border">
+                      <CardContent className="p-4 flex items-start justify-between gap-4">
+                        <div className="flex-1 min-w-0">
+                          <h3 className="font-semibold text-foreground truncate">{t.title}</h3>
+                          <p className="text-sm text-muted-foreground mt-0.5">{t.equipment}</p>
+                          <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{t.description}</p>
+                          <p className="text-xs text-muted-foreground mt-2">
+                            {new Date(t.createdAt).toLocaleDateString()} · {new Date(t.createdAt).toLocaleTimeString()}
+                          </p>
+                        </div>
+                        <Badge className={`${cfg.color} border gap-1 shrink-0`}>
+                          <Icon size={12} /> {cfg.label}
+                        </Badge>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
             </div>
-          )
-        )}
+          ))}
 
-        {activeTab === "incubation" && (
-          !startupApp ? (
+        {activeTab === "incubation" &&
+          (!startupApp ? (
             <div className="bg-card border rounded-2xl p-8 text-center space-y-4 shadow-sm">
               <div className="w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center mx-auto border border-primary/20">
                 <Lightbulb size={24} />
               </div>
               <h3 className="font-bold text-lg text-foreground">Apply for CMRIT Incubation</h3>
               <p className="text-sm text-muted-foreground max-w-sm mx-auto leading-relaxed">
-                Got a startup or budding idea? Turn it into a reality with mentorship, lab facilities and funding support from the CMRIT Incubation Center.
+                Got a startup or budding idea? Turn it into a reality with mentorship, lab facilities and funding
+                support from the CMRIT Incubation Center.
               </p>
-              <Button onClick={() => navigate("/apply/startup")} className="px-6 py-4.5 rounded-xl font-bold gap-1.5 shadow">
+              <Button
+                onClick={() => navigate("/apply/startup")}
+                className="px-6 py-4.5 rounded-xl font-bold gap-1.5 shadow"
+              >
                 Start Incubation Application
               </Button>
             </div>
@@ -402,53 +446,58 @@ const StudentDashboard = () => {
 
               {/* Progress Tracker */}
               <div className="bg-card border rounded-2xl p-6 shadow-sm space-y-4">
-                <h4 className="font-bold text-foreground text-sm uppercase tracking-wide">Application Tracking Progress</h4>
+                <h4 className="font-bold text-foreground text-sm uppercase tracking-wide">
+                  Application Tracking Progress
+                </h4>
                 <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pt-2">
-                  {[
-                    "Submitted",
-                    "Under Review",
-                    "Shortlisted",
-                    "Interview / Discussion",
-                    "Approved",
-                    "Incubated"
-                  ].map((step, idx) => {
-                    const statusSequence = [
-                      "Submitted",
-                      "Under Review",
-                      "Shortlisted",
-                      "Interview / Discussion",
-                      "Approved",
-                      "Incubated"
-                    ];
-                    const currentIdx = statusSequence.indexOf(startupApp.status);
-                    
-                    let stepColor = "text-muted-foreground border-slate-200 bg-slate-50";
-                    if (step === startupApp.status) {
-                      stepColor = "text-green-700 border-green-300 bg-green-50 font-bold scale-105 shadow-sm";
-                    } else if (statusSequence.indexOf(step) < currentIdx && currentIdx !== -1) {
-                      stepColor = "text-primary border-primary bg-primary/5 font-semibold";
-                    } else if (startupApp.status === "Rejected" && idx === 0) {
-                      stepColor = "text-red-700 border-red-300 bg-red-50";
-                    }
+                  {["Submitted", "Under Review", "Shortlisted", "Interview / Discussion", "Approved", "Incubated"].map(
+                    (step, idx) => {
+                      const statusSequence = [
+                        "Submitted",
+                        "Under Review",
+                        "Shortlisted",
+                        "Interview / Discussion",
+                        "Approved",
+                        "Incubated",
+                      ];
+                      const currentIdx = statusSequence.indexOf(startupApp.status);
 
-                    return (
-                      <div key={step} className="flex items-center gap-2.5 w-full md:w-auto">
-                        <div className={`w-8 h-8 rounded-full border flex items-center justify-center text-xs shrink-0 ${stepColor}`}>
-                          {idx + 1}
+                      let stepColor = "text-muted-foreground border-slate-200 bg-slate-50";
+                      if (step === startupApp.status) {
+                        stepColor = "text-green-700 border-green-300 bg-green-50 font-bold scale-105 shadow-sm";
+                      } else if (statusSequence.indexOf(step) < currentIdx && currentIdx !== -1) {
+                        stepColor = "text-primary border-primary bg-primary/5 font-semibold";
+                      } else if (startupApp.status === "Rejected" && idx === 0) {
+                        stepColor = "text-red-700 border-red-300 bg-red-50";
+                      }
+
+                      return (
+                        <div key={step} className="flex items-center gap-2.5 w-full md:w-auto">
+                          <div
+                            className={`w-8 h-8 rounded-full border flex items-center justify-center text-xs shrink-0 ${stepColor}`}
+                          >
+                            {idx + 1}
+                          </div>
+                          <div className="text-left">
+                            <span
+                              className={`text-xs block ${stepColor.includes("font-bold") ? "text-foreground font-bold" : "text-muted-foreground"}`}
+                            >
+                              {step}
+                            </span>
+                          </div>
+                          {idx < 5 && <div className="hidden md:block h-px bg-slate-200 flex-grow mx-2 min-w-[20px]" />}
                         </div>
-                        <div className="text-left">
-                          <span className={`text-xs block ${stepColor.includes("font-bold") ? "text-foreground font-bold" : "text-muted-foreground"}`}>{step}</span>
-                        </div>
-                        {idx < 5 && <div className="hidden md:block h-px bg-slate-200 flex-grow mx-2 min-w-[20px]" />}
-                      </div>
-                    );
-                  })}
+                      );
+                    },
+                  )}
                 </div>
               </div>
 
               {/* Timeline Reviews Feed */}
               <div className="bg-card border rounded-2xl p-6 shadow-sm space-y-4">
-                <h4 className="font-bold text-foreground text-sm uppercase tracking-wide">Incubation Status Timeline</h4>
+                <h4 className="font-bold text-foreground text-sm uppercase tracking-wide">
+                  Incubation Status Timeline
+                </h4>
                 <div className="relative border-l border-slate-200 pl-6 ml-3 space-y-6 pt-2">
                   {startupApp.reviewHistory.map((history: any, idx: number) => (
                     <div key={idx} className="relative">
@@ -459,7 +508,8 @@ const StudentDashboard = () => {
                             {history.status}
                           </span>
                           <span className="text-[10px] text-muted-foreground font-medium">
-                            {new Date(history.changedAt).toLocaleDateString()} · {new Date(history.changedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                            {new Date(history.changedAt).toLocaleDateString()} ·{" "}
+                            {new Date(history.changedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                           </span>
                         </div>
                         <p className="text-sm text-muted-foreground leading-relaxed font-normal">{history.note}</p>
@@ -475,21 +525,46 @@ const StudentDashboard = () => {
                 <div className="grid md:grid-cols-2 gap-4 text-xs">
                   <div className="border border-border/80 rounded-xl p-4 space-y-2.5">
                     <h5 className="font-bold text-foreground border-b pb-1">Venture Information</h5>
-                    <p><span className="text-muted-foreground font-semibold">Title/Name:</span> {startupApp.formData.startupBasics?.name || startupApp.formData.ideaBasics?.title || "Unnamed"}</p>
-                    <p><span className="text-muted-foreground font-semibold">Tagline/Topic:</span> {startupApp.formData.startupBasics?.tagline || startupApp.formData.ideaBasics?.elevatorPitch || "N/A"}</p>
-                    <p><span className="text-muted-foreground font-semibold">Problem:</span> {startupApp.formData.startupBasics?.problemStatement || startupApp.formData.ideaBasics?.problemStatement || "N/A"}</p>
+                    <p>
+                      <span className="text-muted-foreground font-semibold">Title/Name:</span>{" "}
+                      {startupApp.formData.startupBasics?.name || startupApp.formData.ideaBasics?.title || "Unnamed"}
+                    </p>
+                    <p>
+                      <span className="text-muted-foreground font-semibold">Tagline/Topic:</span>{" "}
+                      {startupApp.formData.startupBasics?.tagline ||
+                        startupApp.formData.ideaBasics?.elevatorPitch ||
+                        "N/A"}
+                    </p>
+                    <p>
+                      <span className="text-muted-foreground font-semibold">Problem:</span>{" "}
+                      {startupApp.formData.startupBasics?.problemStatement ||
+                        startupApp.formData.ideaBasics?.problemStatement ||
+                        "N/A"}
+                    </p>
                   </div>
                   <div className="border border-border/80 rounded-xl p-4 space-y-2.5">
                     <h5 className="font-bold text-foreground border-b pb-1">Primary Founder Details</h5>
-                    <p><span className="text-muted-foreground font-semibold">Name:</span> {startupApp.formData.founderInformation?.name || startupApp.formData.personalInfo?.name || "N/A"}</p>
-                    <p><span className="text-muted-foreground font-semibold">Email:</span> {startupApp.formData.founderInformation?.email || startupApp.formData.personalInfo?.email || "N/A"}</p>
-                    <p><span className="text-muted-foreground font-semibold">Phone:</span> {startupApp.formData.founderInformation?.phone || startupApp.formData.personalInfo?.phone || "N/A"}</p>
+                    <p>
+                      <span className="text-muted-foreground font-semibold">Name:</span>{" "}
+                      {startupApp.formData.founderInformation?.name || startupApp.formData.personalInfo?.name || "N/A"}
+                    </p>
+                    <p>
+                      <span className="text-muted-foreground font-semibold">Email:</span>{" "}
+                      {startupApp.formData.founderInformation?.email ||
+                        startupApp.formData.personalInfo?.email ||
+                        "N/A"}
+                    </p>
+                    <p>
+                      <span className="text-muted-foreground font-semibold">Phone:</span>{" "}
+                      {startupApp.formData.founderInformation?.phone ||
+                        startupApp.formData.personalInfo?.phone ||
+                        "N/A"}
+                    </p>
                   </div>
                 </div>
               </div>
             </div>
-          )
-        )}
+          ))}
       </div>
     </div>
   );

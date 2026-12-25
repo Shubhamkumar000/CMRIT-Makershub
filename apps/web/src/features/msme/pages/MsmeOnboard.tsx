@@ -32,7 +32,7 @@ const supportOptions = [
   { id: "Industry Connections", label: "Industry Connections" },
   { id: "Student Interns / Talent", label: "Student Interns / Talent" },
   { id: "Mentorship", label: "Mentorship" },
-  { id: "Other", label: "Other" }
+  { id: "Other", label: "Other" },
 ];
 
 const MsmeOnboard = () => {
@@ -55,24 +55,28 @@ const MsmeOnboard = () => {
     productService: "",
     description: "",
     businessStage: "",
-    supportDescription: ""
+    supportDescription: "",
   });
   const [supportRequired, setSupportRequired] = useState<string[]>([]);
 
   useEffect(() => {
     if (isLoading) return;
     if (!user) {
-      toast({ title: "Authentication Required", description: "Please log in to connect your MSME.", variant: "destructive" });
+      toast({
+        title: "Authentication Required",
+        description: "Please log in to connect your MSME.",
+        variant: "destructive",
+      });
       navigate("/student/login");
       return;
     }
 
     // Prefill details from user profile
-    setForm(prev => ({
+    setForm((prev) => ({
       ...prev,
       founderName: user.name || "",
       email: user.email || "",
-      phone: user.phone || ""
+      phone: user.phone || "",
     }));
 
     // Check if MSME profile already exists for this user
@@ -95,14 +99,14 @@ const MsmeOnboard = () => {
   }, [user, isLoading, navigate]);
 
   const handleFieldChange = (field: string, value: string) => {
-    setForm(prev => ({ ...prev, [field]: value }));
+    setForm((prev) => ({ ...prev, [field]: value }));
   };
 
   const handleSupportCheckboxChange = (id: string, checked: boolean) => {
     if (checked) {
-      setSupportRequired(prev => [...prev, id]);
+      setSupportRequired((prev) => [...prev, id]);
     } else {
-      setSupportRequired(prev => prev.filter(item => item !== id));
+      setSupportRequired((prev) => prev.filter((item) => item !== id));
     }
   };
 
@@ -135,7 +139,7 @@ const MsmeOnboard = () => {
     try {
       const payload = {
         ...form,
-        supportRequired
+        supportRequired,
       };
 
       const result = await msmeAPI.onboard(payload);
@@ -150,7 +154,7 @@ const MsmeOnboard = () => {
       toast({
         title: "Registration Failed",
         description: err.message || "Failed to submit onboarding form. Please try again.",
-        variant: "destructive"
+        variant: "destructive",
       });
     } finally {
       setIsSubmitting(false);
@@ -204,7 +208,8 @@ const MsmeOnboard = () => {
             </div>
 
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Our incubation board is reviewing your profile and onboarding details. You will receive updates shortly regarding your requests.
+              Our incubation board is reviewing your profile and onboarding details. You will receive updates shortly
+              regarding your requests.
             </p>
 
             <Button
@@ -244,58 +249,102 @@ const MsmeOnboard = () => {
               </div>
               <div>
                 <CardTitle className="text-xl md:text-2xl font-extrabold text-foreground">Connect Your MSME</CardTitle>
-                <CardDescription className="text-sm">Link your startup with CMRIT Incubation Center for mentorship and resource tracking.</CardDescription>
+                <CardDescription className="text-sm">
+                  Link your startup with CMRIT Incubation Center for mentorship and resource tracking.
+                </CardDescription>
               </div>
             </div>
           </CardHeader>
           <CardContent className="pt-6">
             <form onSubmit={handleSubmit} className="space-y-8">
-              
               {/* Section 1: Basic Details */}
               <div className="space-y-4">
                 <h3 className="text-base font-bold text-primary flex items-center gap-2 border-b border-border pb-1.5">
                   <ShieldCheck size={18} /> Basic Registration Details
                 </h3>
-                
+
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <Label htmlFor="businessName">Business / Startup Name *</Label>
-                    <Input id="businessName" placeholder="Enter business name" value={form.businessName} onChange={(e) => handleFieldChange("businessName", e.target.value)} className="mt-1" />
+                    <Input
+                      id="businessName"
+                      placeholder="Enter business name"
+                      value={form.businessName}
+                      onChange={(e) => handleFieldChange("businessName", e.target.value)}
+                      className="mt-1"
+                    />
                   </div>
                   <div>
                     <Label htmlFor="founderName">Founder / Contact Name *</Label>
-                    <Input id="founderName" placeholder="Founder full name" value={form.founderName} onChange={(e) => handleFieldChange("founderName", e.target.value)} className="mt-1" />
+                    <Input
+                      id="founderName"
+                      placeholder="Founder full name"
+                      value={form.founderName}
+                      onChange={(e) => handleFieldChange("founderName", e.target.value)}
+                      className="mt-1"
+                    />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <Label htmlFor="email">Email Address *</Label>
-                    <Input id="email" type="email" placeholder="you@business.com" value={form.email} onChange={(e) => handleFieldChange("email", e.target.value)} className="mt-1" />
+                    <Input
+                      id="email"
+                      type="email"
+                      placeholder="you@business.com"
+                      value={form.email}
+                      onChange={(e) => handleFieldChange("email", e.target.value)}
+                      className="mt-1"
+                    />
                   </div>
                   <div>
                     <Label htmlFor="phone">Phone Number *</Label>
-                    <Input id="phone" placeholder="10-digit number" value={form.phone} onChange={(e) => handleFieldChange("phone", e.target.value)} className="mt-1" />
+                    <Input
+                      id="phone"
+                      placeholder="10-digit number"
+                      value={form.phone}
+                      onChange={(e) => handleFieldChange("phone", e.target.value)}
+                      className="mt-1"
+                    />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="md:col-span-2">
                     <Label htmlFor="udyamNumber">Udyam Registration Number *</Label>
-                    <Input id="udyamNumber" placeholder="e.g. UDYAM-KA-00-1234567" value={form.udyamNumber} onChange={(e) => handleFieldChange("udyamNumber", e.target.value.toUpperCase())} className="mt-1" />
+                    <Input
+                      id="udyamNumber"
+                      placeholder="e.g. UDYAM-KA-00-1234567"
+                      value={form.udyamNumber}
+                      onChange={(e) => handleFieldChange("udyamNumber", e.target.value.toUpperCase())}
+                      className="mt-1"
+                    />
                   </div>
                   <div>
                     <Label htmlFor="registrationDate">Registration Date *</Label>
-                    <Input id="registrationDate" type="date" value={form.registrationDate} onChange={(e) => handleFieldChange("registrationDate", e.target.value)} className="mt-1" />
+                    <Input
+                      id="registrationDate"
+                      type="date"
+                      value={form.registrationDate}
+                      onChange={(e) => handleFieldChange("registrationDate", e.target.value)}
+                      className="mt-1"
+                    />
                   </div>
                 </div>
 
                 <div>
                   <Label htmlFor="businessType">Business Type *</Label>
                   <Select value={form.businessType} onValueChange={(v) => handleFieldChange("businessType", v)}>
-                    <SelectTrigger className="mt-1"><SelectValue placeholder="Select constitution type" /></SelectTrigger>
+                    <SelectTrigger className="mt-1">
+                      <SelectValue placeholder="Select constitution type" />
+                    </SelectTrigger>
                     <SelectContent>
-                      {businessTypes.map((type) => (<SelectItem key={type} value={type}>{type}</SelectItem>))}
+                      {businessTypes.map((type) => (
+                        <SelectItem key={type} value={type}>
+                          {type}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
@@ -306,31 +355,56 @@ const MsmeOnboard = () => {
                 <h3 className="text-base font-bold text-primary flex items-center gap-2 border-b border-border pb-1.5">
                   <Cpu size={18} /> Business & Product details
                 </h3>
-                
+
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <Label htmlFor="sector">Industry / Sector *</Label>
-                    <Input id="sector" placeholder="e.g. AgriTech, IoT, Healthcare" value={form.sector} onChange={(e) => handleFieldChange("sector", e.target.value)} className="mt-1" />
+                    <Input
+                      id="sector"
+                      placeholder="e.g. AgriTech, IoT, Healthcare"
+                      value={form.sector}
+                      onChange={(e) => handleFieldChange("sector", e.target.value)}
+                      className="mt-1"
+                    />
                   </div>
                   <div>
                     <Label htmlFor="productService">Product / Service Name *</Label>
-                    <Input id="productService" placeholder="e.g. Smart Irrigation Valve" value={form.productService} onChange={(e) => handleFieldChange("productService", e.target.value)} className="mt-1" />
+                    <Input
+                      id="productService"
+                      placeholder="e.g. Smart Irrigation Valve"
+                      value={form.productService}
+                      onChange={(e) => handleFieldChange("productService", e.target.value)}
+                      className="mt-1"
+                    />
                   </div>
                 </div>
 
                 <div>
                   <Label htmlFor="businessStage">Current Business Stage *</Label>
                   <Select value={form.businessStage} onValueChange={(v) => handleFieldChange("businessStage", v)}>
-                    <SelectTrigger className="mt-1"><SelectValue placeholder="Select business stage" /></SelectTrigger>
+                    <SelectTrigger className="mt-1">
+                      <SelectValue placeholder="Select business stage" />
+                    </SelectTrigger>
                     <SelectContent>
-                      {businessStages.map((stage) => (<SelectItem key={stage} value={stage}>{stage}</SelectItem>))}
+                      {businessStages.map((stage) => (
+                        <SelectItem key={stage} value={stage}>
+                          {stage}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
 
                 <div>
                   <Label htmlFor="description">Business Description *</Label>
-                  <Textarea id="description" placeholder="Briefly describe what your business/startup does..." rows={4} value={form.description} onChange={(e) => handleFieldChange("description", e.target.value)} className="mt-1" />
+                  <Textarea
+                    id="description"
+                    placeholder="Briefly describe what your business/startup does..."
+                    rows={4}
+                    value={form.description}
+                    onChange={(e) => handleFieldChange("description", e.target.value)}
+                    className="mt-1"
+                  />
                 </div>
               </div>
 
@@ -341,16 +415,24 @@ const MsmeOnboard = () => {
                 </h3>
 
                 <div>
-                  <Label className="block mb-2 font-semibold">Select support categories needed (Multiple options allowed):</Label>
+                  <Label className="block mb-2 font-semibold">
+                    Select support categories needed (Multiple options allowed):
+                  </Label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     {supportOptions.map((opt) => (
-                      <div key={opt.id} className="flex items-center space-x-2 border border-border p-3 rounded-xl bg-card hover:bg-accent transition-colors">
+                      <div
+                        key={opt.id}
+                        className="flex items-center space-x-2 border border-border p-3 rounded-xl bg-card hover:bg-accent transition-colors"
+                      >
                         <Checkbox
                           id={opt.id}
                           checked={supportRequired.includes(opt.id)}
                           onCheckedChange={(checked) => handleSupportCheckboxChange(opt.id, !!checked)}
                         />
-                        <label htmlFor={opt.id} className="text-sm font-medium leading-none cursor-pointer select-none text-foreground flex-1">
+                        <label
+                          htmlFor={opt.id}
+                          className="text-sm font-medium leading-none cursor-pointer select-none text-foreground flex-1"
+                        >
                           {opt.label}
                         </label>
                       </div>
@@ -360,11 +442,23 @@ const MsmeOnboard = () => {
 
                 <div className="pt-2">
                   <Label htmlFor="supportDescription">Describe the support you currently need</Label>
-                  <Textarea id="supportDescription" placeholder="Detail your exact technical requirements, hardware needs, lab accessibility, or student intern counts..." rows={3} value={form.supportDescription} onChange={(e) => handleFieldChange("supportDescription", e.target.value)} className="mt-1" />
+                  <Textarea
+                    id="supportDescription"
+                    placeholder="Detail your exact technical requirements, hardware needs, lab accessibility, or student intern counts..."
+                    rows={3}
+                    value={form.supportDescription}
+                    onChange={(e) => handleFieldChange("supportDescription", e.target.value)}
+                    className="mt-1"
+                  />
                 </div>
               </div>
 
-              <Button type="submit" size="lg" className="w-full py-6 text-base font-bold rounded-xl gap-2 mt-4" disabled={isSubmitting}>
+              <Button
+                type="submit"
+                size="lg"
+                className="w-full py-6 text-base font-bold rounded-xl gap-2 mt-4"
+                disabled={isSubmitting}
+              >
                 {isSubmitting ? "Connecting Startup..." : "Connect MSME & Request Support"}
               </Button>
             </form>

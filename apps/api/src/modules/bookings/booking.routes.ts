@@ -9,4 +9,10 @@ export const bookingRouter = Router();
 bookingRouter.post("/", authenticate, requireStudentOrMsme, validateBody(createBookingSchema), bookings.create);
 bookingRouter.get("/my-bookings", authenticate, requireStudentOrMsme, bookings.listMine);
 bookingRouter.get("/", authenticate, requireAdmin, bookings.listAll);
-bookingRouter.patch("/:id/status", authenticate, requireAdmin, validateBody(updateBookingStatusSchema), bookings.updateStatus);
+bookingRouter.patch(
+  "/:id/status",
+  authenticate,
+  requireAdmin,
+  validateBody(updateBookingStatusSchema),
+  bookings.updateStatus,
+);

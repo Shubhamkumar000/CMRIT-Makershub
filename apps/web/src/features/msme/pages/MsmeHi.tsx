@@ -9,38 +9,38 @@ const supportCategories = [
   {
     icon: Microscope,
     title: "Product Prototyping",
-    desc: "Access labs, equipment and technical expertise for developing and testing prototypes."
+    desc: "Access labs, equipment and technical expertise for developing and testing prototypes.",
   },
   {
     icon: Laptop,
     title: "Technology Support",
-    desc: "Get assistance with software development, AI/ML, IoT and other technical requirements."
+    desc: "Get assistance with software development, AI/ML, IoT and other technical requirements.",
   },
   {
     icon: GraduationCap,
     title: "Student Talent",
-    desc: "Connect MSMEs with CMRIT students for internships, projects and technical assistance."
+    desc: "Connect MSMEs with CMRIT students for internships, projects and technical assistance.",
   },
   {
     icon: Users,
     title: "Mentorship",
-    desc: "Connect entrepreneurs with faculty and industry mentors."
+    desc: "Connect entrepreneurs with faculty and industry mentors.",
   },
   {
     icon: CircleDollarSign,
     title: "Funding & Government Schemes",
-    desc: "Provide guidance about relevant government schemes, grants and funding opportunities."
+    desc: "Provide guidance about relevant government schemes, grants and funding opportunities.",
   },
   {
     icon: Share2,
     title: "Industry Connections",
-    desc: "Help MSMEs connect with industry experts, partners and potential collaborators."
+    desc: "Help MSMEs connect with industry experts, partners and potential collaborators.",
   },
   {
     icon: Scale,
     title: "IP & Compliance Guidance",
-    desc: "Provide guidance related to intellectual property and relevant business compliance."
-  }
+    desc: "Provide guidance related to intellectual property and relevant business compliance.",
+  },
 ];
 
 const MsmeHi = () => {
@@ -69,11 +69,10 @@ const MsmeHi = () => {
           <Badge className="bg-primary/20 text-primary border border-primary/30 text-sm px-3 py-1 font-semibold rounded-full mx-auto w-fit block">
             MSME Host Institute
           </Badge>
-          <h1 className="text-4xl md:text-6xl font-extrabold text-foreground tracking-tight">
-            MSME – HI
-          </h1>
+          <h1 className="text-4xl md:text-6xl font-extrabold text-foreground tracking-tight">MSME – HI</h1>
           <p className="text-lg md:text-xl text-muted-foreground font-medium leading-relaxed">
-            Connect your MSME with CMRIT Makerspace and access technical expertise, mentorship, infrastructure, student talent and incubation support.
+            Connect your MSME with CMRIT Makerspace and access technical expertise, mentorship, infrastructure, student
+            talent and incubation support.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
             <Button
@@ -129,11 +128,10 @@ const MsmeHi = () => {
       <div className="max-w-[1000px] mx-auto px-4 sm:px-6 lg:px-8 py-16">
         <div className="bg-primary/5 border border-primary/15 rounded-3xl p-8 md:p-12 flex flex-col md:flex-row items-center justify-between gap-8 shadow-inner">
           <div className="space-y-3 max-w-xl text-center md:text-left">
-            <h2 className="text-2xl md:text-3xl font-extrabold text-foreground">
-              Already registered as an MSME?
-            </h2>
+            <h2 className="text-2xl md:text-3xl font-extrabold text-foreground">Already registered as an MSME?</h2>
             <p className="text-sm md:text-base text-muted-foreground leading-relaxed">
-              Connect your existing Udyam/MSME registration with CMRIT Makerspace to access support and track assistance provided by the institution.
+              Connect your existing Udyam/MSME registration with CMRIT Makerspace to access support and track assistance
+              provided by the institution.
             </p>
           </div>
           <Button

@@ -13,8 +13,7 @@ export class AppError extends Error {
   }
 }
 
-export const badRequest = (message: string, errors?: FieldError[]) =>
-  new AppError(400, message, "BAD_REQUEST", errors);
+export const badRequest = (message: string, errors?: FieldError[]) => new AppError(400, message, "BAD_REQUEST", errors);
 export const validationFailed = (errors: FieldError[]) =>
   new AppError(400, errors[0]?.msg ?? "Invalid request", "VALIDATION_ERROR", errors);
 export const unauthorized = (message = "Authentication required") => new AppError(401, message, "UNAUTHORIZED");

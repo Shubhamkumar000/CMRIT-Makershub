@@ -4,7 +4,7 @@ const categoryRoutes: Record<string, string> = {
   "3D Printing": "/book/3d-printing",
   "Laser Printing": "/book/laser-printing",
   "Book MakerSpace": "/book/makerspace",
-  "Hardware": "/hardware",
+  Hardware: "/hardware",
 };
 const categories = ["3D Printing", "Laser Printing", "Book MakerSpace", "Hardware"];
 
@@ -19,11 +19,10 @@ const FindServiceSection = () => {
             <div className="text-center md:text-left">
               <h2 className="text-3xl md:text-4xl font-bold text-foreground">Find your Service</h2>
               <p className="mt-4 text-muted-foreground leading-relaxed">
-                Explore maker-focused learning paths—hands-on labs, projects, and interdisciplinary programs designed to turn ideas into prototypes.
+                Explore maker-focused learning paths—hands-on labs, projects, and interdisciplinary programs designed to
+                turn ideas into prototypes.
               </p>
-              <p className="mt-4 text-sm text-muted-foreground">
-                Click a service to continue booking.
-              </p>
+              <p className="mt-4 text-sm text-muted-foreground">Click a service to continue booking.</p>
             </div>
 
             <div>

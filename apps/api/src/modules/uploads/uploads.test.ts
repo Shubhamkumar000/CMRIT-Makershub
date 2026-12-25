@@ -20,7 +20,10 @@ afterAll(async () => {
 describe("POST /api/uploads/event-image", () => {
   it("requires an admin", async () => {
     expect((await ctx.api.post("/api/uploads/event-image").attach("image", png, "a.png")).status).toBe(401);
-    const asStudent = await ctx.api.post("/api/uploads/event-image").set(bearer(studentToken)).attach("image", png, "a.png");
+    const asStudent = await ctx.api
+      .post("/api/uploads/event-image")
+      .set(bearer(studentToken))
+      .attach("image", png, "a.png");
     expect(asStudent.status).toBe(403);
   });
 

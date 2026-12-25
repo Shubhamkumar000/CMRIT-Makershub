@@ -16,7 +16,12 @@ msmeRouter.post("/", validateBody(onboardMsmeSchema), msme.onboard);
 msmeRouter.get("/", requireAdmin, msme.listAll);
 msmeRouter.get("/my-profile", msme.myProfile);
 msmeRouter.get("/support/:requestId", msme.getSupportRequest);
-msmeRouter.put("/support/:requestId", requireAdmin, validateBody(updateSupportRequestSchema), msme.updateSupportRequest);
+msmeRouter.put(
+  "/support/:requestId",
+  requireAdmin,
+  validateBody(updateSupportRequestSchema),
+  msme.updateSupportRequest,
+);
 msmeRouter.get("/:id", msme.getOne);
 msmeRouter.put("/:id", validateBody(updateMsmeSchema), msme.update);
 msmeRouter.post("/:id/support", validateBody(createSupportRequestSchema), msme.createSupportRequest);

@@ -11,11 +11,61 @@ import { Search, Globe, User, BookOpen, ExternalLink, HelpCircle, Lightbulb } fr
 
 // Original static list fallback
 const staticStartups = [
-  { slNo: 1, startupName: "Space Tech Orbital Pvt Ltd", directors: ["Mr. Ashutosh Srivatsav"], nature: "Pvt Ltd", registration: ["U72100KA2021PTC144909"], address: "HRBR Layout, Kalyan Nagar, Bangalore", sector: "Aerospace", currentStage: "Incubated", shortDescription: "Providing orbital space research, nanosatellite systems and launcher assistance." },
-  { slNo: 2, startupName: "Tech Force", directors: ["Mr. P. Velraj Kumar"], nature: "Partnership", registration: ["UDYAM-KR-03-0152088"], address: "CMRIT ITPL Road, Kundalahalli, Bangalore", sector: "Defense", currentStage: "Live", shortDescription: "Hardware defense force components for regional and central defense equipment." },
-  { slNo: 3, startupName: "Agriharaa", directors: ["Mrs. Preeti Jacob"], nature: "Proprietorship", registration: ["PAN: ABWFA8672P"], address: "B Narayanapura, Bangalore", sector: "Agriculture", currentStage: "Prototype", shortDescription: "Smart IoT agricultural monitoring sensors to optimize crop yield and water usage." },
-  { slNo: 4, startupName: "REVOL2ROBO", directors: ["Mr. Sumit Kumar", "Dr. Viji"], nature: "Micro", registration: ["UDYAM-KR-03-0160297"], address: "CMRIT ITPL Road, Bangalore", sector: "Robotics", currentStage: "MVP", shortDescription: "Robotics automation kits for elementary education and schools." },
-  { slNo: 5, startupName: "Rayanam Learning Solutions", directors: ["Mrs. Gomathi T"], nature: "Micro", registration: ["UDYAM-KR-03-0160487"], address: "CMRIT ITPL Road, Bangalore", sector: "EdTech", currentStage: "Live", shortDescription: "E-learning courseware and customized modules for Engineering students." }
+  {
+    slNo: 1,
+    startupName: "Space Tech Orbital Pvt Ltd",
+    directors: ["Mr. Ashutosh Srivatsav"],
+    nature: "Pvt Ltd",
+    registration: ["U72100KA2021PTC144909"],
+    address: "HRBR Layout, Kalyan Nagar, Bangalore",
+    sector: "Aerospace",
+    currentStage: "Incubated",
+    shortDescription: "Providing orbital space research, nanosatellite systems and launcher assistance.",
+  },
+  {
+    slNo: 2,
+    startupName: "Tech Force",
+    directors: ["Mr. P. Velraj Kumar"],
+    nature: "Partnership",
+    registration: ["UDYAM-KR-03-0152088"],
+    address: "CMRIT ITPL Road, Kundalahalli, Bangalore",
+    sector: "Defense",
+    currentStage: "Live",
+    shortDescription: "Hardware defense force components for regional and central defense equipment.",
+  },
+  {
+    slNo: 3,
+    startupName: "Agriharaa",
+    directors: ["Mrs. Preeti Jacob"],
+    nature: "Proprietorship",
+    registration: ["PAN: ABWFA8672P"],
+    address: "B Narayanapura, Bangalore",
+    sector: "Agriculture",
+    currentStage: "Prototype",
+    shortDescription: "Smart IoT agricultural monitoring sensors to optimize crop yield and water usage.",
+  },
+  {
+    slNo: 4,
+    startupName: "REVOL2ROBO",
+    directors: ["Mr. Sumit Kumar", "Dr. Viji"],
+    nature: "Micro",
+    registration: ["UDYAM-KR-03-0160297"],
+    address: "CMRIT ITPL Road, Bangalore",
+    sector: "Robotics",
+    currentStage: "MVP",
+    shortDescription: "Robotics automation kits for elementary education and schools.",
+  },
+  {
+    slNo: 5,
+    startupName: "Rayanam Learning Solutions",
+    directors: ["Mrs. Gomathi T"],
+    nature: "Micro",
+    registration: ["UDYAM-KR-03-0160487"],
+    address: "CMRIT ITPL Road, Bangalore",
+    sector: "EdTech",
+    currentStage: "Live",
+    shortDescription: "E-learning courseware and customized modules for Engineering students.",
+  },
 ];
 
 const FacultyStartups = () => {
@@ -23,7 +73,7 @@ const FacultyStartups = () => {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [sectorFilter, setSectorFilter] = useState("all");
-  
+
   // Detail Modal states
   const [selectedStartup, setSelectedStartup] = useState<any | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
@@ -45,7 +95,7 @@ const FacultyStartups = () => {
           logo: s.publicProfile?.logo || "",
           problem: s.publicProfile?.problem || "",
           solution: s.publicProfile?.solution || "",
-          incubationInfo: s.publicProfile?.incubationInfo || "Incubated at CMRIT Makerspace."
+          incubationInfo: s.publicProfile?.incubationInfo || "Incubated at CMRIT Makerspace.",
         }));
         setStartups(normalized);
       } else {
@@ -69,10 +119,11 @@ const FacultyStartups = () => {
     setDetailsOpen(true);
   };
 
-  const sectors = ["all", ...new Set(startups.map(s => s.sector.toLowerCase()))];
+  const sectors = ["all", ...new Set(startups.map((s) => s.sector.toLowerCase()))];
 
-  const filteredStartups = startups.filter(s => {
-    const matchesSearch = s.startupName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+  const filteredStartups = startups.filter((s) => {
+    const matchesSearch =
+      s.startupName.toLowerCase().includes(searchQuery.toLowerCase()) ||
       s.directors.some((d: string) => d.toLowerCase().includes(searchQuery.toLowerCase())) ||
       s.shortDescription.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesSector = sectorFilter === "all" || s.sector.toLowerCase() === sectorFilter;
@@ -156,7 +207,11 @@ const FacultyStartups = () => {
 
                   <div className="flex items-start gap-4">
                     {s.logo ? (
-                      <img src={s.logo} alt={s.startupName} className="w-12 h-12 rounded-xl object-contain border bg-white" />
+                      <img
+                        src={s.logo}
+                        alt={s.startupName}
+                        className="w-12 h-12 rounded-xl object-contain border bg-white"
+                      />
                     ) : (
                       <div className="w-12 h-12 rounded-xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center font-bold text-lg shrink-0">
                         {s.startupName.charAt(0)}
@@ -208,7 +263,11 @@ const FacultyStartups = () => {
             <DialogHeader className="border-b pb-4">
               <div className="flex items-center gap-3">
                 {selectedStartup.logo ? (
-                  <img src={selectedStartup.logo} alt={selectedStartup.startupName} className="w-12 h-12 rounded-xl object-contain border bg-white" />
+                  <img
+                    src={selectedStartup.logo}
+                    alt={selectedStartup.startupName}
+                    className="w-12 h-12 rounded-xl object-contain border bg-white"
+                  />
                 ) : (
                   <div className="w-12 h-12 rounded-xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center font-bold text-lg">
                     {selectedStartup.startupName.charAt(0)}
@@ -268,13 +327,18 @@ const FacultyStartups = () => {
               {selectedStartup.incubationInfo && (
                 <div className="space-y-1.5 bg-green-50/50 border border-green-200/50 p-4 rounded-xl">
                   <span className="text-xs font-bold text-green-700 uppercase block">CMRIT Incubation details</span>
-                  <p className="text-green-800 text-xs leading-relaxed font-medium mt-1">{selectedStartup.incubationInfo}</p>
+                  <p className="text-green-800 text-xs leading-relaxed font-medium mt-1">
+                    {selectedStartup.incubationInfo}
+                  </p>
                 </div>
               )}
 
               {selectedStartup.website && (
                 <div className="border-t pt-4 flex justify-end">
-                  <Button onClick={() => window.open(selectedStartup.website, "_blank")} className="gap-1.5 font-semibold rounded-xl">
+                  <Button
+                    onClick={() => window.open(selectedStartup.website, "_blank")}
+                    className="gap-1.5 font-semibold rounded-xl"
+                  >
                     Visit Startup Website <ExternalLink size={14} />
                   </Button>
                 </div>

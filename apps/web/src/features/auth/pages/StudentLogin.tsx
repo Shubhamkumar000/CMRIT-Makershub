@@ -37,21 +37,21 @@ const StudentLogin = () => {
     }
 
     setIsSubmitting(true);
-    
+
     try {
       if (isRegister) {
         const result = await register({ name, email, password });
-        if (!result.success) { 
-          toast({ title: result.error || "Registration failed", variant: "destructive" }); 
-          return; 
+        if (!result.success) {
+          toast({ title: result.error || "Registration failed", variant: "destructive" });
+          return;
         }
         toast({ title: "Account created! Please log in." });
         setIsRegister(false);
       } else {
         const result = await login(email, password);
-        if (!result.success) { 
-          toast({ title: result.error || "Invalid credentials", variant: "destructive" }); 
-          return; 
+        if (!result.success) {
+          toast({ title: result.error || "Invalid credentials", variant: "destructive" });
+          return;
         }
         toast({ title: `Welcome, ${result.user?.name}!` });
         navigate("/student/dashboard");
@@ -73,7 +73,7 @@ const StudentLogin = () => {
       if (res.success) {
         toast({
           title: "Check your email",
-          description: `If an account exists for ${resetEmail}, a 6-digit verification code has been sent to it. The code is valid for 15 minutes.`
+          description: `If an account exists for ${resetEmail}, a 6-digit verification code has been sent to it. The code is valid for 15 minutes.`,
         });
         setForgotStep("reset");
       } else {
@@ -115,13 +115,18 @@ const StudentLogin = () => {
   return (
     <div className="min-h-screen bg-background flex items-center justify-center px-4">
       <div className="w-full max-w-md">
-        <button onClick={() => navigate("/")} className="flex items-center gap-2 text-muted-foreground hover:text-foreground mb-6 text-sm">
+        <button
+          onClick={() => navigate("/")}
+          className="flex items-center gap-2 text-muted-foreground hover:text-foreground mb-6 text-sm"
+        >
           <ArrowLeft size={16} /> Back to Home
         </button>
         <Card className="border-border shadow-xl">
           <CardHeader className="text-center">
             <CardTitle className="text-2xl font-bold">{isRegister ? "Create Account" : "Student Login"}</CardTitle>
-            <CardDescription>{isRegister ? "Register to report & track issues" : "Login to access your tickets"}</CardDescription>
+            <CardDescription>
+              {isRegister ? "Register to report & track issues" : "Login to access your tickets"}
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-4">
@@ -162,7 +167,17 @@ const StudentLogin = () => {
                 )}
               </div>
               <Button type="submit" className="w-full gap-2" disabled={isSubmitting}>
-                {isSubmitting ? <>{isRegister ? <UserPlus size={16} /> : <LogIn size={16} />} Processing...</> : (isRegister ? <><UserPlus size={16} /> Create Account</> : <><LogIn size={16} /> Login</>)}
+                {isSubmitting ? (
+                  <>{isRegister ? <UserPlus size={16} /> : <LogIn size={16} />} Processing...</>
+                ) : isRegister ? (
+                  <>
+                    <UserPlus size={16} /> Create Account
+                  </>
+                ) : (
+                  <>
+                    <LogIn size={16} /> Login
+                  </>
+                )}
               </Button>
             </form>
             <p className="text-sm text-center mt-4 text-muted-foreground">
@@ -231,16 +246,17 @@ const StudentLogin = () => {
                 </button>
               </div>
               <div className="flex gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="w-1/3"
-                  onClick={() => setForgotStep("request")}
-                >
+                <Button type="button" variant="outline" className="w-1/3" onClick={() => setForgotStep("request")}>
                   Back
                 </Button>
                 <Button type="submit" className="w-2/3 gap-2" disabled={isResetting}>
-                  {isResetting ? "Updating..." : <><CheckCircle2 size={16} /> Update Password</>}
+                  {isResetting ? (
+                    "Updating..."
+                  ) : (
+                    <>
+                      <CheckCircle2 size={16} /> Update Password
+                    </>
+                  )}
                 </Button>
               </div>
             </form>
