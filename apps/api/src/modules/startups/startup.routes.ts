@@ -98,6 +98,8 @@ startupRouter.get("/", authenticate, requireAdmin, validateQuery(adminStartupsQu
   res.json(await startups.listStartupsForAdmin(req.query as unknown as AdminStartupsQuery));
 });
 startupRouter.post("/", authenticate, requireAdmin, validateBody(adminCreateStartupSchema), async (req, res) => {
+  // Check the founder's email first, so a refused invite doesn't leave a half-added startup behind.
+  if (req.body.founderEmail) await team.assertCanJoinTeams(req.body.founderEmail);
   const startup = await startups.createStartupAsAdmin(req.body);
   const access = { startup, role: "admin" as const, user: currentUser(req) };
   // Invite the founder to the dashboard straight away when an email was given.

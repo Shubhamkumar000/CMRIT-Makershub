@@ -39,7 +39,7 @@ const Navbar = () => {
               { label: "Report an issue", path: "/report" },
               { label: "Apply for incubation", path: "/apply" },
             ]),
-        ...(isMsmeOwner(user) ? [{ label: "MSME dashboard", path: "/msme/dashboard" }] : []),
+        ...(isMsmeOwner(user) ? [{ label: "Business dashboard", path: "/business" }] : []),
         ...(isAdminUser(user) ? [] : [{ label: "My profile", path: "/profile" }]),
       ]
     : [
@@ -59,7 +59,6 @@ const Navbar = () => {
     { label: "Home", href: "#home" },
     { label: "About", href: "#about" },
     { label: "Our Services", href: "#services" },
-    { label: "Our Programs", href: "#programs" },
     { label: "MSME - HI", href: "/msme-hi" },
     { label: "Resources", href: "/resources" },
     { label: "Events", href: "#events", hasDropdown: true },

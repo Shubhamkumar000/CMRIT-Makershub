@@ -1,6 +1,6 @@
 import type { MediaItem } from "@makershub/shared";
 import { ChevronLeft, ChevronRight, ImageOff, Volume2, VolumeX } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { imageUrl, posterUrl, videoUrl } from "@/lib/media";
 import { cn } from "@/lib/utils";
 
@@ -15,6 +15,8 @@ type Props = {
   label: string;
   // Extra classes for the sound button (e.g. to keep it clear of an overlay header).
   soundButtonClassName?: string;
+  // Shown when there are no photos or videos.
+  fallback?: ReactNode;
 };
 
 // Muting is shared across the feed: once someone unmutes, the next videos play with sound.
@@ -29,6 +31,7 @@ export function MediaCarousel({
   rounded,
   label,
   soundButtonClassName,
+  fallback,
 }: Props) {
   const track = useRef<HTMLDivElement>(null);
   const videos = useRef<(HTMLVideoElement | null)[]>([]);
@@ -69,6 +72,8 @@ export function MediaCarousel({
   }, [active, index, muted, media.length]);
 
   if (media.length === 0) {
+    if (fallback)
+      return <div className={cn("relative overflow-hidden", rounded && "rounded-2xl", className)}>{fallback}</div>;
     return (
       <div
         className={cn(

@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { imageUrl } from "@/lib/media";
 import { cn } from "@/lib/utils";
 import { MediaCarousel } from "./MediaCarousel";
+import { StartupCover } from "./StartupCover";
 
 const tagStyle = (kind: FeedFounder["kind"]) =>
   kind === "student"
@@ -55,6 +56,7 @@ export function FeedCard({ startup, active, onConnect, next }: Props) {
         label={`${startup.name} photos and videos`}
         className="min-h-0 flex-[3] lg:flex-1 lg:rounded-3xl lg:shadow-2xl lg:shadow-black/40"
         soundButtonClassName="top-16 lg:top-3"
+        fallback={<StartupCover name={startup.name} tagline={startup.tagline} logo={startup.logo} />}
       />
 
       <div className="relative flex min-h-[25%] flex-1 flex-col justify-between gap-3 bg-white px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 text-slate-900 lg:w-[400px] lg:flex-none lg:justify-center lg:gap-6 lg:rounded-3xl lg:p-8 lg:shadow-2xl xl:w-[440px]">

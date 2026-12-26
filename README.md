@@ -8,7 +8,10 @@ The platform for CMRIT's MakerSpace and incubation centre:
 - **Issue tickets**: members report problems with anything in the catalogue (or anywhere else), with photos. Admins reply, assign and resolve them, and see which upcoming bookings a fault affects.
 - **Inventory**: admins manage machines, rooms, computers, furniture and facilities; booking and reporting follow automatically.
 - **Notifications**: an in-app bell for members and admins.
-- **Events, resources and MSME support**: event listings, a resource library (schemes, guides, templates) and MSME onboarding with support requests.
+- **Events and hackathons**: drafts, publishing, event pages with registration links and results, archive.
+- **Resources**: a public library of guides, schemes, templates and links written by the incubation centre.
+- **MSME partners**: a public "Connect your business" form, admin review and onboarding by email invitation, and a business dashboard with support requests, meetings and messages.
+- **Admin overview**: one page with everything that needs attention.
 - **Admin panel and user panel.**
 
 Live: frontend at <https://cmrit-makershub.vercel.app>, API on Render. See [docs/deployment.md](docs/deployment.md).
@@ -64,6 +67,7 @@ Run from the repository root.
 | `npm run smoke --workspace @makershub/api` | Runs the built API (`dist/`) against a throwaway database, as production does |
 | `npm run migrate:001 --workspace @makershub/api` | Account-types migration (dry run; add `-- --apply` to write) |
 | `npm run migrate:002 --workspace @makershub/api` | Phase 3 data migration: inventory, bookings, tickets, notifications (dry run; add `-- --apply` to write) |
+| `npm run migrate:004 --workspace @makershub/api` | Phase 3.5 data migration: events, MSME records, faculty startups on the feed (dry run; add `-- --apply` to write) |
 | `npm run migrate:003 --workspace @makershub/api` | Phase 3.4 data migration: startup applications and existing startups (dry run; add `-- --apply` to write) |
 
 ## Working on the code

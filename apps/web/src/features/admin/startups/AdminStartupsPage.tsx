@@ -1,14 +1,16 @@
 import { STARTUP_STATUS_LABELS, type AdminStartupsQuery, type StartupStatus } from "@makershub/shared";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { AlertCircle, Clock, Globe2, MessagesSquare, Rocket, Search } from "lucide-react";
+import { AlertCircle, Clock, Globe2, MessagesSquare, Plus, Rocket, Search } from "lucide-react";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { startupsAPI } from "@/features/startups/api";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { formatDate } from "@/lib/format";
 import { imageUrl } from "@/lib/media";
 import { cn } from "@/lib/utils";
+import { AddStartupDialog } from "./AddStartupDialog";
 
 type Attention = NonNullable<AdminStartupsQuery["attention"]>;
 const STATUS_FILTERS: { id: StartupStatus | "all"; label: string }[] = [
@@ -30,6 +32,7 @@ export default function AdminStartupsPage() {
     StartupStatus | "all";
   const attention = ATTENTION.find((a) => a.id === params.get("attention"))?.id;
   const [search, setSearch] = useState("");
+  const [adding, setAdding] = useState(false);
   const q = useDebouncedValue(search.trim(), 300);
   const query = { status: status === "all" || attention ? undefined : status, attention, q: q || undefined, page: 1 };
   const list = useQuery({
@@ -44,14 +47,20 @@ export default function AdminStartupsPage() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold">
-          <Rocket /> Startups
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          Every incubated startup: progress, meetings, mentors, budget, messages and feed.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="flex items-center gap-2 text-2xl font-bold">
+            <Rocket /> Startups
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            Every incubated startup: progress, meetings, mentors, budget, messages and feed.
+          </p>
+        </div>
+        <Button onClick={() => setAdding(true)}>
+          <Plus size={16} /> Add a startup
+        </Button>
       </div>
+      <AddStartupDialog open={adding} onOpenChange={setAdding} />
 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
         {ATTENTION.map(({ id, label, icon: Icon }) => {

@@ -292,6 +292,23 @@ async function sendInvitation(application: MsmeApplicationDocument, message: str
   });
 }
 
+// For a business that already has an account (from the older form): no link to set up, just log in.
+function sendWelcomeBackEmail(application: MsmeApplicationDocument, message: string) {
+  return sendNoticeEmail({
+    to: application.email,
+    recipientName: application.contactName,
+    subject: `Welcome aboard! ${application.businessName} is now a CMRIT MSME partner`,
+    paragraphs: [
+      `Great news! The CMRIT Incubation Centre is delighted to officially welcome ${application.businessName} as an MSME partner.`,
+      ...(message ? [message] : []),
+      "As a partner you can use our labs and equipment, work with our faculty experts and student teams, get guidance on government schemes, and track everything from your own business dashboard.",
+      "Log in with your existing account to open your business dashboard. We look forward to building great things together!",
+    ],
+    details: [["Reference", application.reference]],
+    action: { label: "Open your business dashboard", url: `${config.appUrl}/business` },
+  });
+}
+
 export async function actOnApplication(admin: UserDocument, id: string, action: MsmeApplicationAction) {
   const application = await findApplication(id);
   const at = now();
@@ -324,30 +341,52 @@ export async function actOnApplication(admin: UserDocument, id: string, action: 
       break;
     case "onboard": {
       if (finished) throw conflict(finishedLabel(application.status));
-      // Claim the request first, so two clicks can't create two businesses.
+      // Older records were not unique per Udyam number, so check again before creating a second business.
+      const partner = await BusinessModel.findOne({ udyamNumber: application.udyamNumber, status: { $ne: "closed" } });
+      if (partner) {
+        throw conflict(`This business is already a partner (${partner.reference}). Decline this request instead.`);
+      }
+      // Claim the request first, so two clicks can't create two businesses. The version bump makes any other
+      // change saved from an earlier copy of the request (a decline at the same moment) fail instead of winning.
+      const previous = application.status;
       const claimed = await MsmeApplicationModel.updateOne(
         { _id: application._id, status: { $in: OPEN_STATUSES } },
-        { $set: { status: "onboarded" } },
+        { $set: { status: "onboarded" }, $inc: { __v: 1 } },
       );
       if (claimed.modifiedCount === 0) throw conflict("This request has just been handled");
-      const business = await BusinessModel.create({
-        ...businessFieldsOf(application.toObject()),
-        reference: application.reference,
-        applicationId: application._id,
-        // A business that registered with an account under the older form keeps it.
-        ownerId: application.userId ?? null,
-        onboardedAt: at,
-      });
+      // A business that registered with an account under the older form keeps it, and needs no invitation.
+      const ownerId = application.userId ?? null;
+      let business;
+      try {
+        business = await BusinessModel.create({
+          ...businessFieldsOf(application.toObject()),
+          reference: application.reference,
+          applicationId: application._id,
+          ownerId,
+          onboardedAt: at,
+        });
+      } catch (error) {
+        // Put the request back, so the admin can try again instead of it being stuck as onboarded.
+        await MsmeApplicationModel.updateOne(
+          { _id: application._id, status: "onboarded", businessId: null },
+          { $set: { status: previous }, $inc: { __v: 1 } },
+        );
+        throw error;
+      }
       const fresh = await findApplication(id);
       fresh.businessId = business._id;
-      const sent = await sendInvitation(fresh, action.message);
-      fresh.events.push({
-        at,
-        action: "onboarded",
-        by: admin.name,
-        message: action.message,
-        note: sent ? "Invitation email sent." : "Email is not set up, so the invitation was not sent.",
-      });
+      let note: string;
+      if (ownerId) {
+        fresh.inviteAcceptedAt = at;
+        const sent = await sendWelcomeBackEmail(fresh, action.message);
+        note = sent
+          ? "They already have an account, so a welcome email was sent asking them to log in."
+          : "They already have an account and can log in to their dashboard (email is not set up).";
+      } else {
+        const sent = await sendInvitation(fresh, action.message);
+        note = sent ? "Invitation email sent." : "Email is not set up, so the invitation was not sent.";
+      }
+      fresh.events.push({ at, action: "onboarded", by: admin.name, message: action.message, note });
       await fresh.save();
       return toApplicationView(fresh);
     }
@@ -394,6 +433,9 @@ export async function getInvitation(token: string): Promise<MsmeInviteView> {
 }
 
 async function attachOwner(application: MsmeApplicationDocument, user: UserDocument) {
+  // The business gets one account: never replace an owner who is already set.
+  const taken = await BusinessModel.exists({ _id: application.businessId, ownerId: { $nin: [null, user._id] } });
+  if (taken) throw conflict("This business already has an account. Log in with it to open the dashboard.");
   // Use the link once only, even if it is opened twice at the same moment.
   const used = await MsmeApplicationModel.findOneAndUpdate(
     { _id: application._id, inviteAcceptedAt: null },
@@ -404,10 +446,13 @@ async function attachOwner(application: MsmeApplicationDocument, user: UserDocum
     { returnDocument: "after" },
   );
   if (!used) throw conflict("This invitation has already been used. Log in to open your business dashboard.");
-  const business = await BusinessModel.findById(application.businessId);
-  if (!business) throw notFound("Business not found");
-  business.ownerId = user._id;
-  await business.save();
+  // Never replace an owner who is already set (the business gets one account).
+  const business = await BusinessModel.findOneAndUpdate(
+    { _id: application.businessId, $or: [{ ownerId: null }, { ownerId: user._id }] },
+    { $set: { ownerId: user._id } },
+    { returnDocument: "after" },
+  );
+  if (!business) throw conflict("This business already has an account. Log in with it to open the dashboard.");
   if (!user.roles.includes("msme")) {
     user.roles.push("msme");
     await user.save();

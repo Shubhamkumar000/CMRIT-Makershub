@@ -20,6 +20,7 @@ import { imageUrl } from "@/lib/media";
 import { startupsAPI } from "../api";
 import { FounderLine } from "../feed/FeedCard";
 import { MediaCarousel } from "../feed/MediaCarousel";
+import { StartupCover } from "../feed/StartupCover";
 import { useConnect } from "../feed/useConnect";
 
 const monthLabel = (value: string) =>
@@ -152,6 +153,14 @@ export default function StartupPublicPage() {
             <MediaCarousel
               media={startup.media}
               label={`${startup.name} photos and videos`}
+              fallback={
+                <StartupCover
+                  name={startup.name}
+                  tagline={startup.tagline}
+                  logo={startup.logo}
+                  sector={startup.sector}
+                />
+              }
               rounded
               className="aspect-[4/5] w-full shadow-xl sm:aspect-video"
             />

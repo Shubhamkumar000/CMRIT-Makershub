@@ -1,0 +1,214 @@
+import type { MeetingView } from "@makershub/shared";
+import { useQuery } from "@tanstack/react-query";
+import {
+  ArrowRight,
+  Building2,
+  CalendarClock,
+  CalendarRange,
+  CheckCircle2,
+  FileStack,
+  Globe2,
+  Inbox,
+  MessagesSquare,
+  PackageCheck,
+  PencilLine,
+  Rocket,
+  Wrench,
+  type LucideIcon,
+} from "lucide-react";
+import { Link } from "react-router-dom";
+import { MeetingCard } from "@/features/meetings/components/MeetingCard";
+import { eventWhen } from "@/features/events/time";
+import { apiRequest } from "@/lib/http";
+import { cn } from "@/lib/utils";
+
+type Overview = {
+  applications: { new: number; open: number };
+  startups: {
+    active: number;
+    feedPending: number;
+    discontinueRequests: number;
+    updatesOverdue: number;
+    unread: number;
+  };
+  msme: { new: number; inDiscussion: number; supportWaiting: number; unread: number; active: number };
+  tickets: { open: number };
+  bookings: { today: number };
+  events: { drafts: number; upcoming: { id: string; title: string; slug: string; startsAt: string; endsAt: string }[] };
+  meetings: MeetingView[];
+};
+
+type Todo = { count: number; label: string; to: string; icon: LucideIcon; tone: string };
+
+// The admin's home: everything that needs attention today, across modules.
+export default function AdminOverviewPage() {
+  const { data, isLoading } = useQuery({
+    queryKey: ["admin", "overview"],
+    queryFn: (): Promise<Overview> => apiRequest("/admin/overview"),
+    refetchInterval: 60_000,
+  });
+  if (isLoading || !data) return <p className="py-16 text-center text-muted-foreground">Loading…</p>;
+
+  const todos: Todo[] = [
+    {
+      count: data.applications.new,
+      label: "new applications to review",
+      to: "/admin/applications?status=submitted",
+      icon: FileStack,
+      tone: "text-sky-600 bg-sky-50",
+    },
+    {
+      count: data.startups.feedPending,
+      label: "startups waiting for feed approval",
+      to: "/admin/startups?attention=feed_pending",
+      icon: Globe2,
+      tone: "text-violet-600 bg-violet-50",
+    },
+    {
+      count: data.startups.unread,
+      label: "startups with unread messages",
+      to: "/admin/startups?attention=unread",
+      icon: MessagesSquare,
+      tone: "text-primary bg-primary/10",
+    },
+    {
+      count: data.startups.discontinueRequests,
+      label: "requests to discontinue a startup",
+      to: "/admin/startups?attention=discontinue_requested",
+      icon: Rocket,
+      tone: "text-rose-600 bg-rose-50",
+    },
+    {
+      count: data.msme.new,
+      label: "new MSME requests to connect",
+      to: "/admin/msme?tab=requests",
+      icon: Inbox,
+      tone: "text-amber-600 bg-amber-50",
+    },
+    {
+      count: data.msme.supportWaiting,
+      label: "MSME support requests waiting for approval",
+      to: "/admin/msme?tab=support",
+      icon: PackageCheck,
+      tone: "text-emerald-600 bg-emerald-50",
+    },
+    {
+      count: data.msme.unread,
+      label: "MSME partners with unread messages",
+      to: "/admin/msme?tab=partners",
+      icon: Building2,
+      tone: "text-primary bg-primary/10",
+    },
+    {
+      count: data.tickets.open,
+      label: "open tickets",
+      to: "/admin/tickets",
+      icon: Wrench,
+      tone: "text-orange-600 bg-orange-50",
+    },
+    {
+      count: data.startups.updatesOverdue,
+      label: "startups with an overdue weekly update",
+      to: "/admin/startups?attention=update_overdue",
+      icon: PencilLine,
+      tone: "text-slate-600 bg-slate-100",
+    },
+    {
+      count: data.events.drafts,
+      label: "event drafts not published",
+      to: "/admin/events?status=draft",
+      icon: CalendarRange,
+      tone: "text-slate-600 bg-slate-100",
+    },
+  ].filter((t) => t.count > 0);
+
+  const stats = [
+    { label: "Open applications", value: data.applications.open, to: "/admin/applications" },
+    { label: "Startups incubating", value: data.startups.active, to: "/admin/startups" },
+    { label: "MSME partners", value: data.msme.active, to: "/admin/msme?tab=partners" },
+    { label: "Bookings today", value: data.bookings.today, to: "/admin/bookings" },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold">
+          Good {new Date().getHours() < 12 ? "morning" : new Date().getHours() < 17 ? "afternoon" : "evening"} 👋
+        </h1>
+        <p className="text-sm text-muted-foreground">Here's what needs your attention.</p>
+      </div>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {stats.map((s) => (
+          <Link key={s.label} to={s.to} className="rounded-2xl border bg-card p-4 shadow-sm transition hover:shadow-md">
+            <p className="text-3xl font-extrabold tabular-nums">{s.value}</p>
+            <p className="text-sm text-muted-foreground">{s.label}</p>
+          </Link>
+        ))}
+      </div>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <section className="rounded-2xl border bg-card shadow-sm">
+          <h2 className="border-b px-5 py-3 font-bold">To do</h2>
+          {todos.length === 0 ? (
+            <p className="flex items-center gap-2 px-5 py-8 text-sm text-muted-foreground">
+              <CheckCircle2 className="text-emerald-500" /> All caught up. Nothing is waiting for you.
+            </p>
+          ) : (
+            <ul className="divide-y">
+              {todos.map((t) => (
+                <li key={t.label}>
+                  <Link to={t.to} className="flex items-center gap-4 px-5 py-3.5 transition hover:bg-muted/40">
+                    <span className={cn("rounded-xl p-2.5", t.tone)}>
+                      <t.icon size={18} />
+                    </span>
+                    <span className="flex-1 text-sm">
+                      <span className="text-lg font-bold tabular-nums">{t.count}</span> {t.label}
+                    </span>
+                    <ArrowRight size={16} className="text-muted-foreground" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+        <div className="space-y-6">
+          <section className="rounded-2xl border bg-card p-5 shadow-sm">
+            <h2 className="flex items-center gap-2 font-bold">
+              <CalendarClock size={17} /> Meetings today and tomorrow
+            </h2>
+            <div className="mt-3 space-y-2">
+              {data.meetings.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No meetings.</p>
+              ) : (
+                data.meetings.map((m) => <MeetingCard key={m.id} meeting={m} compact />)
+              )}
+            </div>
+          </section>
+          <section className="rounded-2xl border bg-card p-5 shadow-sm">
+            <div className="flex items-center justify-between">
+              <h2 className="flex items-center gap-2 font-bold">
+                <CalendarRange size={17} /> Coming up
+              </h2>
+              <Link to="/admin/events" className="text-sm font-semibold text-primary hover:underline">
+                Events
+              </Link>
+            </div>
+            <ul className="mt-3 space-y-2 text-sm">
+              {data.events.upcoming.length === 0 ? (
+                <li className="text-muted-foreground">No events in the next 30 days.</li>
+              ) : (
+                data.events.upcoming.map((e) => (
+                  <li key={e.id}>
+                    <Link to={`/admin/events/${e.id}`} className="block rounded-lg px-2 py-1.5 hover:bg-muted">
+                      <span className="font-semibold">{e.title}</span>
+                      <span className="block text-xs text-muted-foreground">{eventWhen(e)}</span>
+                    </Link>
+                  </li>
+                ))
+              )}
+            </ul>
+          </section>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,11 +1,12 @@
 import {
+  BookOpen,
   Building2,
   CalendarClock,
-  CalendarPlus,
-  ClipboardList,
+  CalendarRange,
   FileStack,
   GraduationCap,
   Home,
+  LayoutDashboard,
   LogOut,
   Package,
   Rocket,
@@ -14,52 +15,85 @@ import {
   Wrench,
   type LucideIcon,
 } from "lucide-react";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { NotificationBell } from "@/features/notifications/components/NotificationBell";
 import { cn } from "@/lib/utils";
 
-type NavItem = { to: string; label: string; icon: LucideIcon };
+type NavItem = { to: string; label: string; icon: LucideIcon; end?: boolean };
+type NavGroup = { title: string; items: NavItem[] };
 
-const NAV: NavItem[] = [
-  { to: "/admin/applications", label: "Applications", icon: FileStack },
-  { to: "/admin/startups", label: "Startups", icon: Rocket },
-  { to: "/admin/mentors", label: "Mentors", icon: GraduationCap },
-  { to: "/admin/bookings", label: "Bookings", icon: CalendarClock },
-  { to: "/admin/tickets", label: "Tickets", icon: Wrench },
-  { to: "/admin/inventory", label: "Inventory", icon: Package },
-  { to: "/admin/users", label: "Users", icon: Users },
-  { to: "/admin/settings", label: "Settings", icon: Settings },
+const GROUPS: NavGroup[] = [
+  { title: "", items: [{ to: "/admin", label: "Overview", icon: LayoutDashboard, end: true }] },
+  {
+    title: "Incubation",
+    items: [
+      { to: "/admin/applications", label: "Applications", icon: FileStack },
+      { to: "/admin/startups", label: "Startups", icon: Rocket },
+      { to: "/admin/mentors", label: "Mentors", icon: GraduationCap },
+    ],
+  },
+  {
+    title: "Community",
+    items: [
+      { to: "/admin/events", label: "Events", icon: CalendarRange },
+      { to: "/admin/resources", label: "Resources", icon: BookOpen },
+      { to: "/admin/msme", label: "MSME partners", icon: Building2 },
+    ],
+  },
+  {
+    title: "Lab",
+    items: [
+      { to: "/admin/bookings", label: "Bookings", icon: CalendarClock },
+      { to: "/admin/tickets", label: "Tickets", icon: Wrench },
+      { to: "/admin/inventory", label: "Inventory", icon: Package },
+    ],
+  },
+  {
+    title: "Platform",
+    items: [
+      { to: "/admin/users", label: "Users", icon: Users },
+      { to: "/admin/settings", label: "Settings", icon: Settings },
+    ],
+  },
 ];
 
-// Modules not yet moved to their own admin pages (Phase 3.5 onwards) stay on the older dashboard's tabs.
-const LEGACY_NAV: NavItem[] = [
-  { to: "/admin/dashboard?tab=events", label: "Events", icon: CalendarPlus },
-  { to: "/admin/dashboard?tab=resources", label: "Resources", icon: ClipboardList },
-  { to: "/admin/dashboard?tab=msme", label: "MSME", icon: Building2 },
-];
-
-const linkClass = (active: boolean) =>
-  cn(
-    "flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-    active ? "bg-white/15 text-white" : "text-white/75 hover:bg-white/10 hover:text-white",
-  );
-
+// The admin area: a grouped sidebar on wide screens, a scrolling bar on phones.
 export default function AdminLayout() {
   const navigate = useNavigate();
-  const location = useLocation();
   const { logout } = useAuth();
-  const legacyActive = (to: string) => location.pathname + location.search === to;
-
   const handleLogout = async () => {
     await logout();
     navigate("/admin/login");
   };
 
+  const link = (item: NavItem, mobile = false) => (
+    <NavLink
+      key={item.to}
+      to={item.to}
+      end={item.end}
+      className={({ isActive }) =>
+        cn(
+          "flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+          mobile
+            ? isActive
+              ? "bg-white/20 text-white"
+              : "text-white/80 hover:bg-white/10"
+            : isActive
+              ? "bg-primary text-primary-foreground shadow-sm"
+              : "text-muted-foreground hover:bg-muted hover:text-foreground",
+        )
+      }
+    >
+      <item.icon size={17} />
+      {item.label}
+    </NavLink>
+  );
+
   return (
     <div className="min-h-screen bg-muted/30">
       <header className="sticky top-0 z-30 bg-primary text-primary-foreground shadow">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 pt-3">
+        <div className="flex items-center justify-between gap-4 px-4 py-2.5 lg:px-6">
           <div className="flex items-center gap-3">
             <button
               onClick={() => navigate("/")}
@@ -80,23 +114,32 @@ export default function AdminLayout() {
             </button>
           </div>
         </div>
-        <nav className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 py-2" aria-label="Admin sections">
-          {NAV.map(({ to, label, icon: Icon }) => (
-            <NavLink key={to} to={to} className={({ isActive }) => linkClass(isActive)}>
-              <Icon size={16} /> {label}
-            </NavLink>
-          ))}
-          <span className="mx-1 my-2 w-px shrink-0 bg-white/20" aria-hidden />
-          {LEGACY_NAV.map(({ to, label, icon: Icon }) => (
-            <NavLink key={to} to={to} className={() => linkClass(legacyActive(to))}>
-              <Icon size={16} /> {label}
-            </NavLink>
-          ))}
+        <nav className="flex gap-1 overflow-x-auto px-3 pb-2 lg:hidden" aria-label="Admin sections">
+          {GROUPS.flatMap((g) => g.items).map((item) => link(item, true))}
         </nav>
       </header>
-      <main className="mx-auto max-w-7xl px-4 py-6">
-        <Outlet />
-      </main>
+      <div className="lg:grid lg:grid-cols-[232px_minmax(0,1fr)]">
+        <aside className="hidden min-h-[calc(100vh-52px)] border-r bg-card lg:block">
+          <nav
+            className="sticky top-[52px] max-h-[calc(100vh-52px)] space-y-5 overflow-y-auto px-3 py-5"
+            aria-label="Admin sections"
+          >
+            {GROUPS.map((group) => (
+              <div key={group.title || "top"} className="space-y-0.5">
+                {group.title && (
+                  <p className="px-3 pb-1 text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">
+                    {group.title}
+                  </p>
+                )}
+                {group.items.map((item) => link(item))}
+              </div>
+            ))}
+          </nav>
+        </aside>
+        <main className="mx-auto w-full min-w-0 max-w-7xl px-4 py-6 lg:px-8">
+          <Outlet />
+        </main>
+      </div>
     </div>
   );
 }

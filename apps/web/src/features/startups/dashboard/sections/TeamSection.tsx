@@ -33,7 +33,9 @@ export function TeamSection() {
   const queryClient = useQueryClient();
   const rights = can(role);
   const [email, setEmail] = useState("");
-  const [inviteRole, setInviteRole] = useState<"cofounder" | "member">("cofounder");
+  const [inviteRole, setInviteRole] = useState<"founder" | "cofounder" | "member">(
+    rights.isAdmin && !startup.hasFounderAccount ? "founder" : "cofounder",
+  );
   const [title, setTitle] = useState("");
   const team = useQuery({ queryKey: ["team", ref], queryFn: () => startupsAPI.team(ref) });
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["team", ref] });
@@ -113,10 +115,11 @@ export function TeamSection() {
             />
             <select
               value={inviteRole}
-              onChange={(e) => setInviteRole(e.target.value as "cofounder" | "member")}
+              onChange={(e) => setInviteRole(e.target.value as "founder" | "cofounder" | "member")}
               className="h-10 rounded-md border bg-background px-2 text-sm"
               aria-label="Role"
             >
+              {rights.isAdmin && !startup.hasFounderAccount && <option value="founder">Founder</option>}
               <option value="cofounder">Co-founder</option>
               <option value="member">Team member</option>
             </select>

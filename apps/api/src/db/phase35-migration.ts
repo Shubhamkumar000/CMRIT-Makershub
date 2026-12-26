@@ -220,24 +220,32 @@ export async function migratePhase35(db: Db, { apply, log }: { apply: boolean; l
       counts.msmeRequests += 1;
       log(`MSME "${fields.businessName}": under review → request to connect`);
       if (!apply) continue;
-      await db.collection("msmeapplications").insertOne({
-        ...fields,
-        reference: str(doc.referenceId) || `MSME-LEGACY-${String(doc._id).slice(-6)}`,
-        supportOptions: (Array.isArray(doc.supportRequired) ? doc.supportRequired : []).map(supportCategoryOf),
-        supportDetails: str(doc.supportDescription),
-        howHeard: "",
-        status: "new",
-        events: [{ at: doc.createdAt ?? at, action: "submitted", by: fields.contactName, message: "", note: "" }],
-        businessId: null,
-        inviteTokenHash: null,
-        inviteSentAt: null,
-        inviteExpiresAt: null,
-        inviteAcceptedAt: null,
-        userId: doc.userId ?? null,
-        createdAt: doc.createdAt ?? at,
-        updatedAt: at,
-        __v: 0,
-      });
+      // Keyed on the reference, so a run that stopped between these two steps can simply be run again.
+      const reference = str(doc.referenceId) || `MSME-LEGACY-${String(doc._id).slice(-6)}`;
+      await db.collection("msmeapplications").updateOne(
+        { reference },
+        {
+          $setOnInsert: {
+            ...fields,
+            reference,
+            supportOptions: (Array.isArray(doc.supportRequired) ? doc.supportRequired : []).map(supportCategoryOf),
+            supportDetails: str(doc.supportDescription),
+            howHeard: "",
+            status: "new",
+            events: [{ at: doc.createdAt ?? at, action: "submitted", by: fields.contactName, message: "", note: "" }],
+            businessId: null,
+            inviteTokenHash: null,
+            inviteSentAt: null,
+            inviteExpiresAt: null,
+            inviteAcceptedAt: null,
+            userId: doc.userId ?? null,
+            createdAt: doc.createdAt ?? at,
+            updatedAt: at,
+            __v: 0,
+          },
+        },
+        { upsert: true },
+      );
       await db.collection("msmes").deleteOne({ _id: doc._id });
       continue;
     }

@@ -1,3 +1,4 @@
+import { ObjectId } from "mongodb";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { setClockForTests } from "../../lib/clock.js";
 import {
@@ -108,6 +109,45 @@ describe("startups the admin adds", () => {
       .post(`/api/startups/${res.body.startup.id}/team/invites`)
       .send({ email: "x@example.com", role: "founder" });
     expect(again.body.message).toBe("This startup already has a founder");
+  });
+});
+
+describe("startups the admin adds: safeguards", () => {
+  const added = (name: string, extra: Record<string, unknown> = {}) =>
+    admin.agent.post("/api/startups").send({
+      name,
+      tagline: "A tagline",
+      about: "About it.",
+      sector: "Energy",
+      founders: [{ name: "Dr. A. Rao", kind: "faculty" }],
+      ...extra,
+    });
+
+  it("checks the founder's email before adding anything", async () => {
+    const res = await added("Admin Founder Labs", { founderEmail: "admin@cmrit.ac.in" });
+    expect(res.status).toBe(409);
+    expect(await ctx.db.collection("startups").countDocuments({ "profile.name": "Admin Founder Labs" })).toBe(0);
+  });
+
+  it("keeps one founder when two founder invites are accepted at the same moment", async () => {
+    const startup = (await added("Twin Founder Labs")).body.startup;
+    const [a, b] = [await registerMember(ctx, "faculty"), await registerMember(ctx, "faculty")];
+    for (const person of [a, b]) {
+      await admin.agent.post(`/api/startups/${startup.id}/team/invites`).send({ email: person.email, role: "founder" });
+    }
+    const inviteOf = async (person: typeof a) => (await person.agent.get("/api/startups/invites")).body.invites[0].id;
+    const [ia, ib] = [await inviteOf(a), await inviteOf(b)];
+    await Promise.all([
+      a.agent.post(`/api/startups/invites/${ia}/respond`).send({ accept: true }),
+      b.agent.post(`/api/startups/invites/${ib}/respond`).send({ accept: true }),
+    ]);
+    const members = await ctx.db
+      .collection("startupmembers")
+      .find({ startupId: new ObjectId(startup.id) })
+      .toArray();
+    expect(members.map((m) => m.role).sort()).toEqual(["cofounder", "founder"]);
+    const stored = await ctx.db.collection("startups").findOne({ "profile.name": "Twin Founder Labs" });
+    expect(String(stored!.founderId)).toBe(String(members.find((m) => m.role === "founder")!.userId));
   });
 });
 

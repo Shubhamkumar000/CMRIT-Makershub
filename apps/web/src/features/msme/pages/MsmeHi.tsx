@@ -3,6 +3,7 @@ import { ArrowRight, Microscope, Laptop, GraduationCap, Users, CircleDollarSign,
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import campusBg from "@/assets/campus-bg.jpg";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
 const supportCategories = [
@@ -76,7 +77,7 @@ const MsmeHi = () => {
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
             <Button
-              onClick={() => navigate("/msme/onboard")}
+              onClick={() => navigate("/msme/connect")}
               size="lg"
               className="w-full sm:w-auto px-8 py-6 text-base font-semibold rounded-xl gap-2 shadow-lg shadow-primary/20"
             >
@@ -134,21 +135,45 @@ const MsmeHi = () => {
               provided by the institution.
             </p>
           </div>
-          <Button
-            onClick={() => navigate("/msme/onboard")}
-            size="lg"
-            className="w-full md:w-auto px-8 py-6 text-base font-semibold rounded-xl shadow-md gap-2 shrink-0"
-          >
-            Connect Your MSME <ArrowRight size={18} />
-          </Button>
+          <div className="flex w-full flex-col items-center gap-2 md:w-auto">
+            <Button
+              onClick={() => navigate("/msme/connect")}
+              size="lg"
+              className="w-full md:w-auto px-8 py-6 text-base font-semibold rounded-xl shadow-md gap-2 shrink-0"
+            >
+              Connect Your MSME <ArrowRight size={18} />
+            </Button>
+            <button onClick={() => navigate("/business")} className="text-sm font-medium text-primary hover:underline">
+              Already a partner? Open your business dashboard
+            </button>
+          </div>
         </div>
+      </div>
+
+      {/* How it works */}
+      <div className="mx-auto max-w-[1000px] px-4 pb-16 sm:px-6 lg:px-8">
+        <h2 className="text-center text-2xl font-extrabold md:text-3xl">How it works</h2>
+        <ol className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-4">
+          {[
+            ["Tell us about your business", "Fill in a short form with your Udyam details. No account needed."],
+            ["We get in touch", "The incubation team reviews it and talks to you about your needs."],
+            ["You're onboarded", "We email you an invitation to set up your business account."],
+            ["Get support", "Request lab access, experts or interns and track everything in your dashboard."],
+          ].map(([title, text], i) => (
+            <li key={title} className="rounded-2xl border bg-card/90 p-5 shadow-sm backdrop-blur">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
+                {i + 1}
+              </span>
+              <p className="mt-3 font-bold">{title}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{text}</p>
+            </li>
+          ))}
+        </ol>
       </div>
 
       <Footer />
     </div>
   );
 };
-
-import { Badge } from "@/components/ui/badge";
 
 export default MsmeHi;

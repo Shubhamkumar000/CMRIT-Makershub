@@ -668,7 +668,7 @@ export function FeedSection() {
         <div
           className={cn(
             "fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 px-4 py-3 shadow-[0_-8px_24px_rgba(0,0,0,0.08)] backdrop-blur",
-            role !== "admin" && "lg:left-[264px]",
+            role !== "admin" ? "lg:left-[264px]" : "lg:left-[232px]",
           )}
         >
           <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">

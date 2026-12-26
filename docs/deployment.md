@@ -55,6 +55,7 @@ The API validates these at startup and **refuses to start** with a clear message
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | for uploads | Uploads return an error until all three are set |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | for email | `EMAIL_USER` / `EMAIL_PASS` / `EMAIL_FROM` are still accepted |
 | `RATE_LIMIT_WINDOW_MS`, `RATE_LIMIT_MAX`, `AUTH_RATE_LIMIT_MAX` | no | Defaults: 15 minutes, 300 requests, 30 failed auth attempts |
+| `PUBLIC_FORM_RATE_LIMIT_MAX` | no | "Connect your business" submissions per IP per hour. Default 5 |
 | `DNS_SERVERS` | no | e.g. `8.8.8.8,1.1.1.1`. The old backend hard-coded these; only set it if the database host does not resolve. |
 | `LOG_LEVEL` | no | Default `info` in production |
 
@@ -130,6 +131,21 @@ Old bookings stay visible as history (no time slot, not cancellable). The databa
    - an approved startup appears on `/startups/feed` (the "Our Startups" button on the home page).
 
 Videos use Cloudinary storage and bandwidth. Keep an eye on usage in the Cloudinary console once the feed is live.
+
+## One-time: releasing Phase 3.5 (events, resources, MSME partners, admin overview)
+
+1. **Back up the database.**
+2. **Dry run** migration 004 (changes nothing). It lists every event with its new start time (events whose free-text date can't be read become drafts), every MSME record and what it becomes, and the five faculty startups it will add to the feed:
+   `MONGODB_URI=<production URI> JWT_SECRET=<any 32+ chars> ADMIN_PASSWORD=<any 12+ chars> npm run migrate:004 --workspace @makershub/api`
+3. Merge the pull request. As soon as the Render deploy is live, run the same command with `-- --apply`. It's safe to repeat. Until it has run, onboarding a new MSME partner can fail (an index from the older MSME model is removed by the migration).
+4. In the admin area:
+   - **Events:** check every event's dates (open drafts and fix their dates), add posters and Google Form links, and archive old events.
+   - **Startups:** the five faculty startups are on the feed with their founders' names. Invite each founder from the startup's **Team** tab (role "Founder") so they get the dashboard, and hide the junk "sad" student entry from the old system if it shows up.
+   - **Resources:** write the first few resources (schemes, templates, guides).
+5. Check:
+   - the home page shows events soonest first, and an event opens its own page with the registration button;
+   - `/msme/connect` sends a request that appears under **Admin → MSME partners**, and onboarding sends the invitation email (needs SMTP);
+   - `/startups/feed` shows the faculty startups.
 
 ### Turning on email verification
 

@@ -12,6 +12,7 @@ beforeAll(async () => {
     APP_URL: ALLOWED,
     EMAIL_TRANSPORT: "smtp",
     AUTH_RATE_LIMIT_MAX: "3",
+    PUBLIC_FORM_RATE_LIMIT_MAX: "2",
     RATE_LIMIT_MAX: "1000",
   });
 });
@@ -60,4 +61,15 @@ it("rate-limits repeated failed logins", async () => {
   const statuses = [];
   for (let i = 0; i < 4; i++) statuses.push((await attempt()).status);
   expect(statuses).toEqual([401, 401, 401, 429]);
+});
+
+it("limits the public 'Connect your business' form per IP", async () => {
+  const send = () => ctx.api.post("/api/msme/applications").set("Origin", ALLOWED).send({});
+  expect((await send()).status).toBe(400);
+  expect((await send()).status).toBe(400);
+  const limited = await send();
+  expect(limited.status).toBe(429);
+  expect(limited.body.code).toBe("RATE_LIMITED");
+  // Other public pages are not affected.
+  expect((await ctx.api.get("/api/events").set("Origin", ALLOWED)).status).toBe(200);
 });

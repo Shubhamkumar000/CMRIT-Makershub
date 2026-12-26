@@ -103,4 +103,12 @@ it("converts events and MSME records, lists the faculty startups, and is safe to
     supportRequests: 0,
     listedStartups: 0,
   });
+
+  // A run that stopped after copying a request but before removing the old record can be run again.
+  await ctx.db.collection("msmes").insertOne(old("Under Review", "UDYAM-KR-01-0000002"));
+  await expect(migratePhase35(ctx.db, { apply: true, log: () => undefined })).resolves.toMatchObject({
+    msmeRequests: 1,
+  });
+  expect(await ctx.db.collection("msmeapplications").countDocuments({ udyamNumber: "UDYAM-KR-01-0000002" })).toBe(1);
+  expect(await ctx.db.collection("msmes").countDocuments({ udyamNumber: "UDYAM-KR-01-0000002" })).toBe(0);
 });

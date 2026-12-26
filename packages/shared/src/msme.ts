@@ -101,7 +101,12 @@ const text = (label: string, max: number) =>
     .string({ error: `${label} must be text` })
     .trim()
     .max(max, `${label} must be at most ${max} characters`);
-const required = (label: string, max: number) => text(label, max).min(1, `${label} is required`);
+const required = (label: string, max: number) =>
+  z
+    .string({ error: `${label} is required` })
+    .trim()
+    .min(1, `${label} is required`)
+    .max(max, `${label} must be at most ${max} characters`);
 const optionalLink = (label: string) =>
   z
     .union([
@@ -150,7 +155,11 @@ const businessFields = {
   state: z.enum(INDIAN_STATES, { error: "Choose the state" }),
   address: text("Address", 300).default(""),
   productsServices: required("Products or services", 500),
-  description: text("About the business", 2000).min(30, "Tell us about the business (at least 30 characters)"),
+  description: z
+    .string({ error: "Tell us about the business" })
+    .trim()
+    .min(30, "Tell us about the business (at least 30 characters)")
+    .max(2000, "About the business must be at most 2000 characters"),
 };
 const contactFields = {
   contactName: required("Your name", 100),

@@ -1,4 +1,4 @@
-import type { FeedCard as FeedCardData, FounderKind } from "@makershub/shared";
+import type { FeedCard as FeedCardData } from "@makershub/shared";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { ArrowLeft, LayoutGrid, Loader2, Rocket } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -9,27 +9,17 @@ import { startupsAPI } from "../api";
 import { FeedCard } from "../feed/FeedCard";
 import { useConnect } from "../feed/useConnect";
 
-const FILTERS: { value: FounderKind | "all"; label: string }[] = [
-  { value: "all", label: "All" },
-  { value: "student", label: "Students" },
-  { value: "faculty", label: "Faculty" },
-  { value: "other", label: "Others" },
-];
-
 // The startup feed (/startups/feed): incubated startups one after another, like reels. Open to everyone.
 export default function FeedPage() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const kindParam = params.get("kind");
-  const kind =
-    FILTERS.some((f) => f.value === kindParam) && kindParam !== "all" ? (kindParam as FounderKind) : undefined;
   const focusSlug = params.get("s");
   const scroller = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
 
   const feed = useInfiniteQuery({
-    queryKey: ["feed", kind ?? "all"],
-    queryFn: ({ pageParam }) => startupsAPI.feed({ cursor: pageParam, kind }),
+    queryKey: ["feed", "all"],
+    queryFn: ({ pageParam }) => startupsAPI.feed({ cursor: pageParam }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
@@ -103,41 +93,6 @@ export default function FeedPage() {
     return () => window.removeEventListener("keydown", onKey);
   }, [activeIndex, startups.length, scrollToIndex]);
 
-  const setKind = (value: FounderKind | "all") => {
-    const next = new URLSearchParams();
-    if (value !== "all") next.set("kind", value);
-    setParams(next, { replace: true });
-    scroller.current?.scrollTo({ top: 0 });
-    setActiveIndex(0);
-  };
-
-  const filterChips = (dark: boolean) => (
-    <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none]">
-      {FILTERS.map((f) => {
-        const on = (kind ?? "all") === f.value;
-        return (
-          <button
-            key={f.value}
-            type="button"
-            onClick={() => setKind(f.value)}
-            className={cn(
-              "shrink-0 rounded-full px-3.5 py-1.5 text-sm font-semibold transition",
-              dark
-                ? on
-                  ? "bg-white text-slate-900"
-                  : "bg-black/35 text-white backdrop-blur hover:bg-black/50"
-                : on
-                  ? "bg-white text-slate-900"
-                  : "text-white/75 hover:bg-white/10 hover:text-white",
-            )}
-          >
-            {f.label}
-          </button>
-        );
-      })}
-    </div>
-  );
-
   return (
     <div className="h-[100dvh] overflow-hidden bg-black lg:bg-gradient-to-br lg:from-slate-950 lg:via-[#0a2e3a] lg:to-[#0b3b4a]">
       {/* Desktop header */}
@@ -156,7 +111,7 @@ export default function FeedPage() {
             <p className="text-xs text-white/60">CMRIT Incubation Centre</p>
           </div>
         </div>
-        {filterChips(false)}
+        <p className="hidden text-sm text-white/60 xl:block">Scroll or use ↑ ↓ to move between startups</p>
         <Link
           to="/startups"
           className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-white/80 hover:bg-white/10 hover:text-white"
@@ -175,7 +130,9 @@ export default function FeedPage() {
           >
             <ArrowLeft size={20} />
           </button>
-          {filterChips(true)}
+          <span className="rounded-full bg-black/35 px-3.5 py-1.5 text-sm font-semibold text-white backdrop-blur">
+            Our Startups
+          </span>
         </div>
       </div>
 

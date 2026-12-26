@@ -84,6 +84,7 @@ const envSchema = z
     RATE_LIMIT_WINDOW_MS: positiveInt(15 * 60 * 1000),
     RATE_LIMIT_MAX: positiveInt(300),
     AUTH_RATE_LIMIT_MAX: positiveInt(30),
+    PUBLIC_FORM_RATE_LIMIT_MAX: positiveInt(5),
 
     CLOUDINARY_CLOUD_NAME: optionalTrimmed,
     CLOUDINARY_API_KEY: optionalTrimmed,
@@ -173,6 +174,7 @@ export function parseConfig(env: Record<string, string | undefined>) {
       windowMs: e.RATE_LIMIT_WINDOW_MS,
       max: e.RATE_LIMIT_MAX,
       authMax: e.AUTH_RATE_LIMIT_MAX,
+      publicFormMax: e.PUBLIC_FORM_RATE_LIMIT_MAX,
     }),
     cloudinary:
       e.CLOUDINARY_CLOUD_NAME && e.CLOUDINARY_API_KEY && e.CLOUDINARY_API_SECRET

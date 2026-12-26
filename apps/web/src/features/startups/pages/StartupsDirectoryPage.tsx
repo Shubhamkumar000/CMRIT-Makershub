@@ -1,30 +1,18 @@
-import type { FounderKind } from "@makershub/shared";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Loader2, Play, Rocket } from "lucide-react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link } from "react-router-dom";
 import Navbar from "@/components/layout/Navbar";
 import { Button } from "@/components/ui/button";
 import { imageUrl, posterUrl } from "@/lib/media";
-import { cn } from "@/lib/utils";
 import { startupsAPI } from "../api";
 import { FounderLine } from "../feed/FeedCard";
-
-const FILTERS: { value: FounderKind | "all"; label: string }[] = [
-  { value: "all", label: "All startups" },
-  { value: "student", label: "Student startups" },
-  { value: "faculty", label: "Faculty startups" },
-  { value: "other", label: "From outside CMRIT" },
-];
+import { StartupCover } from "../feed/StartupCover";
 
 // All incubated startups as a grid (/startups), for browsing on a big screen.
 export default function StartupsDirectoryPage() {
-  const [params, setParams] = useSearchParams();
-  const kindParam = params.get("kind");
-  const kind =
-    FILTERS.some((f) => f.value === kindParam) && kindParam !== "all" ? (kindParam as FounderKind) : undefined;
   const feed = useInfiniteQuery({
-    queryKey: ["feed", kind ?? "all"],
-    queryFn: ({ pageParam }) => startupsAPI.feed({ cursor: pageParam, kind }),
+    queryKey: ["feed", "all"],
+    queryFn: ({ pageParam }) => startupsAPI.feed({ cursor: pageParam }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
@@ -40,26 +28,10 @@ export default function StartupsDirectoryPage() {
             <p className="mt-1 text-muted-foreground">Startups incubated at the CMRIT Incubation Centre.</p>
           </div>
           <Button asChild className="rounded-full">
-            <Link to={`/startups/feed${kind ? `?kind=${kind}` : ""}`}>
+            <Link to="/startups/feed">
               <Play size={16} /> Watch the feed
             </Link>
           </Button>
-        </div>
-        <div className="mt-6 flex gap-2 overflow-x-auto pb-1">
-          {FILTERS.map((f) => (
-            <button
-              key={f.value}
-              onClick={() => setParams(f.value === "all" ? {} : { kind: f.value }, { replace: true })}
-              className={cn(
-                "shrink-0 rounded-full border px-4 py-1.5 text-sm font-semibold transition",
-                (kind ?? "all") === f.value
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "bg-card hover:bg-muted",
-              )}
-            >
-              {f.label}
-            </button>
-          ))}
         </div>
 
         {feed.isLoading ? (
@@ -80,6 +52,7 @@ export default function StartupsDirectoryPage() {
                   className="group overflow-hidden rounded-2xl border bg-card shadow-sm transition hover:-translate-y-0.5 hover:shadow-xl"
                 >
                   <div className="relative aspect-[4/3] overflow-hidden bg-slate-900">
+                    {!cover && <StartupCover name={startup.name} tagline={startup.tagline} logo={startup.logo} />}
                     {cover && (
                       <img
                         src={cover.kind === "video" ? posterUrl(cover.url, cover.posterUrl) : imageUrl(cover.url, 640)}

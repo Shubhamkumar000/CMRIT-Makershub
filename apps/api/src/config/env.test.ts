@@ -11,6 +11,7 @@ const valid: Record<string, string | undefined> = {
   // Use the defaults for these in this file.
   RATE_LIMIT_MAX: undefined,
   AUTH_RATE_LIMIT_MAX: undefined,
+  PUBLIC_FORM_RATE_LIMIT_MAX: undefined,
 };
 
 beforeAll(async () => {
@@ -35,7 +36,7 @@ describe("parseConfig", () => {
     expect(config.port).toBe(5000);
     expect(config.admin).toMatchObject({ username: "admin", email: "admin@cmrit.ac.in" });
     expect(config.cloudinary).toBeNull();
-    expect(config.rateLimit).toEqual({ windowMs: 900_000, max: 300, authMax: 30 });
+    expect(config.rateLimit).toEqual({ windowMs: 900_000, max: 300, authMax: 30, publicFormMax: 5 });
   });
 
   it.each([

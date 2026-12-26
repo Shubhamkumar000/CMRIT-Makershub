@@ -163,3 +163,18 @@ See [decision 0009](decisions/0009-incubation-startups-and-feed.md).
 | `meetings` | Application review and startup meetings: participants, link, notes tagged by role |
 
 The application forms are data in `packages/shared/src/application-forms.ts`; the web renders them and the API validates with the same definitions. Access to a startup is resolved per request in `apps/api/src/modules/startups/startup.access.ts`. The AI provider is behind `apps/api/src/modules/ai/ai.provider.ts`; tests replace it with a fake.
+
+### Events, resources and MSME partners
+
+See [decision 0010](decisions/0010-events-resources-msme.md).
+
+| Collection | What it holds |
+| --- | --- |
+| `events` | Events with real start/end times, card and page fields, registration link and deadline, results; `draft` / `published` / `archived` (never deleted) |
+| `resources` | Articles, guides, templates and links; `Draft` / `Published` |
+| `msmeapplications` | "Connect your business" requests: business and contact details, support wanted, review history, the invitation (token hash, expiry, accepted) |
+| `msmes` | Onboarded MSME partners (the business dashboard): details, status, owner account, message read markers |
+| `supportrequests` | A partner's requests for support, with history, comments and what the centre provided |
+| `businessmessages` | The thread between a partner and the incubation centre |
+
+The admin area opens on an overview (`/api/admin/overview`) that counts what needs attention in every module.

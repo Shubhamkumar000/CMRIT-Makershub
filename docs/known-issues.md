@@ -12,18 +12,15 @@ The problems we know about that are not fixed yet, grouped by the roadmap phase 
 
 ## Phase 3: module fixes
 
-### 3.5 Events
-- Dates and times are free text, so events sort alphabetically ("Oct" before "Sep") and past events are never hidden.
-
-### 3.6 Resources
-- With both a search term and a category, the list shows results matching *either* instead of *both*.
-
-### 3.7 MSME
-- The status flow and what owners may edit after submission need confirming.
-
 ### Web app, across modules
-- Events, resources and MSME are still managed on the older admin dashboard (`AdminDashboard.tsx`, about 1,300 lines, unpaginated). They move to their own admin pages with their phases.
-- 28 lint warnings, all in those older pages: `any` types and missing hook dependencies. `no-explicit-any` becomes an error once every module is typed.
+- 2 lint warnings remain (fast-refresh exports in two older files). `no-explicit-any` can now become an error.
+
+### MSME partners (decisions to revisit)
+- One account runs each business dashboard (the invited contact). A business that wants several people on its dashboard needs a "team" feature like startups have.
+- The public "Connect your business" form is protected by a hidden field, 5 requests per IP an hour (`PUBLIC_FORM_RATE_LIMIT_MAX`), one request per email a day and one open request per Udyam number. If spam still gets through, add a CAPTCHA.
+- Two requests for the same Udyam number sent at the same instant can both be listed. Onboarding checks again, so the second can only be declined: a business is never created twice.
+- A business carried over from the older system with an account keeps that account: onboarding it sends a "log in" welcome, not a set-up link.
+- The Udyam number's format is checked; whether it really exists is not (the Udyam portal has no public lookup API).
 
 ### Startups (decisions to revisit)
 - Video size and length are checked in the browser only (signed uploads go straight to Cloudinary). A Cloudinary upload preset with limits would enforce them server-side.

@@ -1,49 +1,31 @@
+import type { AdminResourcesQuery, ResourceInput, ResourceView } from "@makershub/shared";
 import { apiRequest, toQueryString } from "@/lib/http";
 
+type Raw = ResourceView & { _id?: string };
+// The API returns stored documents (with _id); the pages use `id`.
+const toView = (raw: Raw): ResourceView => ({ ...raw, id: raw.id ?? raw._id ?? "" });
+
+const send = (path: string, method: string, body?: unknown) =>
+  apiRequest(path, { method, ...(body ? { body: JSON.stringify(body) } : {}) });
+
 export const resourcesAPI = {
-  getAll: (params: { search?: string; category?: string; type?: string; featured?: string } = {}) => {
-    const query = toQueryString(params);
-    return apiRequest(`/resources?${query}`);
+  list: async (params: { search?: string; category?: string }): Promise<ResourceView[]> =>
+    ((await apiRequest(`/resources?${toQueryString(params)}`)).resources as Raw[]).map(toView),
+  get: async (id: string): Promise<ResourceView> => toView((await apiRequest(`/resources/${id}`)).resource),
+  trackView: (id: string) => send(`/resources/${id}/view`, "POST"),
+  trackDownload: (id: string) => send(`/resources/${id}/download`, "POST"),
+
+  // Admin
+  adminList: async (query: Partial<AdminResourcesQuery>) => {
+    const res = await apiRequest(
+      `/resources/admin?${toQueryString(Object.fromEntries(Object.entries(query).map(([k, v]) => [k, v?.toString()])))}`,
+    );
+    return {
+      resources: (res.resources as Raw[]).map(toView),
+      statusCounts: res.statusCounts as Record<string, number>,
+    };
   },
-
-  getAdminAll: () => apiRequest("/resources/admin"),
-
-  getDetails: (id: string) => apiRequest(`/resources/${id}`),
-
-  create: (data: any) =>
-    apiRequest("/resources", {
-      method: "POST",
-      body: JSON.stringify(data),
-    }),
-
-  update: (id: string, data: any) =>
-    apiRequest(`/resources/${id}`, {
-      method: "PUT",
-      body: JSON.stringify(data),
-    }),
-
-  delete: (id: string) =>
-    apiRequest(`/resources/${id}`, {
-      method: "DELETE",
-    }),
-
-  toggleStatus: (id: string) =>
-    apiRequest(`/resources/${id}/status`, {
-      method: "PATCH",
-    }),
-
-  toggleFeatured: (id: string) =>
-    apiRequest(`/resources/${id}/featured`, {
-      method: "PATCH",
-    }),
-
-  trackView: (id: string) =>
-    apiRequest(`/resources/${id}/view`, {
-      method: "POST",
-    }),
-
-  trackDownload: (id: string) =>
-    apiRequest(`/resources/${id}/download`, {
-      method: "POST",
-    }),
+  create: async (input: ResourceInput) => toView((await send("/resources", "POST", input)).resource),
+  update: async (id: string, input: ResourceInput) => toView((await send(`/resources/${id}`, "PUT", input)).resource),
+  remove: (id: string) => send(`/resources/${id}`, "DELETE"),
 };

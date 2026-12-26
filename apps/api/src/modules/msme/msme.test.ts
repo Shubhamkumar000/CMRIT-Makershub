@@ -1,3 +1,4 @@
+import { ObjectId } from "mongodb";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
   loadTestTools,
@@ -136,6 +137,78 @@ describe("onboarding and joining", () => {
     ]);
     expect(both.map((r) => r.status).sort()).toEqual([200, 409]);
     expect(await ctx.db.collection("msmes").countDocuments({ udyamNumber: other.udyamNumber })).toBe(1);
+  });
+});
+
+describe("onboarding safeguards", () => {
+  const submitted = async (overrides: Record<string, unknown> = {}) => {
+    const body = validMsmeApplication(overrides);
+    const res = await ctx.api.post("/api/msme/applications").send(body);
+    if (res.status !== 201) throw new Error(JSON.stringify(res.body));
+    const id = (await admin.get(`/api/msme/applications?q=${body.udyamNumber}`)).body.applications[0].id as string;
+    return { body, id, reference: res.body.reference as string };
+  };
+  const onboard = (id: string) => admin.post(`/api/msme/applications/${id}/actions`).send({ action: "onboard" });
+
+  it("never creates a second business for the same Udyam number", async () => {
+    const { body } = await onboarded();
+    // An older request for the same business, carried over from the previous system.
+    const { id } = await submitted();
+    await ctx.db
+      .collection("msmeapplications")
+      .updateOne({ _id: new ObjectId(id) }, { $set: { udyamNumber: body.udyamNumber } });
+    const res = await onboard(id);
+    expect(res.status).toBe(409);
+    expect(res.body.message).toMatch(/already a partner/);
+    expect((await admin.get(`/api/msme/applications/${id}`)).body.application.status).toBe("new");
+    expect(await ctx.db.collection("msmes").countDocuments({ udyamNumber: body.udyamNumber })).toBe(1);
+  });
+
+  it("puts the request back when the business can't be created, so the admin can try again", async () => {
+    const { id, reference } = await submitted();
+    await ctx.db
+      .collection("msmes")
+      .createIndex(
+        { reference: 1 },
+        { unique: true, name: "test_reference", partialFilterExpression: { reference: { $type: "string" } } },
+      );
+    await ctx.db.collection("msmes").insertOne({ reference, businessName: "Blocker" });
+    expect((await onboard(id)).status).toBe(409);
+    expect((await admin.get(`/api/msme/applications/${id}`)).body.application.status).toBe("new");
+
+    await ctx.db.collection("msmes").deleteOne({ businessName: "Blocker" });
+    await ctx.db.collection("msmes").dropIndex("test_reference");
+    expect((await onboard(id)).body.application).toMatchObject({ status: "onboarded" });
+  });
+
+  it("keeps the account a business already had: no invitation link, and nobody can take it over", async () => {
+    const member = await registerMember(ctx, "visitor");
+    const { body, id } = await submitted();
+    const userId = (await ctx.db.collection("users").findOne({ email: member.email }))!._id;
+    await ctx.db.collection("msmeapplications").updateOne({ _id: new ObjectId(id) }, { $set: { userId } });
+    const res = await onboard(id);
+    expect(res.body.application).toMatchObject({ status: "onboarded", inviteAccepted: true });
+    expect(tokenFromEmail(body.email)).toBe("");
+    const welcome = tools.getOutbox().find((e) => e.to === body.email && e.subject.startsWith("Welcome aboard"));
+    expect(welcome!.text).toContain("Log in with your existing account");
+    expect(await ctx.db.collection("msmes").findOne({ udyamNumber: body.udyamNumber })).toMatchObject({
+      ownerId: userId,
+    });
+    const resend = await admin.post(`/api/msme/applications/${id}/actions`).send({ action: "resend_invite" });
+    expect(resend.status).toBe(409);
+  });
+
+  it("a decline saved from an older copy can't undo an onboarding", async () => {
+    const { id } = await submitted();
+    const results = await Promise.all([
+      onboard(id),
+      admin.post(`/api/msme/applications/${id}/actions`).send({ action: "decline", message: "", note: "" }),
+    ]);
+    const status = (await admin.get(`/api/msme/applications/${id}`)).body.application.status;
+    const businesses = await ctx.db.collection("msmes").countDocuments({ applicationId: new ObjectId(id) });
+    // Whichever wins, the request and the businesses agree.
+    expect(businesses).toBe(status === "onboarded" ? 1 : 0);
+    expect(results.some((r) => r.status === 200)).toBe(true);
   });
 });
 

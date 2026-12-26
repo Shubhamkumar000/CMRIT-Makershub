@@ -1,4 +1,4 @@
-import { STARTUP_STATUS_LABELS, type StartupStatus, type StartupView } from "@makershub/shared";
+import { STARTUP_STATUS_LABELS, type ListedFounder, type StartupStatus, type StartupView } from "@makershub/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, ArrowLeft, ExternalLink, FileText, Loader2, Save } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -20,6 +20,8 @@ import { ProgressSection } from "@/features/startups/dashboard/sections/Progress
 import { TeamSection } from "@/features/startups/dashboard/sections/TeamSection";
 import { Panel, SectionHeader } from "@/features/startups/dashboard/sections/common";
 import { errorMessage, formatDate } from "@/lib/format";
+import { apiRequest } from "@/lib/http";
+import { FoundersEditor } from "./AddStartupDialog";
 import { cn } from "@/lib/utils";
 
 const PANELS: Record<string, () => JSX.Element> = {
@@ -33,6 +35,41 @@ const PANELS: Record<string, () => JSX.Element> = {
   feed: FeedSection,
   connect: ConnectSection,
 };
+
+// Founders shown on the feed until someone joins with an account (startups the admin added).
+function ListedFoundersPanel({ startup, onChange }: { startup: StartupView; onChange: (s: StartupView) => void }) {
+  const [founders, setFounders] = useState<ListedFounder[]>(
+    startup.listedFounders.length ? startup.listedFounders : [{ name: "", kind: "faculty", institution: "" }],
+  );
+  const save = useMutation({
+    mutationFn: () =>
+      apiRequest(`/startups/${startup.id}/listed-founders`, {
+        method: "PUT",
+        body: JSON.stringify({ founders }),
+      }) as Promise<{
+        startup: StartupView;
+      }>,
+    onSuccess: ({ startup: s }) => onChange(s),
+  });
+  return (
+    <Panel>
+      <h2 className="font-bold">Founders shown on the feed</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Nobody has joined this startup's dashboard yet. Invite the founder from the Team tab; until then these names are
+        shown.
+      </p>
+      <div className="mt-3">
+        <FoundersEditor founders={founders} onChange={setFounders} />
+      </div>
+      <div className="mt-3 flex justify-end">
+        <Button onClick={() => save.mutate()} disabled={save.isPending}>
+          <Save size={16} /> Save founders
+        </Button>
+      </div>
+      {save.isError && <p className="mt-2 text-sm text-destructive">{errorMessage(save.error)}</p>}
+    </Panel>
+  );
+}
 
 // Admin-only: notes, graduation / discontinuation, and the founder's request to discontinue.
 function ManagePanel({ startup, onChange }: { startup: StartupView; onChange: (s: StartupView) => void }) {
@@ -114,6 +151,7 @@ function ManagePanel({ startup, onChange }: { startup: StartupView; onChange: (s
         </div>
         {setStatus.isError && <p className="mt-2 text-sm text-destructive">{errorMessage(setStatus.error)}</p>}
       </Panel>
+      {!startup.hasFounderAccount && <ListedFoundersPanel startup={startup} onChange={onChange} />}
       <Panel>
         <h2 className="font-bold">Admin notes</h2>
         <Textarea

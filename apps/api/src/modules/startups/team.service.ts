@@ -66,6 +66,13 @@ export async function getTeam(access: StartupAccess) {
   return { members, invites: invites.map(toInviteView) };
 }
 
+// Checked before anything is created (e.g. a startup the admin adds with its founder's email).
+export async function assertCanJoinTeams(email: string) {
+  const existingUser = await UserModel.findOne({ email: email.toLowerCase() });
+  if (existingUser && isAdmin(existingUser)) throw conflict("The admin account can't join a team");
+  return existingUser;
+}
+
 export async function inviteMember({ startup, user, role }: StartupAccess, input: InviteMemberInput) {
   assertActive(startup);
   // The founder role is only for a startup the admin added, until its founder joins.
@@ -73,8 +80,7 @@ export async function inviteMember({ startup, user, role }: StartupAccess, input
     if (role !== "admin") throw forbidden("Only the incubation centre can invite a founder");
     if (startup.founderId) throw conflict("This startup already has a founder");
   }
-  const existingUser = await UserModel.findOne({ email: input.email });
-  if (existingUser && isAdmin(existingUser)) throw conflict("The admin account can't join a team");
+  const existingUser = await assertCanJoinTeams(input.email);
   if (existingUser && (await StartupMemberModel.exists({ startupId: startup._id, userId: existingUser._id }))) {
     throw conflict(`${existingUser.name} is already on the team`);
   }
@@ -226,11 +232,15 @@ export async function respondToInvite(user: UserDocument, inviteId: string, acce
   if (!accept) return { startup: null };
 
   const alreadyMember = await StartupMemberModel.exists({ startupId: startup._id, userId: user._id });
-  const becomesFounder = invite.role === "founder" && !startup.founderId;
-  if (becomesFounder) {
-    startup.founderId = user._id;
-    await startup.save();
-  }
+  // Only one founder, even if two founder invites are accepted at the same moment.
+  const becomesFounder =
+    invite.role === "founder" &&
+    (
+      await StartupModel.updateOne(
+        { _id: startup._id, founderId: null },
+        { $set: { founderId: user._id }, $inc: { __v: 1 } },
+      )
+    ).modifiedCount === 1;
   if (!alreadyMember) {
     await StartupMemberModel.create({
       startupId: startup._id,

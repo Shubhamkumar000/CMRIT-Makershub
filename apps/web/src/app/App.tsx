@@ -7,7 +7,6 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import AdminBookingsPage from "@/features/admin/bookings/AdminBookingsPage";
 import AdminInventoryPage from "@/features/admin/inventory/AdminInventoryPage";
 import AdminLayout from "@/features/admin/layout/AdminLayout";
-import AdminDashboard from "@/features/admin/pages/AdminDashboard";
 import AdminSettingsPage from "@/features/admin/settings/AdminSettingsPage";
 import AdminTicketPage from "@/features/admin/tickets/AdminTicketPage";
 import AdminTicketsPage from "@/features/admin/tickets/AdminTicketsPage";
@@ -20,13 +19,30 @@ import BookItemPage from "@/features/bookings/pages/BookItemPage";
 import BookPage from "@/features/bookings/pages/BookPage";
 import DashboardPage from "@/features/dashboard/DashboardPage";
 import HomePage from "@/features/home/pages/HomePage";
-import MsmeDashboard from "@/features/msme/pages/MsmeDashboard";
 import MsmeHi from "@/features/msme/pages/MsmeHi";
-import MsmeOnboard from "@/features/msme/pages/MsmeOnboard";
 import CompleteProfilePage from "@/features/profile/pages/CompleteProfilePage";
 import ProfilePage from "@/features/profile/pages/ProfilePage";
-import ResourceDetails from "@/features/resources/pages/ResourceDetails";
-import Resources from "@/features/resources/pages/Resources";
+import ResourcePage from "@/features/resources/pages/ResourcePage";
+import ResourcesPage from "@/features/resources/pages/ResourcesPage";
+import AdminEventEditor from "@/features/admin/events/AdminEventEditor";
+import AdminEventsPage from "@/features/admin/events/AdminEventsPage";
+import AdminBusinessPage from "@/features/admin/msme/AdminBusinessPage";
+import AdminMsmePage from "@/features/admin/msme/AdminMsmePage";
+import AdminMsmeRequestPage from "@/features/admin/msme/AdminMsmeRequestPage";
+import AdminOverviewPage from "@/features/admin/overview/AdminOverviewPage";
+import AdminResourceEditor from "@/features/admin/resources/AdminResourceEditor";
+import AdminResourcesPage from "@/features/admin/resources/AdminResourcesPage";
+import EventPage from "@/features/events/pages/EventPage";
+import BusinessLayout, { MyBusinessRedirect } from "@/features/msme/dashboard/BusinessLayout";
+import {
+  BusinessMeetings,
+  BusinessMessages,
+  BusinessOverview,
+  BusinessProfile,
+  BusinessRequests,
+} from "@/features/msme/dashboard/sections";
+import ConnectBusinessPage from "@/features/msme/pages/ConnectBusinessPage";
+import JoinBusinessPage from "@/features/msme/pages/JoinBusinessPage";
 import AdminApplicationPage from "@/features/admin/applications/AdminApplicationPage";
 import AdminApplicationsPage from "@/features/admin/applications/AdminApplicationsPage";
 import AdminMentorsPage from "@/features/admin/mentors/AdminMentorsPage";
@@ -83,8 +99,11 @@ const App = () => (
             <Route path="/startups/feed" element={<FeedPage />} />
             <Route path="/startups/:slug" element={<StartupPublicPage />} />
             <Route path="/msme-hi" element={<MsmeHi />} />
-            <Route path="/resources" element={<Resources />} />
-            <Route path="/resources/:id" element={<ResourceDetails />} />
+            <Route path="/resources" element={<ResourcesPage />} />
+            <Route path="/resources/:id" element={<ResourcePage />} />
+            <Route path="/events/:slug" element={<EventPage />} />
+            <Route path="/msme/connect" element={<ConnectBusinessPage />} />
+            <Route path="/business/join" element={<JoinBusinessPage />} />
 
             {/* Accounts */}
             <Route path="/login" element={<LoginPage />} />
@@ -113,8 +132,14 @@ const App = () => (
               <Route path="connect" element={<ConnectSection />} />
               <Route path="settings" element={<SettingsSection />} />
             </Route>
-            <Route path="/msme/onboard" element={member(<MsmeOnboard />)} />
-            <Route path="/msme/dashboard" element={signedIn(<MsmeDashboard />)} />
+            <Route path="/business" element={signedIn(<MyBusinessRedirect />)} />
+            <Route path="/business/:id" element={signedIn(<BusinessLayout />)}>
+              <Route index element={<BusinessOverview />} />
+              <Route path="requests" element={<BusinessRequests />} />
+              <Route path="meetings" element={<BusinessMeetings />} />
+              <Route path="messages" element={<BusinessMessages />} />
+              <Route path="profile" element={<BusinessProfile />} />
+            </Route>
 
             {/* Admin */}
             <Route path="/admin/login" element={<AdminLogin />} />
@@ -126,7 +151,7 @@ const App = () => (
                 </RequireAdmin>
               }
             >
-              <Route index element={<Navigate to="/admin/bookings" replace />} />
+              <Route index element={<AdminOverviewPage />} />
               <Route path="bookings" element={<AdminBookingsPage />} />
               <Route path="tickets" element={<AdminTicketsPage />} />
               <Route path="tickets/:id" element={<AdminTicketPage />} />
@@ -135,11 +160,17 @@ const App = () => (
               <Route path="startups" element={<AdminStartupsPage />} />
               <Route path="startups/:id" element={<AdminStartupPage />} />
               <Route path="mentors" element={<AdminMentorsPage />} />
+              <Route path="events" element={<AdminEventsPage />} />
+              <Route path="events/:id" element={<AdminEventEditor />} />
+              <Route path="resources" element={<AdminResourcesPage />} />
+              <Route path="resources/:id" element={<AdminResourceEditor />} />
+              <Route path="msme" element={<AdminMsmePage />} />
+              <Route path="msme/requests/:id" element={<AdminMsmeRequestPage />} />
+              <Route path="msme/businesses/:id" element={<AdminBusinessPage />} />
               <Route path="inventory" element={<AdminInventoryPage />} />
               <Route path="users" element={<AdminUsersPage />} />
               <Route path="settings" element={<AdminSettingsPage />} />
-              {/* Events, resources and MSME, until they get their own pages */}
-              <Route path="dashboard" element={<AdminDashboard />} />
+              <Route path="dashboard" element={<Navigate to="/admin" replace />} />
             </Route>
 
             {/* Old addresses, kept so bookmarks and links keep working */}
@@ -150,8 +181,10 @@ const App = () => (
             <Route path="/book/3d-printing" element={<Navigate to="/book" replace />} />
             <Route path="/book/laser-printing" element={<Navigate to="/book" replace />} />
             <Route path="/book/makerspace" element={<Navigate to="/book" replace />} />
-            <Route path="/startups/student" element={<Navigate to="/startups?kind=student" replace />} />
-            <Route path="/startups/faculty" element={<Navigate to="/startups?kind=faculty" replace />} />
+            <Route path="/startups/student" element={<Navigate to="/startups" replace />} />
+            <Route path="/startups/faculty" element={<Navigate to="/startups" replace />} />
+            <Route path="/msme/onboard" element={<Navigate to="/msme/connect" replace />} />
+            <Route path="/msme/dashboard" element={<Navigate to="/business" replace />} />
 
             <Route path="*" element={<NotFound />} />
           </Routes>

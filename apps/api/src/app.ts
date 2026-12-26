@@ -38,6 +38,7 @@ export function createApp() {
 
   const limiters = createRateLimiters(config);
   app.use("/api/auth", limiters.auth);
+  app.post("/api/msme/applications", limiters.publicForm);
   app.use("/api", limiters.api);
 
   app.use(cookieParser());
