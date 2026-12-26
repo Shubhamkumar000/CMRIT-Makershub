@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { email } from "./validation.js";
+import { email, withoutDefaults } from "./validation.js";
 
 // Faculty (and other) mentors, listed by the admin. Their profiles are shown only to incubated startups' teams.
 // A mentor answers requests from their own account: the account whose email matches the mentor's email.
@@ -77,7 +77,12 @@ export const mentorSchema = z.object({
   available: z.boolean().default(true),
 });
 export type MentorInput = z.output<typeof mentorSchema>;
-export const updateMentorSchema = mentorSchema.partial().extend({ archived: z.boolean().optional() });
+// Only the fields sent are changed (no defaults are filled in).
+export const updateMentorSchema = z
+  .object(withoutDefaults(mentorSchema.shape))
+  .partial()
+  .extend({ archived: z.boolean().optional() });
+export type UpdateMentorInput = { [K in keyof MentorInput]?: MentorInput[K] } & { archived?: boolean };
 
 export type MentorView = Omit<MentorInput, "email"> & {
   id: string;

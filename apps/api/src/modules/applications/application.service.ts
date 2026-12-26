@@ -28,6 +28,7 @@ import { conflict, notFound, validationFailed } from "../../lib/errors.js";
 import { sendNoticeEmail } from "../../lib/mailer.js";
 import { containsInsensitive } from "../../lib/regex.js";
 import { nextSequence, padNumber } from "../../lib/sequence.js";
+import { isDuplicateKeyError } from "../../db/transaction.js";
 import { isOwnStoredFileUrl } from "../../lib/storage.js";
 import { getApplicationSummary, requestApplicationSummary } from "../ai/application-summary.js";
 import { InsightModel } from "../ai/insight.model.js";
@@ -113,7 +114,7 @@ export async function submitApplication(user: UserDocument, input: SubmitApplica
   }
   const at = now();
   const year = at.getFullYear();
-  const application = await ApplicationModel.create({
+  const application = await createOrConflict({
     reference: `APP-${year}-${padNumber(await nextSequence(`application-${year}`), 4)}`,
     userId: user._id,
     applicant: {
@@ -140,6 +141,18 @@ export async function submitApplication(user: UserDocument, input: SubmitApplica
   });
   await requestApplicationSummary(application._id, input.track, input.answers);
   return toView(application, user);
+}
+
+// The unique index catches a second application submitted at the same moment as the first.
+async function createOrConflict(doc: Record<string, unknown>) {
+  try {
+    return await ApplicationModel.create(doc);
+  } catch (error) {
+    if (isDuplicateKeyError(error, "userId")) {
+      throw conflict("You already have an application in progress. You can apply again once it has a decision.");
+    }
+    throw error;
+  }
 }
 
 export async function listMyApplications(user: UserDocument) {

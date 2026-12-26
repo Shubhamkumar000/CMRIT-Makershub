@@ -72,19 +72,17 @@ describe("planApplicationUpgrade", () => {
 describe("migrateStartups", () => {
   it("changes nothing on a dry run, then converts and creates startups for incubated or published ones", async () => {
     const owner = new ObjectId();
-    await ctx.db
-      .collection("startupapplications")
-      .insertMany([
-        oldApplication(),
-        oldApplication({
-          _id: new ObjectId(),
-          applicationId: "CMRIT-IDEA-1",
-          status: "Incubated",
-          published: true,
-          user: owner,
-        }),
-        oldApplication({ _id: new ObjectId(), applicationId: "CMRIT-IDEA-2", status: "Incubated", published: true }),
-      ]);
+    await ctx.db.collection("startupapplications").insertMany([
+      oldApplication(),
+      oldApplication({
+        _id: new ObjectId(),
+        applicationId: "CMRIT-IDEA-1",
+        status: "Incubated",
+        published: true,
+        user: owner,
+      }),
+      oldApplication({ _id: new ObjectId(), applicationId: "CMRIT-IDEA-2", status: "Incubated", published: true }),
+    ]);
     const lines: string[] = [];
     const dry = await migrateStartups(ctx.db, { apply: false, log: (line) => lines.push(String(line)) });
     expect(dry).toEqual({ applications: 3, startups: 1, publishedWithoutAccount: 1 });
@@ -109,6 +107,49 @@ describe("migrateStartups", () => {
     });
 
     // A second run finds nothing to do.
+    expect(await migrateStartups(ctx.db, { apply: true, log: () => undefined })).toEqual({
+      applications: 0,
+      startups: 0,
+      publishedWithoutAccount: 0,
+    });
+  });
+
+  it("survives broken links and keeps one application in progress per person", async () => {
+    const owner = new ObjectId();
+    await ctx.db.collection("startupapplications").insertMany([
+      oldApplication({
+        _id: new ObjectId(),
+        applicationId: "OLD-1",
+        user: owner,
+        createdAt: new Date("2026-01-01"),
+        status: "Submitted",
+      }),
+      oldApplication({
+        _id: new ObjectId(),
+        applicationId: "OLD-2",
+        user: owner,
+        createdAt: new Date("2026-02-01"),
+        status: "Under Review",
+      }),
+      oldApplication({
+        _id: new ObjectId(),
+        applicationId: "OLD-3",
+        user: new ObjectId(),
+        status: "Incubated",
+        publicProfile: { startupName: "Linky", socialLinks: ["https://", "http://a b", "https://linky.in"] },
+        published: true,
+      }),
+    ]);
+    await migrateStartups(ctx.db, { apply: true, log: () => undefined });
+    expect(await ctx.db.collection("startupapplications").findOne({ reference: "OLD-1" })).toMatchObject({
+      status: "withdrawn",
+    });
+    expect(await ctx.db.collection("startupapplications").findOne({ reference: "OLD-2" })).toMatchObject({
+      status: "in_review",
+    });
+    expect(await ctx.db.collection("startups").findOne({ slug: "linky" })).toMatchObject({
+      profile: { links: [{ label: "linky.in", url: "https://linky.in" }] },
+    });
     expect(await migrateStartups(ctx.db, { apply: true, log: () => undefined })).toEqual({
       applications: 0,
       startups: 0,

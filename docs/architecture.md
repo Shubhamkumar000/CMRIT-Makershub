@@ -145,3 +145,21 @@ Field definitions live in each module's `*.model.ts`. Known data-shape problems 
 - **Bookings**: members pick an item from the inventory, a date and one run of one-hour slots. The API checks the calendar rules (`packages/shared/src/schedule.ts`), computes the price, and writes the booking with its slot claims in one transaction. See [decision 0007](decisions/0007-time-slot-bookings.md).
 - **Tickets**: raised against an inventory item or a described location; numbered, with comments, photos and a status history. Resolved tickets close themselves after 7 days. This is checked when tickets are read, so no scheduler is needed. The impact endpoint lists the bookings a fault affects, groundwork for the recommendation engine ([decision 0008](decisions/0008-recommendation-engine-readiness.md)).
 - **Notifications**: in-app only, one document per recipient, with a link to open. Sending one never fails the action that caused it.
+
+### Incubation: applications, startups, mentors, meetings, feed
+
+See [decision 0009](decisions/0009-incubation-startups-and-feed.md).
+
+| Collection | What it holds |
+| --- | --- |
+| `startupapplications` | Applications (`track`, validated `answers`, stage, `events` history with messages and internal notes, `startupId` once incubated) |
+| `insights` | AI results per subject (application summary, mentor suggestions) with model, prompt version and input fingerprint |
+| `jobs` | Background work queue (AI calls): retried with back-off, locks expire after a crash |
+| `startups` | Incubated startups: public `profile` (media, sections), `feed` state, lifecycle, discontinue request, message read markers |
+| `startupmembers` | Team membership (founder, co-founder, member). This is what grants dashboard access |
+| `startupinvites` | Team invites by email (14 days) |
+| `progressupdates`, `milestones`, `budgetentries`, `startupmessages`, `connectrequests` | Per-startup records |
+| `mentors`, `mentorships` | Mentor profiles listed by the admin; requests and accepted mentorships |
+| `meetings` | Application review and startup meetings: participants, link, notes tagged by role |
+
+The application forms are data in `packages/shared/src/application-forms.ts`; the web renders them and the API validates with the same definitions. Access to a startup is resolved per request in `apps/api/src/modules/startups/startup.access.ts`. The AI provider is behind `apps/api/src/modules/ai/ai.provider.ts`; tests replace it with a fake.

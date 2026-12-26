@@ -113,6 +113,24 @@ Phase 3 changes how bookings, tickets, inventory and notifications are stored. M
 
 Old bookings stay visible as history (no time slot, not cancellable). The database must be a replica set for bookings (transactions). MongoDB Atlas always is.
 
+## One-time: releasing Phase 3.4 (applications, startups, mentors, feed)
+
+1. **Back up the database.**
+2. **Dry run** migration 003 from a developer machine (changes nothing). It lists every older application, the stage it will get, and which will become startups:
+   `MONGODB_URI=<production URI> JWT_SECRET=<any 32+ chars> ADMIN_PASSWORD=<any 12+ chars> npm run migrate:003 --workspace @makershub/api`
+   Lines starting with `!` are startups that were incubated or published but sent without an account: they stay applications, with a note for the admin.
+3. Merge the pull request. As soon as the Render deploy is live, run the same command with `-- --apply`. It's safe to repeat.
+4. **AI summaries (optional but recommended):** on Render add `ANTHROPIC_API_KEY` (from the Anthropic Console). `AI_MODEL` defaults to `claude-opus-5-5`. Without a key everything works and the admin sees "AI summaries are not switched on".
+5. In the admin area:
+   - **Mentors:** add the faculty who will mentor, with their CMRIT email (they answer requests from the account with that email).
+   - **Startups:** startups that were published before need a pitch video; ask their founders to add one from "On the feed".
+6. Check:
+   - a student can apply at `/apply`, and the admin sees it under **Applications** (with an AI summary if the key is set);
+   - Incubate creates the startup and the founder sees "Startup dashboard" in their menu;
+   - an approved startup appears on `/startups/feed` (the "Our Startups" button on the home page).
+
+Videos use Cloudinary storage and bandwidth. Keep an eye on usage in the Cloudinary console once the feed is live.
+
 ### Turning on email verification
 
 1. On Render, set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` and `SMTP_FROM` for the platform's mailbox. For Gmail or Google Workspace, use an **app password**, not the account password.

@@ -164,6 +164,7 @@ const toCard = (startup: StartupDocument, founders: FeedFounder[]): FeedCard => 
   slug: startup.slug,
   name: startup.profile.name,
   tagline: startup.profile.tagline ?? "",
+  excerpt: (startup.profile.about ?? "").slice(0, 360),
   logo: startup.profile.logo ?? "",
   media: (startup.toObject().profile.media ?? []) as MediaItem[],
   founders,

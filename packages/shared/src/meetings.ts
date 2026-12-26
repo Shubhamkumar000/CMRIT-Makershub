@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Actor } from "./startups.js";
+import { withoutDefaults } from "./validation.js";
 
 // One meeting record for every kind of meeting: an application review (admin and applicant) or a startup meeting
 // (any of the team, its mentors and the incubation centre). Whoever schedules it picks the participants and pastes
@@ -61,7 +62,9 @@ export const createMeetingSchema = meetingFieldsSchema.refine((m) => m.mode !== 
 });
 export type CreateMeetingInput = z.output<typeof createMeetingSchema>;
 
-export const updateMeetingSchema = meetingFieldsSchema
+// Only the fields sent are changed (no defaults are filled in).
+export const updateMeetingSchema = z
+  .object(withoutDefaults(meetingFieldsSchema.shape))
   .partial()
   .extend({ status: z.enum(MEETING_STATUSES).optional() })
   .refine((m) => Object.keys(m).length > 0, { message: "Nothing to update" });

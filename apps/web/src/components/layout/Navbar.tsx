@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Menu, X, LogIn, Search, ChevronDown, User as UserIcon } from "lucide-react";
@@ -5,6 +6,7 @@ import cmritLogo from "@/assets/cmrit-logo.png";
 import { NotificationBell } from "@/features/notifications/components/NotificationBell";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { dashboardPathFor, isAdminUser, isMsmeOwner } from "@/features/auth/user-helpers";
+import { startupsAPI } from "@/features/startups/api";
 
 const Navbar = () => {
   const [open, setOpen] = useState(false);
@@ -14,16 +16,28 @@ const Navbar = () => {
   const [startupMenuOpen, setStartupMenuOpen] = useState(false);
   const [mobileStartupOpen, setMobileStartupOpen] = useState(false);
   const navigate = useNavigate();
+  // Founders, team members and mentors get a link to each startup dashboard they can open.
+  const myStartups = useQuery({
+    queryKey: ["startups", "mine"],
+    queryFn: startupsAPI.mine,
+    enabled: Boolean(user && !isAdminUser(user) && user.profileComplete),
+    staleTime: 60_000,
+  });
 
   // Items of the account dropdown: what to show when logged in, and the two login choices otherwise.
   const accountMenuItems: Array<{ label: string; path: string }> = user
     ? [
         { label: "My dashboard", path: dashboardPathFor(user) },
+        ...(myStartups.data?.startups ?? []).map((s) => ({
+          label: myStartups.data!.startups.length > 1 ? `${s.name} dashboard` : "Startup dashboard",
+          path: `/startup/${s.slug}`,
+        })),
         ...(isAdminUser(user)
           ? []
           : [
               { label: "Book a slot", path: "/book" },
               { label: "Report an issue", path: "/report" },
+              { label: "Apply for incubation", path: "/apply" },
             ]),
         ...(isMsmeOwner(user) ? [{ label: "MSME dashboard", path: "/msme/dashboard" }] : []),
         ...(isAdminUser(user) ? [] : [{ label: "My profile", path: "/profile" }]),
@@ -128,20 +142,20 @@ const Navbar = () => {
                   <button
                     onClick={() => {
                       setStartupMenuOpen(false);
-                      navigate("/startups/student");
+                      navigate("/startups/feed");
                     }}
                     className="w-full rounded px-3 py-2 text-left text-sm font-medium text-foreground transition-colors hover:bg-accent"
                   >
-                    Student Startup
+                    Startup feed
                   </button>
                   <button
                     onClick={() => {
                       setStartupMenuOpen(false);
-                      navigate("/startups/faculty");
+                      navigate("/startups");
                     }}
                     className="w-full rounded px-3 py-2 text-left text-sm font-medium text-foreground transition-colors hover:bg-accent"
                   >
-                    Faculty Startup
+                    All startups
                   </button>
                 </div>
               )}
@@ -157,11 +171,13 @@ const Navbar = () => {
                     aria-label="Profile menu"
                   >
                     <UserIcon size={16} />
-                    {user.name}
+                    <span className="max-w-[7rem] truncate" title={user.name}>
+                      {user.name.split(" ")[0]}
+                    </span>
                     <ChevronDown size={16} className={`transition-transform ${loginMenuOpen ? "rotate-180" : ""}`} />
                   </button>
                   {loginMenuOpen && (
-                    <div className="absolute right-0 top-full mt-2 w-44 rounded-md border border-border bg-card p-1 shadow-lg text-foreground">
+                    <div className="absolute right-0 top-full mt-2 w-52 rounded-md border border-border bg-card p-1 shadow-lg text-foreground">
                       {accountMenuItems.map((item) => (
                         <button
                           key={item.path}
@@ -262,21 +278,21 @@ const Navbar = () => {
                 onClick={() => {
                   setOpen(false);
                   setMobileStartupOpen(false);
-                  navigate("/startups/student");
+                  navigate("/startups/feed");
                 }}
                 className="block w-full py-2 text-left text-sm font-medium text-[#1b4353]/80 hover:text-primary pl-4"
               >
-                Student Startup
+                Startup feed
               </button>
               <button
                 onClick={() => {
                   setOpen(false);
                   setMobileStartupOpen(false);
-                  navigate("/startups/faculty");
+                  navigate("/startups");
                 }}
                 className="block w-full py-2 text-left text-sm font-medium text-[#1b4353]/80 hover:text-primary pl-4"
               >
-                Faculty Startup
+                All startups
               </button>
             </div>
           )}

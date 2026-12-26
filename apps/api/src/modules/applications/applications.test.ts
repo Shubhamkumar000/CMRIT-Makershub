@@ -1,3 +1,4 @@
+import { ObjectId } from "mongodb";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { setClockForTests } from "../../lib/clock.js";
 import {
@@ -111,23 +112,40 @@ describe("submitting", () => {
     ).toBe(201);
   });
 
+  it("keeps one application in progress even when two are sent at once", async () => {
+    const { agent } = await registerMember(ctx);
+    const body = { track: "idea", answers: ideaAnswers(), consent: true };
+    const results = await Promise.all([
+      agent.post("/api/applications").send(body),
+      agent.post("/api/applications").send(body),
+    ]);
+    expect(results.map((r) => r.status).sort()).toEqual([201, 409]);
+  });
+
   it("only accepts files uploaded through the form", async () => {
     const { agent } = await registerMember(ctx);
-    const outside = await agent
-      .post("/api/applications")
-      .send({
-        track: "idea",
-        answers: ideaAnswers({ ideaBasics: { ...ideaAnswers().ideaBasics, pitchDeck: "https://evil.example/x.pdf" } }),
-        consent: true,
-      });
+    const fetched = await agent.post("/api/applications").send({
+      track: "idea",
+      answers: ideaAnswers({
+        ideaBasics: {
+          ...ideaAnswers().ideaBasics,
+          pitchDeck: "https://res.cloudinary.com/makershub-test/image/fetch/https://evil.example/x.pdf",
+        },
+      }),
+      consent: true,
+    });
+    expect(fetched.body.message).toBe("Files must be uploaded through the form");
+    const outside = await agent.post("/api/applications").send({
+      track: "idea",
+      answers: ideaAnswers({ ideaBasics: { ...ideaAnswers().ideaBasics, pitchDeck: "https://evil.example/x.pdf" } }),
+      consent: true,
+    });
     expect(outside.body.message).toBe("Files must be uploaded through the form");
-    const own = await agent
-      .post("/api/applications")
-      .send({
-        track: "idea",
-        answers: ideaAnswers({ ideaBasics: { ...ideaAnswers().ideaBasics, pitchDeck: FILE } }),
-        consent: true,
-      });
+    const own = await agent.post("/api/applications").send({
+      track: "idea",
+      answers: ideaAnswers({ ideaBasics: { ...ideaAnswers().ideaBasics, pitchDeck: FILE } }),
+      consent: true,
+    });
     expect(own.status).toBe(201);
   });
 });
@@ -272,6 +290,15 @@ describe("review", () => {
       problem: "Home composting fails because people cannot tell when the compost is ready.",
     });
     expect(tools.getOutbox().some((e) => e.to === founder.email && e.subject.includes("now incubated"))).toBe(true);
+
+    const other = await registerMember(ctx);
+    const racing = await submitIdea(other.agent);
+    const both = await Promise.all([
+      admin.agent.post(`/api/applications/${racing.id}/incubate`).send({}),
+      admin.agent.post(`/api/applications/${racing.id}/incubate`).send({}),
+    ]);
+    expect(both.map((r) => r.status).sort()).toEqual([201, 409]);
+    expect(await ctx.db.collection("startups").countDocuments({ applicationId: new ObjectId(racing.id) })).toBe(1);
 
     const twice = await admin.agent.post(`/api/applications/${application.id}/incubate`).send({});
     expect(twice.status).toBe(409);

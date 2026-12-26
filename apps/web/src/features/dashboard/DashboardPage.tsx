@@ -1,11 +1,16 @@
-import { CalendarClock, LayoutDashboard, LogOut, Plus } from "lucide-react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { ArrowRight, CalendarClock, LayoutDashboard, LogOut, Plus, Rocket } from "lucide-react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { MyBookings } from "@/features/bookings/components/MyBookings";
 import { NotificationBell } from "@/features/notifications/components/NotificationBell";
-import { MyApplication } from "@/features/startups/components/MyApplication";
+import { MyApplications } from "@/features/applications/components/MyApplications";
+import { mentorsAPI } from "@/features/mentors/api";
+import { MentoringTab } from "@/features/mentors/MentoringTab";
+import { startupsAPI } from "@/features/startups/api";
+import { imageUrl } from "@/lib/media";
 import { MyTickets } from "@/features/tickets/components/MyTickets";
 import { cn } from "@/lib/utils";
 
@@ -13,10 +18,18 @@ const TABS = [
   { id: "bookings", label: "Bookings" },
   { id: "tickets", label: "Tickets" },
   { id: "incubation", label: "Incubation" },
+  { id: "mentoring", label: "Mentoring" },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
 
 const isTab = (value: string | null): value is Tab => TABS.some((tab) => tab.id === value);
+
+const ROLE_LABEL: Record<string, string> = {
+  founder: "Founder",
+  cofounder: "Co-founder",
+  member: "Team",
+  mentor: "Mentor",
+};
 
 // The member's home: their bookings, tickets and incubation application. The tab is in the URL (?tab=tickets), so
 // notifications and links can open the right one.
@@ -25,6 +38,10 @@ export default function DashboardPage() {
   const { user, logout } = useAuth();
   const [params, setParams] = useSearchParams();
   const tab: Tab = isTab(params.get("tab")) ? (params.get("tab") as Tab) : "bookings";
+  const myStartups = useQuery({ queryKey: ["startups", "mine"], queryFn: startupsAPI.mine });
+  // The Mentoring tab is shown to mentors listed by the incubation centre.
+  const mentoring = useQuery({ queryKey: ["mentoring"], queryFn: mentorsAPI.me });
+  const tabs = TABS.filter((t) => t.id !== "mentoring" || mentoring.data?.mentor || tab === "mentoring");
 
   const handleLogout = async () => {
     await logout();
@@ -69,8 +86,39 @@ export default function DashboardPage() {
         <p className="mb-6 text-muted-foreground">
           Welcome back, <span className="font-semibold text-foreground">{user?.name}</span>.
         </p>
-        <div className="mb-6 flex gap-1 border-b border-border" role="tablist">
-          {TABS.map(({ id, label }) => (
+        {(myStartups.data?.startups.length ?? 0) > 0 && (
+          <section className="mb-8 space-y-2">
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Your startups</h2>
+            {myStartups.data!.startups.map((s) => (
+              <Link
+                key={s.id}
+                to={`/startup/${s.slug}`}
+                className="flex items-center gap-4 rounded-2xl bg-gradient-to-r from-[#0b3b4a] to-primary p-4 text-white shadow-md transition hover:shadow-lg"
+              >
+                {s.logo ? (
+                  <img src={imageUrl(s.logo, 96)} alt="" className="h-12 w-12 rounded-xl bg-white object-cover" />
+                ) : (
+                  <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/15">
+                    <Rocket size={22} />
+                  </span>
+                )}
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-bold">{s.name}</span>
+                  <span className="text-sm text-white/80">
+                    {ROLE_LABEL[s.viewerRole] ?? ""}
+                    {s.unreadMessages > 0 ? ` · ${s.unreadMessages} new messages` : ""}
+                    {s.weeklyUpdateOverdue && s.viewerRole !== "mentor" ? " · weekly update overdue" : ""}
+                  </span>
+                </span>
+                <span className="hidden items-center gap-1 text-sm font-semibold sm:flex">
+                  Startup dashboard <ArrowRight size={16} />
+                </span>
+              </Link>
+            ))}
+          </section>
+        )}
+        <div className="mb-6 flex gap-1 overflow-x-auto border-b border-border" role="tablist">
+          {tabs.map(({ id, label }) => (
             <button
               key={id}
               role="tab"
@@ -89,7 +137,8 @@ export default function DashboardPage() {
         </div>
         {tab === "bookings" && <MyBookings />}
         {tab === "tickets" && <MyTickets />}
-        {tab === "incubation" && <MyApplication />}
+        {tab === "incubation" && <MyApplications />}
+        {tab === "mentoring" && <MentoringTab />}
       </main>
     </div>
   );

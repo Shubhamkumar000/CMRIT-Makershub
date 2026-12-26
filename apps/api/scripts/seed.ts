@@ -1,4 +1,4 @@
-// DEVELOPMENT ONLY: deletes every user, event and inventory item, then inserts sample data.
+// DEVELOPMENT ONLY: deletes every user, event, inventory item and mentor, then inserts sample data.
 // Usage: npm run seed --workspace @makershub/api [-- --allow-remote]
 import bcrypt from "bcryptjs";
 import mongoose from "mongoose";
@@ -6,6 +6,7 @@ import { config } from "../src/config/env.js";
 import { connectDatabase } from "../src/db/connect.js";
 import { EventModel } from "../src/modules/events/event.model.js";
 import { InventoryModel } from "../src/modules/inventory/inventory.model.js";
+import { MentorModel } from "../src/modules/mentors/mentor.model.js";
 import { UserModel } from "../src/modules/users/user.model.js";
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "0.0.0.0"]);
@@ -20,14 +21,14 @@ export const getMongoHosts = (uri: string) => {
 function assertSafeToSeed() {
   if (config.isProduction) {
     console.error(
-      '❌ Refusing to seed: NODE_ENV is "production". This script deletes all users, events and inventory.',
+      '❌ Refusing to seed: NODE_ENV is "production". This script deletes all users, events, inventory and mentors.',
     );
     process.exit(1);
   }
   const hosts = getMongoHosts(config.mongodbUri);
   if (!hosts.every((host) => LOCAL_HOSTS.has(host)) && !process.argv.includes("--allow-remote")) {
     console.error(`❌ Refusing to seed a non-local database (${hosts.join(", ")}).`);
-    console.error("   This script deletes all users, events and inventory.");
+    console.error("   This script deletes all users, events, inventory and mentors.");
     console.error("   If this really is a disposable database, re-run with: npm run seed -- --allow-remote");
     process.exit(1);
   }
@@ -160,11 +161,47 @@ const sampleInventory = [
   },
 ];
 
+// Sample faculty mentors (fictional), so startups see suggestions in development.
+const sampleMentors = [
+  {
+    name: "Dr. Kavya Iyer",
+    email: "kavya.iyer@cmrit.ac.in",
+    designation: "Associate Professor",
+    department: "ECE",
+    expertise: ["IoT", "Embedded systems", "Agritech"],
+    bio: "Works on low-power sensor networks for agriculture and smart homes.",
+    pastWork: "Led a state-funded project on soil moisture sensing for small farms.",
+  },
+  {
+    name: "Prof. Arjun Menon",
+    email: "arjun.menon@cmrit.ac.in",
+    designation: "Professor",
+    department: "CSE",
+    expertise: ["AI / ML", "Data science", "Healthtech"],
+    bio: "Machine learning for medical imaging and clinical decision support.",
+    pastWork: "Co-founded a health analytics startup; 20+ papers on medical AI.",
+  },
+  {
+    name: "Dr. Shalini Rao",
+    email: "shalini.rao@cmrit.ac.in",
+    designation: "Assistant Professor",
+    department: "MBA",
+    expertise: ["Marketing & sales", "Finance & fundraising", "Product management"],
+    bio: "Helps early-stage teams find customers and prepare for investors.",
+    pastWork: "Ten years in product marketing before academia.",
+  },
+];
+
 async function seed() {
   assertSafeToSeed();
   await connectDatabase(config.mongodbUri, config.dnsServers);
 
-  await Promise.all([UserModel.deleteMany({}), EventModel.deleteMany({}), InventoryModel.deleteMany({})]);
+  await Promise.all([
+    UserModel.deleteMany({}),
+    EventModel.deleteMany({}),
+    InventoryModel.deleteMany({}),
+    MentorModel.deleteMany({}),
+  ]);
   console.log("Database cleared");
 
   await UserModel.create({
@@ -185,7 +222,8 @@ async function seed() {
     parentId: room!._id,
     description: "Ceiling projector",
   });
-  console.log("Seeded admin user, events and inventory");
+  await MentorModel.insertMany(sampleMentors);
+  console.log("Seeded admin user, events, inventory and mentors");
 }
 
 seed()

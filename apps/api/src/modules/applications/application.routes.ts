@@ -51,12 +51,10 @@ applicationRouter.post("/:id/meetings", ...admin, validateBody(createMeetingSche
   });
 });
 applicationRouter.post("/:id/incubate", ...admin, validateBody(incubateApplicationSchema), async (req: Id, res) => {
-  res
-    .status(201)
-    .json({
-      message: "Startup incubated",
-      ...(await applications.incubate(currentUser(req), req.params.id, req.body)),
-    });
+  res.status(201).json({
+    message: "Startup incubated",
+    ...(await applications.incubate(currentUser(req), req.params.id, req.body)),
+  });
 });
 applicationRouter.post("/:id/summary", ...admin, async (req: Id, res) => {
   res.json({ summary: await applications.regenerateSummary(currentUser(req), req.params.id) });

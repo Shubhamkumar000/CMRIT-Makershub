@@ -27,10 +27,30 @@ import CompleteProfilePage from "@/features/profile/pages/CompleteProfilePage";
 import ProfilePage from "@/features/profile/pages/ProfilePage";
 import ResourceDetails from "@/features/resources/pages/ResourceDetails";
 import Resources from "@/features/resources/pages/Resources";
-import FacultyStartups from "@/features/startups/pages/FacultyStartups";
-import IdeaApplication from "@/features/startups/pages/IdeaApplication";
-import StartupApplication from "@/features/startups/pages/StartupApplication";
-import StudentStartups from "@/features/startups/pages/StudentStartups";
+import AdminApplicationPage from "@/features/admin/applications/AdminApplicationPage";
+import AdminApplicationsPage from "@/features/admin/applications/AdminApplicationsPage";
+import AdminMentorsPage from "@/features/admin/mentors/AdminMentorsPage";
+import AdminStartupPage from "@/features/admin/startups/AdminStartupPage";
+import AdminStartupsPage from "@/features/admin/startups/AdminStartupsPage";
+import ApplyChooserPage from "@/features/applications/pages/ApplyChooserPage";
+import ApplyPage from "@/features/applications/pages/ApplyPage";
+import MeetingPage from "@/features/meetings/pages/MeetingPage";
+import { PendingInvitesPrompt } from "@/features/startups/components/PendingInvitesPrompt";
+import StartupLayout from "@/features/startups/dashboard/StartupLayout";
+import { BudgetSection } from "@/features/startups/dashboard/sections/BudgetSection";
+import { ConnectSection } from "@/features/startups/dashboard/sections/ConnectSection";
+import { FeedSection } from "@/features/startups/dashboard/sections/FeedSection";
+import { MeetingsSection } from "@/features/startups/dashboard/sections/MeetingsSection";
+import { MentorsSection } from "@/features/startups/dashboard/sections/MentorsSection";
+import { MessagesSection } from "@/features/startups/dashboard/sections/MessagesSection";
+import { OverviewSection } from "@/features/startups/dashboard/sections/OverviewSection";
+import { ProgressSection } from "@/features/startups/dashboard/sections/ProgressSection";
+import { SettingsSection } from "@/features/startups/dashboard/sections/SettingsSection";
+import { TeamSection } from "@/features/startups/dashboard/sections/TeamSection";
+import FeedPage from "@/features/startups/pages/FeedPage";
+import InvitesPage from "@/features/startups/pages/InvitesPage";
+import StartupPublicPage from "@/features/startups/pages/StartupPublicPage";
+import StartupsDirectoryPage from "@/features/startups/pages/StartupsDirectoryPage";
 import ReportIssue from "@/features/tickets/pages/ReportIssue";
 import TicketPage from "@/features/tickets/pages/TicketPage";
 import { RequireAdmin, RequireAuth, RequireMember } from "./guards";
@@ -53,14 +73,15 @@ const App = () => (
         <Toaster />
         <Sonner />
         <BrowserRouter>
+          <PendingInvitesPrompt />
           <Routes>
             {/* Public */}
             <Route path="/" element={<HomePage />} />
             <Route path="/book" element={<BookPage />} />
-            <Route path="/apply/startup" element={<StartupApplication />} />
-            <Route path="/apply/idea" element={<IdeaApplication />} />
-            <Route path="/startups/student" element={<StudentStartups />} />
-            <Route path="/startups/faculty" element={<FacultyStartups />} />
+            <Route path="/apply" element={<ApplyChooserPage />} />
+            <Route path="/startups" element={<StartupsDirectoryPage />} />
+            <Route path="/startups/feed" element={<FeedPage />} />
+            <Route path="/startups/:slug" element={<StartupPublicPage />} />
             <Route path="/msme-hi" element={<MsmeHi />} />
             <Route path="/resources" element={<Resources />} />
             <Route path="/resources/:id" element={<ResourceDetails />} />
@@ -76,6 +97,22 @@ const App = () => (
             <Route path="/book/:itemId" element={member(<BookItemPage />)} />
             <Route path="/report" element={member(<ReportIssue />)} />
             <Route path="/tickets/:id" element={member(<TicketPage />)} />
+            <Route path="/apply/:track" element={member(<ApplyPage />)} />
+            <Route path="/applications/:id/edit" element={member(<ApplyPage />)} />
+            <Route path="/invites" element={member(<InvitesPage />)} />
+            <Route path="/meetings/:id" element={signedIn(<MeetingPage />)} />
+            <Route path="/startup/:slug" element={signedIn(<StartupLayout />)}>
+              <Route index element={<OverviewSection />} />
+              <Route path="progress" element={<ProgressSection />} />
+              <Route path="meetings" element={<MeetingsSection />} />
+              <Route path="mentors" element={<MentorsSection />} />
+              <Route path="team" element={<TeamSection />} />
+              <Route path="budget" element={<BudgetSection />} />
+              <Route path="messages" element={<MessagesSection />} />
+              <Route path="feed" element={<FeedSection />} />
+              <Route path="connect" element={<ConnectSection />} />
+              <Route path="settings" element={<SettingsSection />} />
+            </Route>
             <Route path="/msme/onboard" element={member(<MsmeOnboard />)} />
             <Route path="/msme/dashboard" element={signedIn(<MsmeDashboard />)} />
 
@@ -93,10 +130,15 @@ const App = () => (
               <Route path="bookings" element={<AdminBookingsPage />} />
               <Route path="tickets" element={<AdminTicketsPage />} />
               <Route path="tickets/:id" element={<AdminTicketPage />} />
+              <Route path="applications" element={<AdminApplicationsPage />} />
+              <Route path="applications/:id" element={<AdminApplicationPage />} />
+              <Route path="startups" element={<AdminStartupsPage />} />
+              <Route path="startups/:id" element={<AdminStartupPage />} />
+              <Route path="mentors" element={<AdminMentorsPage />} />
               <Route path="inventory" element={<AdminInventoryPage />} />
               <Route path="users" element={<AdminUsersPage />} />
               <Route path="settings" element={<AdminSettingsPage />} />
-              {/* Startups, events, resources and MSME, until they get their own pages */}
+              {/* Events, resources and MSME, until they get their own pages */}
               <Route path="dashboard" element={<AdminDashboard />} />
             </Route>
 
@@ -108,6 +150,8 @@ const App = () => (
             <Route path="/book/3d-printing" element={<Navigate to="/book" replace />} />
             <Route path="/book/laser-printing" element={<Navigate to="/book" replace />} />
             <Route path="/book/makerspace" element={<Navigate to="/book" replace />} />
+            <Route path="/startups/student" element={<Navigate to="/startups?kind=student" replace />} />
+            <Route path="/startups/faculty" element={<Navigate to="/startups?kind=faculty" replace />} />
 
             <Route path="*" element={<NotFound />} />
           </Routes>

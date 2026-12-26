@@ -95,6 +95,11 @@ const startupSchema = new Schema(
 );
 startupSchema.index({ status: 1, "feed.status": 1, "feed.updatedAt": -1 });
 startupSchema.index({ founderId: 1 });
+// One startup per application, even if Incubate is clicked twice.
+startupSchema.index(
+  { applicationId: 1 },
+  { unique: true, partialFilterExpression: { applicationId: { $type: "objectId" } } },
+);
 startupSchema.index({ createdAt: -1 });
 
 export type Startup = InferSchemaType<typeof startupSchema>;

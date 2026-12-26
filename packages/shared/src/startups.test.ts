@@ -186,3 +186,13 @@ describe("progress, budget, meetings, mentors", () => {
     expect(mentor.expertise).toEqual(["IoT", "Agritech"]);
   });
 });
+
+describe("update schemas", () => {
+  it("change only the fields sent", async () => {
+    const { updateMentorSchema } = await import("./mentors.js");
+    const { updateMeetingSchema } = await import("./meetings.js");
+    expect(updateMentorSchema.parse({ available: false })).toEqual({ available: false });
+    expect(updateMeetingSchema.parse({ status: "cancelled" })).toEqual({ status: "cancelled" });
+    expect(updateMeetingSchema.safeParse({}).success).toBe(false);
+  });
+});

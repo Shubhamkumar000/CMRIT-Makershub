@@ -15,7 +15,8 @@ export const JOB_TYPES = ["application_summary", "mentor_matches"] as const;
 export type JobType = (typeof JOB_TYPES)[number];
 
 const MAX_ATTEMPTS = 3;
-const LOCK_MS = 2 * 60 * 1000;
+// Longer than the slowest AI call (two-minute timeout plus the SDK's retries), so a job is never run twice at once.
+const LOCK_MS = 10 * 60 * 1000;
 const RETRY_DELAYS_MS = [60_000, 5 * 60_000, 25 * 60_000];
 const WORKER_INTERVAL_MS = 10_000;
 

@@ -152,6 +152,8 @@ export type FeedCard = {
   slug: string;
   name: string;
   tagline: string;
+  // The start of "about", for the card on wide screens.
+  excerpt: string;
   logo: string;
   media: MediaItem[];
   founders: FeedFounder[];

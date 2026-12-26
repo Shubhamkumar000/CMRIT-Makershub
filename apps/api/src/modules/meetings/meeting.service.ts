@@ -12,7 +12,7 @@ import {
 import { Types, type QueryFilter } from "mongoose";
 import { config } from "../../config/env.js";
 import { now } from "../../lib/clock.js";
-import { conflict, notFound, validationFailed } from "../../lib/errors.js";
+import { conflict, forbidden, notFound, validationFailed } from "../../lib/errors.js";
 import { formatIstDateTime, sendNoticeEmail } from "../../lib/mailer.js";
 import { MentorModel, MentorshipModel } from "../mentors/mentor.model.js";
 import * as notifications from "../notifications/notification.service.js";
@@ -151,6 +151,8 @@ async function sendToParticipants(meeting: MeetingDocument, actor: Actor, what: 
 
 function resolveParticipants(keys: string[], candidates: MeetingCandidate[], creatorKey: string) {
   const byKey = new Map(candidates.map((c) => [c.key, c]));
+  // Someone who has left the team (or a mentor whose mentorship ended) can no longer change who joins.
+  if (!byKey.has(creatorKey)) throw forbidden("You are no longer connected to this startup");
   const unknown = keys.filter((k) => !byKey.has(k));
   if (unknown.length > 0) throw validationFailed([{ path: "participants", msg: "Choose participants from the list" }]);
   const chosen = new Set([...keys, creatorKey]);

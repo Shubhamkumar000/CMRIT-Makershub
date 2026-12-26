@@ -2,7 +2,8 @@
 
 The platform for CMRIT's MakerSpace and incubation centre:
 
-- **Startup and idea onboarding**: founders apply; admins review, move applications through a status pipeline and publish incubated startups to a public directory.
+- **Startup and idea incubation**: founders apply with a guided form; admins review with an AI summary, schedule meetings and incubate. Incubated startups get a startup dashboard (team, progress updates, milestones, meetings with notes, mentors, budget record, messages with the centre) and a place on the public startup feed.
+- **Mentors**: faculty listed by the admin; AI-suggested matches; requests by email, accepted from the mentor's own account.
 - **Bookings**: anything in the inventory, by the hour, in time slots up to 7 days ahead. Double booking is impossible, CMRIT students and faculty get the admin's discount, and members pay at the accounts section with a PDF invoice.
 - **Issue tickets**: members report problems with anything in the catalogue (or anywhere else), with photos. Admins reply, assign and resolve them, and see which upcoming bookings a fault affects.
 - **Inventory**: admins manage machines, rooms, computers, furniture and facilities; booking and reporting follow automatically.
@@ -63,6 +64,7 @@ Run from the repository root.
 | `npm run smoke --workspace @makershub/api` | Runs the built API (`dist/`) against a throwaway database, as production does |
 | `npm run migrate:001 --workspace @makershub/api` | Account-types migration (dry run; add `-- --apply` to write) |
 | `npm run migrate:002 --workspace @makershub/api` | Phase 3 data migration: inventory, bookings, tickets, notifications (dry run; add `-- --apply` to write) |
+| `npm run migrate:003 --workspace @makershub/api` | Phase 3.4 data migration: startup applications and existing startups (dry run; add `-- --apply` to write) |
 
 ## Working on the code
 

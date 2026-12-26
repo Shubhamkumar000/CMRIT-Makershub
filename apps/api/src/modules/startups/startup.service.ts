@@ -42,9 +42,12 @@ export const slugify = (name: string) =>
     .slice(0, 48)
     .replace(/^-|-$/g, "") || "startup";
 
+// Words used in /api/startups/... paths, so a startup slug must never be one of them.
+const RESERVED_SLUGS = new Set(["feed", "mine", "invites", "public", "new", "admin"]);
+
 async function uniqueSlug(name: string) {
   const base = slugify(name);
-  if (!(await StartupModel.exists({ slug: base }))) return base;
+  if (!RESERVED_SLUGS.has(base) && !(await StartupModel.exists({ slug: base }))) return base;
   for (;;) {
     const candidate = `${base}-${randomBytes(2).toString("hex")}`;
     if (!(await StartupModel.exists({ slug: candidate }))) return candidate;
@@ -268,10 +271,14 @@ export async function listMyStartups(user: UserDocument) {
   const startups = await StartupModel.find({ _id: { $in: [...roleById.keys()] } }).sort({ incubatedAt: -1 });
   const extras = await extrasFor(startups, "startup");
   const at = now();
-  return startups.map((s, i) => ({
-    ...toSummary(s, extras[i]!, at),
-    viewerRole: roleById.get(String(s._id))!,
-  }));
+  return startups.map((s, i) => {
+    const viewerRole = roleById.get(String(s._id))!;
+    const summary = toSummary(s, extras[i]!, at);
+    // Mentors don't see the team's messages or connect requests.
+    return viewerRole === "mentor"
+      ? { ...summary, unreadMessages: 0, newConnectRequests: 0, viewerRole }
+      : { ...summary, viewerRole };
+  });
 }
 
 // --- Admin -------------------------------------------------------------------------------------------------------

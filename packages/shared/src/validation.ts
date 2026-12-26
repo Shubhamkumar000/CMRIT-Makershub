@@ -47,3 +47,10 @@ export const pageNumber = z
   .transform(Number)
   .pipe(z.number().int().min(1).max(10_000))
   .default(1);
+
+// The same fields with their defaults removed, for PATCH-style updates: z.object(...).partial() alone still fills in
+// defaults for keys that were not sent, which would reset them.
+export const withoutDefaults = <Shape extends z.ZodRawShape>(shape: Shape): Shape =>
+  Object.fromEntries(
+    Object.entries(shape).map(([key, field]) => [key, field instanceof z.ZodDefault ? field.unwrap() : field]),
+  ) as Shape;

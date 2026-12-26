@@ -12,12 +12,6 @@ The problems we know about that are not fixed yet, grouped by the roadmap phase 
 
 ## Phase 3: module fixes
 
-### 3.4 Startup and idea applications
-- File uploads on the application form use an admin-only endpoint, so they always fail for applicants.
-- Application ids use a random 5-digit suffix; a collision fails the submission.
-- Anonymous applicants can never see their application status.
-- The form data is stored without server-side validation. Admins are not notified of new applications.
-
 ### 3.5 Events
 - Dates and times are free text, so events sort alphabetically ("Oct" before "Sep") and past events are never hidden.
 
@@ -28,8 +22,16 @@ The problems we know about that are not fixed yet, grouped by the roadmap phase 
 - The status flow and what owners may edit after submission need confirming.
 
 ### Web app, across modules
-- Startups, events, resources and MSME are still managed on the older admin dashboard (`AdminDashboard.tsx`, about 2,000 lines, unpaginated). They move to their own admin pages with their phases.
-- 160 lint warnings, all in those older pages: `any` types and missing hook dependencies. `no-explicit-any` becomes an error once every module is typed.
+- Events, resources and MSME are still managed on the older admin dashboard (`AdminDashboard.tsx`, about 1,300 lines, unpaginated). They move to their own admin pages with their phases.
+- 28 lint warnings, all in those older pages: `any` types and missing hook dependencies. `no-explicit-any` becomes an error once every module is typed.
+
+### Startups (decisions to revisit)
+- Video size and length are checked in the browser only (signed uploads go straight to Cloudinary). A Cloudinary upload preset with limits would enforce them server-side.
+- Two team members editing the feed profile at the same time: the last save wins.
+- Weekly and monthly update reminders appear in the dashboard; nothing is sent on a schedule (no always-on worker on the free plan).
+- The connect-request limits (one per startup a day, ten a day) are checked before saving, so many requests sent at the same instant can exceed them slightly.
+- If an AI job fails for the last time just as newer answers are queued, the newer summary can show "failed" until "Write again" is clicked.
+- Invites and mentor requests are matched to accounts by email. Until email verification is switched on, the email on an account is trusted.
 
 ### Bookings (decisions to revisit)
 - Opening hours, breaks and slot length are code constants (`packages/shared/src/schedule.ts`). Closed weekdays and holidays are already admin settings.

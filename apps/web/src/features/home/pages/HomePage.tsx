@@ -6,6 +6,7 @@ import FindServiceSection from "@/features/home/components/FindServiceSection";
 import SchoolsSection from "@/features/home/components/SchoolsSection";
 import EventsSection from "@/features/events/components/EventsSection";
 import Footer from "@/components/layout/Footer";
+import { FeedLauncher } from "@/features/startups/feed/FeedLauncher";
 import campusBg from "@/assets/campus-bg.jpg";
 
 const HomePage = () => {
@@ -24,6 +25,7 @@ const HomePage = () => {
       <SchoolsSection />
       <EventsSection />
       <Footer />
+      <FeedLauncher />
     </div>
   );
 };

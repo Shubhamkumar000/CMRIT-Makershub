@@ -101,6 +101,38 @@ try {
   });
   const bookingBody = await booking.text();
   check("booking (runs in a transaction)", booking.status === 201 && bookingBody.includes('"total":100'), bookingBody);
+
+  const answers = {
+    ideaBasics: {
+      title: "Smoke Labs",
+      elevatorPitch: "A smoke test for the incubation flow",
+      problemStatement: "Releases break without anyone noticing until users complain.",
+      targetAudience: "The CMRIT platform team",
+    },
+    solutionDetails: { ideaDetails: "Run the real server bundle against a real database before every release." },
+    teamCollaboration: { teamType: "Solo" },
+    interestCommitment: { hoursPerWeek: 5 },
+    supportNeeded: { supportOptions: ["Mentorship"] },
+    finalFilter: { whySelect: "It catches problems before they reach production." },
+  };
+  const application = await fetch(`${BASE}/applications`, {
+    method: "POST",
+    headers: { ...json, Cookie: cookie },
+    body: JSON.stringify({ track: "idea", answers, consent: true }),
+  });
+  const applicationBody = (await application.json()) as { application?: { id: string } };
+  const incubated = await fetch(`${BASE}/applications/${applicationBody.application?.id}/incubate`, {
+    method: "POST",
+    headers: { ...json, Cookie: adminCookie },
+    body: "{}",
+  });
+  const mine = await fetch(`${BASE}/startups/mine`, { headers: { Cookie: cookie } });
+  check(
+    "apply, incubate and open the startup dashboard",
+    application.status === 201 && incubated.status === 201 && (await mine.text()).includes("Smoke Labs"),
+    `${application.status} ${incubated.status}`,
+  );
+  check("public startup feed", (await fetch(`${BASE}/startups/feed`)).ok);
 } finally {
   server.kill("SIGTERM");
   await mongo.stop();

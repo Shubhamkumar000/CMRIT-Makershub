@@ -129,9 +129,16 @@ export function planApplicationUpgrade(
               foundedOn: "",
               website: str(publicProfile.website),
               links: (Array.isArray(publicProfile.socialLinks) ? publicProfile.socialLinks : [])
-                .filter((url: unknown) => typeof url === "string" && /^https?:\/\//.test(url))
-                .slice(0, 6)
-                .map((url: string) => ({ label: new URL(url).hostname.replace(/^www\./, ""), url })),
+                .map((url: unknown) => {
+                  try {
+                    const parsed = typeof url === "string" && /^https?:\/\/\S+$/.test(url) ? new URL(url) : null;
+                    return parsed ? { label: parsed.hostname.replace(/^www\./, ""), url: url as string } : null;
+                  } catch {
+                    return null;
+                  }
+                })
+                .filter(Boolean)
+                .slice(0, 6),
               extraSections: str(publicProfile.incubationInfo)
                 ? [{ heading: "At the incubation centre", body: publicProfile.incubationInfo }]
                 : [],
@@ -160,7 +167,15 @@ export async function migrateStartups(db: Db, { apply, log }: { apply: boolean; 
     const indexes = await applications.indexes().catch(() => []);
     if (indexes.some((index) => index.name === "applicationId_1")) await applications.dropIndex("applicationId_1");
   }
-  for await (const doc of applications.find({ track: { $exists: false } })) {
+  // People with an application in progress (at most one each, enforced by an index once converted).
+  const ACTIVE = ["submitted", "in_review", "meeting_scheduled", "on_hold"];
+  const activeUsers = new Set(
+    (
+      await applications.find({ track: { $exists: true }, status: { $in: ACTIVE }, userId: { $ne: null } }).toArray()
+    ).map((d) => String(d.userId)),
+  );
+  // Newest first, so a person's latest application is the one kept in progress.
+  for await (const doc of applications.find({ track: { $exists: false } }).sort({ createdAt: -1 })) {
     const plan = planApplicationUpgrade(doc);
     if (!plan) continue;
     counts.applications += 1;
@@ -184,8 +199,10 @@ export async function migrateStartups(db: Db, { apply, log }: { apply: boolean; 
         });
       } else {
         counts.startups += 1;
-        startupId = new ObjectId();
-        if (apply) {
+        // A run that stopped halfway may already have created this startup.
+        const existing = await db.collection("startups").findOne({ applicationId: doc._id });
+        startupId = existing ? (existing._id as ObjectId) : new ObjectId();
+        if (apply && !existing) {
           let slug = slugify(plan.publish.profile.name);
           if (await db.collection("startups").findOne({ slug })) slug = `${slug}-${randomBytes(2).toString("hex")}`;
           const at = new Date();
@@ -244,6 +261,22 @@ export async function migrateStartups(db: Db, { apply, log }: { apply: boolean; 
         }
         plan.set.status = "incubated";
         plan.set.startupId = startupId;
+      }
+    }
+    if (plan.set.userId && ACTIVE.includes(plan.set.status)) {
+      if (activeUsers.has(String(plan.set.userId))) {
+        plan.set.status = "withdrawn";
+        plan.set.events.push({
+          at: new Date(),
+          action: "note",
+          status: null,
+          by: "Migration",
+          message: "",
+          internalNote:
+            "Closed by the migration: the applicant had more than one application in progress (the newest is kept).",
+        });
+      } else {
+        activeUsers.add(String(plan.set.userId));
       }
     }
     log(`${plan.set.reference}: ${doc.status} → ${plan.set.status}${startupId ? " (startup created)" : ""}`);

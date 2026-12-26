@@ -56,6 +56,14 @@ describe("the mentor list", () => {
     const shown = list.body.mentors.find((m: { id: string }) => m.id === mentor.id);
     expect(shown).toMatchObject({ name: mentor.name, hasSpace: true });
     expect(shown).not.toHaveProperty("email");
+
+    // Changing one thing (archiving) leaves everything else as it was.
+    const archived = await admin.agent.patch(`/api/mentors/${mentor.id}`).send({ archived: true });
+    expect(archived.body.mentor).toMatchObject({
+      archived: true,
+      capacity: 2,
+      bio: "Works on low-power sensor networks for agriculture.",
+    });
     expect((await someone.agent.get(`/api/startups/${startup.slug}/mentors`)).status).toBe(404);
   });
 });

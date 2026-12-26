@@ -3,10 +3,12 @@ import {
   CalendarClock,
   CalendarPlus,
   ClipboardList,
+  FileStack,
+  GraduationCap,
   Home,
-  Lightbulb,
   LogOut,
   Package,
+  Rocket,
   Settings,
   Users,
   Wrench,
@@ -20,6 +22,9 @@ import { cn } from "@/lib/utils";
 type NavItem = { to: string; label: string; icon: LucideIcon };
 
 const NAV: NavItem[] = [
+  { to: "/admin/applications", label: "Applications", icon: FileStack },
+  { to: "/admin/startups", label: "Startups", icon: Rocket },
+  { to: "/admin/mentors", label: "Mentors", icon: GraduationCap },
   { to: "/admin/bookings", label: "Bookings", icon: CalendarClock },
   { to: "/admin/tickets", label: "Tickets", icon: Wrench },
   { to: "/admin/inventory", label: "Inventory", icon: Package },
@@ -27,9 +32,8 @@ const NAV: NavItem[] = [
   { to: "/admin/settings", label: "Settings", icon: Settings },
 ];
 
-// Modules not yet moved to their own admin pages (Phase 3.4 onwards) stay on the older dashboard's tabs.
+// Modules not yet moved to their own admin pages (Phase 3.5 onwards) stay on the older dashboard's tabs.
 const LEGACY_NAV: NavItem[] = [
-  { to: "/admin/dashboard?tab=startups", label: "Startups", icon: Lightbulb },
   { to: "/admin/dashboard?tab=events", label: "Events", icon: CalendarPlus },
   { to: "/admin/dashboard?tab=resources", label: "Resources", icon: ClipboardList },
   { to: "/admin/dashboard?tab=msme", label: "MSME", icon: Building2 },

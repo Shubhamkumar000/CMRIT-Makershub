@@ -445,16 +445,29 @@ export async function respondToRequest(user: UserDocument, mentorshipId: string,
     : null;
   if (!mentorship) throw notFound("Request not found");
   if (mentorship.state !== "requested") throw conflict("This request has already been answered or withdrawn");
+  const full = () =>
+    conflict(`You are already mentoring ${mentor.capacity} startups, your limit. Ask the admin to raise it.`);
   if (accept) {
-    const active = (await activeCounts([mentor._id])).get(String(mentor._id)) ?? 0;
-    if (active >= mentor.capacity) {
-      throw conflict(`You are already mentoring ${active} startups, your limit. Ask the admin to raise it.`);
-    }
+    const target = await StartupModel.findById(mentorship.startupId).select("status");
+    if (!target || target.status === "discontinued") throw conflict("This startup is no longer active");
+    if (((await activeCounts([mentor._id])).get(String(mentor._id)) ?? 0) >= mentor.capacity) throw full();
   }
-  mentorship.state = accept ? "accepted" : "declined";
-  mentorship.respondedAt = now();
-  mentorship.responseNote = note;
-  await mentorship.save();
+  // Only a request still waiting can be answered (two clicks, or the founder withdrawing at the same moment).
+  const answered = await MentorshipModel.findOneAndUpdate(
+    { _id: mentorship._id, state: "requested" },
+    { $set: { state: accept ? "accepted" : "declined", respondedAt: now(), responseNote: note } },
+    { returnDocument: "after" },
+  );
+  if (!answered) throw conflict("This request has already been answered or withdrawn");
+  // Two accepts at the same moment could both pass the check above: undo this one if it went over the limit.
+  if (accept && ((await activeCounts([mentor._id])).get(String(mentor._id)) ?? 0) > mentor.capacity) {
+    await MentorshipModel.updateOne(
+      { _id: answered._id },
+      { $set: { state: "requested", respondedAt: null, responseNote: "" } },
+    );
+    throw full();
+  }
+  mentorship.set(answered.toObject());
 
   const startup = await StartupModel.findById(mentorship.startupId);
   if (startup) {

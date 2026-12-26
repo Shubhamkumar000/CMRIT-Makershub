@@ -102,7 +102,11 @@ describe("startup meetings", () => {
       true,
     );
     const cancelled = await founder.agent.patch(`/api/meetings/${id}`).send({ status: "cancelled" });
-    expect(cancelled.body.meeting.status).toBe("cancelled");
+    expect(cancelled.body.meeting).toMatchObject({
+      status: "cancelled",
+      link: "https://meet.google.com/new-link",
+      kind: "mentor",
+    });
   });
 
   it("only invites people connected to the startup", async () => {

@@ -138,6 +138,7 @@ const startupForm: ApplicationForm = {
           type: "textarea",
           max: 1000,
           placeholder: "Name (role), Name (role)",
+          private: true,
         },
         { key: "equitySplit", label: "Equity split", type: "text", max: 80, placeholder: "e.g. 60/40" },
         { key: "conflicts", label: "Any conflicts in the team so far?", type: "select", options: YES_NO },

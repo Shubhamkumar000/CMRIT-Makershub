@@ -2,6 +2,7 @@ import type { ErrorRequestHandler, RequestHandler } from "express";
 import mongoose from "mongoose";
 import multer from "multer";
 import { config } from "../config/env.js";
+import { isDuplicateKeyError } from "../db/transaction.js";
 import { AppError } from "../lib/errors.js";
 import { logger } from "../lib/logger.js";
 
@@ -17,12 +18,19 @@ const toAppError = (error: unknown): AppError | null => {
   if (error instanceof mongoose.Error.CastError) {
     return new AppError(400, `Invalid ${error.path}`, "INVALID_ID");
   }
+  if (error instanceof mongoose.Error.VersionError) {
+    return new AppError(409, "This changed while you were working on it. Refresh and try again.", "STALE");
+  }
   if (error instanceof mongoose.Error.ValidationError) {
     const errors = Object.values(error.errors).map((e) => ({ path: e.path, msg: e.message }));
     return new AppError(400, errors[0]?.msg ?? "Invalid data", "VALIDATION_ERROR", errors);
   }
   if (error instanceof SyntaxError && "body" in error) {
     return new AppError(400, "Malformed JSON body", "MALFORMED_JSON");
+  }
+  // A unique index stopped a second copy (usually two clicks at once): the first one went through.
+  if (isDuplicateKeyError(error)) {
+    return new AppError(409, "This has already been done. Refresh the page.", "DUPLICATE");
   }
   if (typeof error === "object" && error !== null && "type" in error && error.type === "entity.too.large") {
     return new AppError(413, "Request body is too large", "PAYLOAD_TOO_LARGE");

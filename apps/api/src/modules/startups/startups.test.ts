@@ -1,6 +1,13 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { setClockForTests } from "../../lib/clock.js";
-import { incubatedStartup, loadTestTools, loginAdmin, registerMember, type TestTools } from "../../test/fixtures.js";
+import {
+  ideaAnswers,
+  incubatedStartup,
+  loadTestTools,
+  loginAdmin,
+  registerMember,
+  type TestTools,
+} from "../../test/fixtures.js";
 import { setupTestApp, type Agent, type TestContext } from "../../test/harness.js";
 
 const CLOUD = "https://res.cloudinary.com/makershub-test";
@@ -33,6 +40,8 @@ afterAll(async () => {
   await ctx.close();
 });
 
+const ideaAnswersFor = (title: string) => ideaAnswers({ ideaBasics: { ...ideaAnswers().ideaBasics, title } });
+
 const readyProfile = (name = "Compostly") => ({
   name,
   tagline: "Compost, without guesswork",
@@ -56,6 +65,18 @@ describe("access", () => {
     expect((await stranger.agent.get(`/api/startups/${startup.slug}`)).status).toBe(404);
     expect((await stranger.agent.get(`/api/startups/${startup.slug}/budget`)).status).toBe(404);
     expect((await ctx.api.get(`/api/startups/${startup.slug}`)).status).toBe(401);
+  });
+});
+
+describe("slugs", () => {
+  it("never gives a startup a slug used by the API's own paths", async () => {
+    const founder = await registerMember(ctx);
+    const application = await founder.agent
+      .post("/api/applications")
+      .send({ track: "idea", answers: { ...ideaAnswersFor("Feed") }, consent: true });
+    const res = await admin.agent.post(`/api/applications/${application.body.application.id}/incubate`).send({});
+    expect(res.body.startup.slug).toMatch(/^feed-[a-f0-9]{4}$/);
+    expect((await founder.agent.get(`/api/startups/${res.body.startup.slug}`)).body.startup.name).toBe("Feed");
   });
 });
 

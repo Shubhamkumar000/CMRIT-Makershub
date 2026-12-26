@@ -51,7 +51,9 @@ const applicationSchema = new Schema(
     // Converted from the older form (anonymous applications have no account).
     legacy: { type: Boolean, default: false },
   },
-  { timestamps: true, collection: "startupapplications", minimize: false },
+  // optimisticConcurrency: a save fails if someone else changed the application since it was loaded (e.g. the
+  // applicant edits while the admin opens it), instead of silently overwriting their change.
+  { timestamps: true, collection: "startupapplications", minimize: false, optimisticConcurrency: true },
 );
 
 // Partial: documents from the older form have no reference until migration 003 converts them.
@@ -60,6 +62,18 @@ applicationSchema.index(
   { unique: true, partialFilterExpression: { reference: { $type: "string" } } },
 );
 applicationSchema.index({ userId: 1, createdAt: -1 });
+// At most one application in progress per person, even with two submits at once.
+applicationSchema.index(
+  { userId: 1 },
+  {
+    unique: true,
+    name: "one_active_application_per_user",
+    partialFilterExpression: {
+      userId: { $type: "objectId" },
+      status: { $in: ["submitted", "in_review", "meeting_scheduled", "on_hold"] },
+    },
+  },
+);
 applicationSchema.index({ status: 1, createdAt: -1 });
 applicationSchema.index({ createdAt: -1 });
 
