@@ -28,8 +28,7 @@ it("turns malformed JSON into a 400", async () => {
 });
 
 it("turns malformed ids into a 400 instead of a 500", async () => {
-  const { agent: admin } = await loginAdmin(ctx);
-  const res = await admin.get("/api/startups/admin/not-an-id");
+  const res = await ctx.api.get("/api/resources/not-an-id");
   expect(res.status).toBe(400);
   expect(res.body.code).toBe("INVALID_ID");
 });

@@ -89,6 +89,12 @@ const envSchema = z
     CLOUDINARY_API_KEY: optionalTrimmed,
     CLOUDINARY_API_SECRET: optionalTrimmed,
 
+    // AI summaries of applications and mentor suggestions. Without a key the platform works without them.
+    ANTHROPIC_API_KEY: optionalTrimmed,
+    AI_MODEL: optionalTrimmed,
+    // Background jobs (AI summaries) run inside the API process every few seconds while it is awake.
+    JOB_WORKER: z.enum(["on", "off"]).default("on"),
+
     SMTP_HOST: optionalTrimmed,
     SMTP_PORT: positiveInt(587),
     SMTP_SECURE: optionalTrimmed,
@@ -176,6 +182,12 @@ export function parseConfig(env: Record<string, string | undefined>) {
             apiSecret: e.CLOUDINARY_API_SECRET,
           })
         : null,
+    ai: Object.freeze({
+      enabled: Boolean(e.ANTHROPIC_API_KEY),
+      apiKey: e.ANTHROPIC_API_KEY,
+      model: e.AI_MODEL ?? "claude-opus-5-5",
+    }),
+    jobWorker: e.JOB_WORKER === "on" && e.NODE_ENV !== "test",
     email: Object.freeze({
       transport: e.EMAIL_TRANSPORT,
       // Emails can actually be delivered: SMTP credentials are present, or the test outbox is used.

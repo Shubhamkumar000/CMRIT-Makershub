@@ -17,9 +17,11 @@
     "seed": "tsx scripts/seed.ts",
     "migrate:001": "tsx scripts/migrations/001-account-types.ts",
     "migrate:002": "tsx scripts/migrations/002-operations.ts",
+    "migrate:003": "tsx scripts/migrations/003-startups.ts",
     "smoke": "tsx scripts/smoke-test.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@makershub/shared": "*",
     "bcryptjs": "^3.0.3",
     "cloudinary": "^2.12.1",

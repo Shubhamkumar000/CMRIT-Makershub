@@ -36,3 +36,24 @@ export const resourceFileUpload = multer({
     cb(badRequest("Unsupported file format. Please upload PDF, Word, Excel, PPT, TXT or Image files."));
   },
 }).single("file");
+
+const DOCUMENT_MIME_TYPES = new Set([
+  "application/pdf",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.ms-powerpoint",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+]);
+
+// A document attached by a member (pitch deck, survey results, receipt): PDF, Word, PowerPoint or an image, 10 MB.
+export const documentUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * MB },
+  fileFilter: (_req, file, cb) => {
+    if (DOCUMENT_MIME_TYPES.has(file.mimetype)) return cb(null, true);
+    cb(badRequest("Upload a PDF, Word or PowerPoint file, or an image"));
+  },
+}).single("file");

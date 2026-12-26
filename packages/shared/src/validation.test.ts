@@ -4,7 +4,6 @@ import { createItemSchema, updateItemSchema } from "./inventory.js";
 import { createTicketSchema } from "./tickets.js";
 import { registerSchema } from "./accounts.js";
 import { nonNegativeInt, numeric, requiredTrimmedString } from "./validation.js";
-import { submitApplicationSchema } from "./startups.js";
 
 const firstError = (result: { success: boolean; error?: { issues: { message: string }[] } }) =>
   result.success ? undefined : result.error?.issues[0]?.message;
@@ -166,16 +165,5 @@ describe("createTicketSchema", () => {
       "Attach at most 3 photos",
     );
     expect(createTicketSchema.parse({ ...ticket, location: "Lab", priority: "urgent" })).not.toHaveProperty("priority");
-  });
-});
-
-describe("submitApplicationSchema", () => {
-  it("requires an object for the form data", () => {
-    const body = { applicantType: "student", ventureStage: "idea" };
-    expect(firstError(submitApplicationSchema.safeParse(body))).toBe("Application form data is required");
-    expect(firstError(submitApplicationSchema.safeParse({ ...body, formData: "text" }))).toBe(
-      "Application form data is required",
-    );
-    expect(submitApplicationSchema.safeParse({ ...body, formData: {} }).success).toBe(true);
   });
 });

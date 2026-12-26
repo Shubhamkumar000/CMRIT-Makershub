@@ -5,7 +5,7 @@ import { escapeRegex } from "../../lib/regex.js";
 import { revokeAllSessions } from "../auth/session.service.js";
 import { BookingModel } from "../bookings/booking.model.js";
 import { MsmeModel } from "../msme/msme.model.js";
-import { StartupApplicationModel } from "../startups/startup-application.model.js";
+import { ApplicationModel } from "../applications/application.model.js";
 import { TicketModel } from "../tickets/ticket.model.js";
 import { isAdmin, UserModel, type User } from "../users/user.model.js";
 
@@ -82,7 +82,7 @@ export async function getUser(id: string) {
   const [bookings, tickets, applications, msme] = await Promise.all([
     BookingModel.countDocuments({ userId: user._id }),
     TicketModel.countDocuments({ userId: user._id }),
-    StartupApplicationModel.countDocuments({ user: user._id }),
+    ApplicationModel.countDocuments({ userId: user._id }),
     MsmeModel.findOne({ userId: user._id }).select("businessName status referenceId"),
   ]);
   return { user, activity: { bookings, tickets, applications, msme } };

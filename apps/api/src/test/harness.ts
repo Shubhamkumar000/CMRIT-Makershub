@@ -32,6 +32,8 @@ export const TEST_ENV: Record<string, string> = {
   SMTP_PASS: "",
   EMAIL_USER: "",
   EMAIL_PASS: "",
+  // Tests use a fake AI provider (see modules/ai/ai.provider setAiProviderForTests); never the real service.
+  ANTHROPIC_API_KEY: "",
 };
 
 export type Agent = ReturnType<typeof request.agent>;

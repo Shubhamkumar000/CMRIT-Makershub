@@ -102,8 +102,59 @@ export const validResource = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-export const startupFormData = () => ({
-  founderInformation: { name: "Asha Rao", email: "asha@example.com", phone: "9876543210" },
-  startupBasics: { name: "Rao Robotics", tagline: "Robots for small warehouses", elevatorPitch: "Affordable robots." },
-  productStage: { currentStage: "MVP" },
+// A complete, minimal "I have an idea" application.
+export const ideaAnswers = (overrides: Record<string, Record<string, unknown>> = {}) => ({
+  ideaBasics: {
+    title: "Compostly",
+    elevatorPitch: "A smart bin that tells you when compost is ready",
+    problemStatement: "Home composting fails because people cannot tell when the compost is ready.",
+    targetAudience: "Apartment dwellers in Bengaluru",
+  },
+  personalInfo: { linkedin: "https://linkedin.com/in/asha-secret-profile", collegeDeptYear: "CMRIT / CSE / 3rd year" },
+  solutionDetails: { ideaDetails: "Moisture and temperature sensors with a simple phone app." },
+  teamCollaboration: { teamType: "Solo" },
+  interestCommitment: { hoursPerWeek: 10 },
+  supportNeeded: { supportOptions: ["Mentorship", "Tech help"] },
+  finalFilter: { whySelect: "I have already built two prototypes on my own." },
+  ...overrides,
 });
+
+export async function submitIdea(agent: Agent, overrides: Record<string, Record<string, unknown>> = {}) {
+  const res = await agent
+    .post("/api/applications")
+    .send({ track: "idea", answers: ideaAnswers(overrides), consent: true });
+  if (res.status !== 201) throw new Error(`submit failed: ${res.status} ${JSON.stringify(res.body)}`);
+  return res.body.application as { id: string; reference: string; status: string };
+}
+
+// A student whose idea the admin has incubated: returns the founder's client and the new startup.
+export async function incubatedStartup(
+  ctx: TestContext,
+  admin: { agent: Agent },
+  options: { accountType?: MemberType; name?: string; overrides?: Record<string, unknown> } = {},
+) {
+  const founder = await registerMember(ctx, options.accountType ?? "student", {
+    name: options.name ?? "Asha Rao",
+    ...options.overrides,
+  });
+  const application = await submitIdea(founder.agent);
+  const res = await admin.agent.post(`/api/applications/${application.id}/incubate`).send({});
+  if (res.status !== 201) throw new Error(`incubate failed: ${res.status} ${JSON.stringify(res.body)}`);
+  return { founder, application, startup: res.body.startup as { id: string; slug: string } };
+}
+
+// Modules that read the configuration when imported: load them only after setupTestApp has set the environment.
+export async function loadTestTools() {
+  const [mailer, ai, jobs] = await Promise.all([
+    import("../lib/mailer.js"),
+    import("../modules/ai/ai.provider.js"),
+    import("../modules/jobs/job.service.js"),
+  ]);
+  return {
+    getOutbox: mailer.getOutbox,
+    clearOutbox: mailer.clearOutbox,
+    setAiProviderForTests: ai.setAiProviderForTests,
+    runDueJobs: jobs.runDueJobs,
+  };
+}
+export type TestTools = Awaited<ReturnType<typeof loadTestTools>>;

@@ -79,3 +79,62 @@ export const sendPasswordCodeEmail = (to: string, code: string, recipientName: s
     ),
   });
 };
+
+// A short notice with an optional button (team invites, mentor requests, meeting links, incubation). Never throws:
+// email is a courtesy on top of the in-app notification, so a mail failure must not fail the action.
+export const sendNoticeEmail = async (notice: {
+  to: string;
+  recipientName: string;
+  subject: string;
+  paragraphs: string[];
+  details?: Array<[label: string, value: string]>;
+  action?: { label: string; url: string };
+}): Promise<boolean> => {
+  const { to, recipientName, subject, paragraphs, details = [], action } = notice;
+  const text = [
+    `Hello ${recipientName},`,
+    "",
+    ...paragraphs.flatMap((p) => [p, ""]),
+    ...details.map(([label, value]) => `${label}: ${value}`),
+    ...(action ? ["", `${action.label}: ${action.url}`] : []),
+  ].join("\n");
+  const detailRows = details
+    .map(
+      ([label, value]) =>
+        `<tr><td style="padding: 4px 12px 4px 0; color: #777; font-size: 14px; vertical-align: top;">${escapeHtml(label)}</td><td style="padding: 4px 0; color: #222; font-size: 14px;">${escapeHtml(value)}</td></tr>`,
+    )
+    .join("");
+  const html = layout(
+    recipientName,
+    `${paragraphs.map((p) => `<p style="font-size: 15px; color: #555;">${escapeHtml(p)}</p>`).join("")}
+     ${detailRows ? `<table style="margin: 16px 0;">${detailRows}</table>` : ""}
+     ${
+       action
+         ? `<div style="text-align: center; margin: 28px 0;"><a href="${escapeHtml(action.url)}" style="background: #0284c7; color: #fff; padding: 12px 28px; border-radius: 8px; text-decoration: none; font-weight: bold;">${escapeHtml(action.label)}</a></div>
+            <p style="font-size: 13px; color: #777;">Or open this link: ${escapeHtml(action.url)}</p>`
+         : ""
+     }`,
+  );
+  try {
+    return await sendEmail({ to, subject: `${subject} - CMRIT MakerSpace`, text, html });
+  } catch (error) {
+    logger.error({ err: error, subject }, "Failed to send notice email");
+    return false;
+  }
+};
+
+// "Mon, 28 Dec 2026, 4:00 pm" in India time, for emails and notifications.
+const IST_PARTS = new Intl.DateTimeFormat("en-IN", {
+  timeZone: "Asia/Kolkata",
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+});
+export const formatIstDateTime = (date: Date) => {
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    IST_PARTS.formatToParts(date).find((p) => p.type === type)?.value ?? "";
+  return `${part("weekday")}, ${part("day")} ${part("month")} ${part("year")}, ${part("hour")}:${part("minute")} ${part("dayPeriod").toLowerCase()}`;
+};
