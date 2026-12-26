@@ -53,6 +53,17 @@ const eventFields = {
   endsAt: instant("end date and time"),
   mode: z.enum(EVENT_MODES).default("in_person"),
   venue: text("Venue", 160).default(""),
+  // A MakerSpace room the event takes place in. While the event runs, members can't book the room, and if the room
+  // has a fault the recommendation engine weighs the event (and may suggest another room).
+  roomId: z.string().max(40).nullable().default(null),
+  // Expected number of people (helps pick a big enough room if it has to move).
+  expectedAttendance: z
+    .number({ error: "Expected attendance must be a number" })
+    .int("Use a whole number")
+    .min(1)
+    .max(100_000)
+    .nullable()
+    .default(null),
   // Everything about the event, shown on its page.
   description: text("Details", 10_000).default(""),
   prizes: text("Prizes", 2000).default(""),
@@ -115,6 +126,7 @@ export const isRegistrationOpen = (
 
 export type EventView = EventInput & {
   id: string;
+  roomName: string | null;
   slug: string;
   status: EventStatus;
   publishedAt: string | null;

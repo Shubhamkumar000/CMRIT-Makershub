@@ -91,6 +91,8 @@ const startupSchema = new Schema(
     feed: { type: feedSchema, required: true, default: () => ({}) },
     discontinueRequest: { type: discontinueRequestSchema, default: null },
     adminNotes: { type: String, default: "" },
+    // What the founders want from a mentor (mentor suggestions use it).
+    mentorNeeds: { type: String, default: "" },
     // The most recent week (Monday, YYYY-MM-DD) with a weekly update, for the "update overdue" filter.
     lastWeeklyPeriod: { type: String, default: null },
     lastMonthlyPeriod: { type: String, default: null },

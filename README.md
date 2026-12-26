@@ -3,9 +3,10 @@
 The platform for CMRIT's MakerSpace and incubation centre:
 
 - **Startup and idea incubation**: founders apply with a guided form; admins review with an AI summary, schedule meetings and incubate. Incubated startups get a startup dashboard (team, progress updates, milestones, meetings with notes, mentors, budget record, messages with the centre) and a place on the public startup feed.
-- **Mentors**: faculty listed by the admin; AI-suggested matches; requests by email, accepted from the mentor's own account.
+- **Mentors**: faculty listed by the admin; suggestions matched to what the founders want from a mentor (AI-picked when an AI key is set); requests by email, accepted from the mentor's own account.
 - **Bookings**: anything in the inventory, by the hour, in time slots up to 7 days ahead. Double booking is impossible, CMRIT students and faculty get the admin's discount, and members pay at the accounts section with a PDF invoice.
-- **Issue tickets**: members report problems with anything in the catalogue (or anywhere else), with photos. Admins reply, assign and resolve them, and see which upcoming bookings a fault affects.
+- **Issue tickets**: members report problems with anything in the catalogue (or anywhere else), with photos and whether it can still be used. Admins reply, assign and resolve them.
+- **Recommendation engine** (the team's research project): when a fault threatens a booking or event, it estimates the chance the repair is done in time and suggests waiting, moving to a suitable free room or machine, rescheduling or going ahead, by expected disruption. The admin decides with one click; the app moves the booking and tells the member, and every decision and outcome is logged.
 - **Inventory**: admins manage machines, rooms, computers, furniture and facilities; booking and reporting follow automatically.
 - **Notifications**: an in-app bell for members and admins.
 - **Events and hackathons**: drafts, publishing, event pages with registration links and results, archive.
@@ -68,6 +69,8 @@ Run from the repository root.
 | `npm run migrate:001 --workspace @makershub/api` | Account-types migration (dry run; add `-- --apply` to write) |
 | `npm run migrate:002 --workspace @makershub/api` | Phase 3 data migration: inventory, bookings, tickets, notifications (dry run; add `-- --apply` to write) |
 | `npm run migrate:004 --workspace @makershub/api` | Phase 3.5 data migration: events, MSME records, faculty startups on the feed (dry run; add `-- --apply` to write) |
+| `npm run migrate:005 --workspace @makershub/api` | Phase 4 data migration: rooms, equipment and fault types for the recommendation engine (dry run; add `-- --apply` to write) |
+| `npm run export:repair-history --workspace @makershub/api -- file.csv` | Exports resolved and open tickets to train the repair-time model (see docs/deployment.md) |
 | `npm run migrate:003 --workspace @makershub/api` | Phase 3.4 data migration: startup applications and existing startups (dry run; add `-- --apply` to write) |
 
 ## Working on the code

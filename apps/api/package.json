@@ -19,7 +19,9 @@
     "migrate:002": "tsx scripts/migrations/002-operations.ts",
     "migrate:003": "tsx scripts/migrations/003-startups.ts",
     "migrate:004": "tsx scripts/migrations/004-events-msme.ts",
-    "smoke": "tsx scripts/smoke-test.ts"
+    "migrate:005": "tsx scripts/migrations/005-recommendations.ts",
+    "smoke": "tsx scripts/smoke-test.ts",
+    "export:repair-history": "tsx scripts/export-repair-history.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",

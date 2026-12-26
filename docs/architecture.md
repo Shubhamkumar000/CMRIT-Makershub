@@ -129,6 +129,7 @@ MongoDB collections (Mongoose model → collection):
 | `Booking` | `bookings` | Snapshot of item, member and price |
 | `SlotClaim` | `slotclaims` | The double-booking guard ([decision 0007](decisions/0007-time-slot-bookings.md)) |
 | `Ticket` | `tickets` | Comments and history embedded |
+| `Recommendation` | `recommendations` | One per (ticket, booking or event at risk): latest evaluation, advice history, decision, outcome |
 | `Notification` | `notifications` | Expire after 90 days (TTL on `expiresAt`) |
 | `Settings` | `settings` | Admin booking settings |
 | `Counter` | `counters` | Invoice and ticket numbers |
@@ -143,7 +144,15 @@ Field definitions live in each module's `*.model.ts`. Known data-shape problems 
 ### Bookings, tickets and notifications
 
 - **Bookings**: members pick an item from the inventory, a date and one run of one-hour slots. The API checks the calendar rules (`packages/shared/src/schedule.ts`), computes the price, and writes the booking with its slot claims in one transaction. See [decision 0007](decisions/0007-time-slot-bookings.md).
-- **Tickets**: raised against an inventory item or a described location; numbered, with comments, photos and a status history. Resolved tickets close themselves after 7 days. This is checked when tickets are read, so no scheduler is needed. The impact endpoint lists the bookings a fault affects, groundwork for the recommendation engine ([decision 0008](decisions/0008-recommendation-engine-readiness.md)).
+- **Tickets**: raised against an inventory item or a described location; numbered, with comments, photos, a status history, a fault type and a severity. Resolved tickets close themselves after 7 days. This is checked when tickets are read, so no scheduler is needed. The engine sets the priority.
+- **Recommendation engine** (`modules/recommendations`, [decision 0011](decisions/0011-recommendation-engine.md)). Implements the research paper's decision support:
+  - it finds the bookings and events a fault puts at risk (`subjects.ts`);
+  - it predicts the repair time in working hours (`predictor.ts`: starting guess, then learned log-normal with censoring, then the exported LightGBM M3+M4);
+  - it ranks wait / move / reschedule / go ahead by expected cost (`engine/decide.ts`, the paper's eq. 4–7);
+  - it stores each recommendation with the admin's decision and the outcome;
+  - it carries out the decision (moving a booking's slots in one transaction, moving an event, or cancelling with a message).
+
+  `engine.parity.test.ts` and `repair-model.test.ts` check it against the Python reference in `research/recommendation-engine`.
 - **Notifications**: in-app only, one document per recipient, with a link to open. Sending one never fails the action that caused it.
 
 ### Incubation: applications, startups, mentors, meetings, feed

@@ -31,6 +31,7 @@ import {
 } from "../startups/startup.access.js";
 import { StartupModel, type StartupDocument } from "../startups/startup.model.js";
 import { UserModel, type UserDocument } from "../users/user.model.js";
+import { basicMatches } from "./matching.js";
 import { MentorModel, MentorshipModel, type MentorDocument, type MentorshipDocument } from "./mentor.model.js";
 
 // --- Views ----------------------------------------------------------------------------------------------------
@@ -150,49 +151,12 @@ async function startupContext(startup: StartupDocument) {
     p.about && `About: ${p.about}`,
     p.problem && `Problem: ${p.problem}`,
     p.solution && `Solution: ${p.solution}`,
+    startup.mentorNeeds && `What they want from a mentor: ${startup.mentorNeeds}`,
     support.length > 0 && `Support they asked for: ${support.join(", ")}`,
     helpText && `Help needed: ${helpText}`,
   ]
     .filter(Boolean)
     .join("\n");
-}
-
-const STOP_WORDS = new Set(
-  "a an and are as at be by for from has have in is it its of on or our that the their this to we with will you your using use".split(
-    " ",
-  ),
-);
-const wordsOf = (text: string) =>
-  new Set(
-    text
-      .toLowerCase()
-      .split(/[^a-z0-9+#]+/)
-      .filter((w) => w.length > 2 && !STOP_WORDS.has(w)),
-  );
-
-// Matching on words alone: used until the AI's suggestions are ready, or when AI is not configured.
-export function basicMatches(context: string, mentors: MentorView[], limit = 5): MentorMatch[] {
-  const words = wordsOf(context);
-  return (
-    mentors
-      .filter((m) => m.hasSpace)
-      .map((mentor) => {
-        const matchedAreas = mentor.expertise.filter((area) => [...wordsOf(area)].some((w) => words.has(w)));
-        const profileWords = [...wordsOf(`${mentor.bio} ${mentor.pastWork}`)].filter((w) => words.has(w));
-        const score = Math.min(100, matchedAreas.length * 30 + Math.min(profileWords.length, 8) * 5);
-        const reason =
-          matchedAreas.length > 0
-            ? `Expertise in ${matchedAreas.join(", ")} matches what you are building.`
-            : profileWords.length > 0
-              ? `Has worked on related topics (${profileWords.slice(0, 3).join(", ")}).`
-              : "Available to mentor.";
-        return { mentorId: mentor.id, score, reason };
-      })
-      // Only real matches: a mentor with nothing in common is in "See all mentors", not presented as a pick.
-      .filter((match) => match.score > 0)
-      .sort((a, b) => b.score - a.score)
-      .slice(0, limit)
-  );
 }
 
 const MATCH_SYSTEM = `You match startups at the CMRIT Incubation Centre (Bengaluru, India) with faculty mentors.
@@ -263,7 +227,10 @@ export async function getMentorMatches({ startup }: StartupAccess): Promise<Ment
   const byId = new Map(mentors.map((m) => [m.id, m]));
   const withMentor = (matches: MentorMatch[]) =>
     matches.filter((m) => byId.has(m.mentorId)).map((m) => ({ ...m, mentor: byId.get(m.mentorId)! }));
-  const basic = { source: "basic" as const, matches: withMentor(basicMatches(context, candidates)) };
+  const basic = {
+    source: "basic" as const,
+    matches: withMentor(basicMatches({ needs: startup.mentorNeeds ?? "", context }, candidates)),
+  };
   if (!getAiProvider()) return { status: "basic", ...basic };
 
   const insight = await InsightModel.findOne({ kind: "mentor_matches", subjectId: startup._id });

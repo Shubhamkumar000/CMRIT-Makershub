@@ -15,6 +15,7 @@ import {
   Rocket,
   Wrench,
   type LucideIcon,
+  Sparkles,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -24,6 +25,7 @@ import { apiRequest } from "@/lib/http";
 import { cn } from "@/lib/utils";
 
 type Overview = {
+  decisions?: { needed: number };
   applications: { new: number; open: number };
   startups: {
     active: number;
@@ -62,6 +64,14 @@ export default function AdminOverviewPage() {
   if (isLoading || !data) return <p className="py-16 text-center text-muted-foreground">Loading…</p>;
 
   const todos: Todo[] = [
+    {
+      count: data.decisions?.needed ?? 0,
+      label: "bookings at risk from faults need a decision",
+      one: "booking at risk from a fault needs a decision",
+      to: "/admin/decisions",
+      icon: Sparkles,
+      tone: "text-amber-600 bg-amber-50",
+    },
     {
       count: data.applications.new,
       label: "new applications to review",

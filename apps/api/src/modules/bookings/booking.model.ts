@@ -1,4 +1,4 @@
-import { BOOKING_STATUSES, PAYMENT_STATUSES } from "@makershub/shared";
+import { BOOKING_STATUSES, PAYMENT_STATUSES, BOOKING_PURPOSES, ROOM_EQUIPMENT_TYPES } from "@makershub/shared";
 import { model, Schema, type HydratedDocument, type InferSchemaType } from "mongoose";
 
 // A booking keeps a snapshot of the item, the member and the price at the time of booking, so the invoice never
@@ -55,6 +55,27 @@ const bookingSchema = new Schema(
       required: true,
     },
     status: { type: String, enum: BOOKING_STATUSES, default: "confirmed" },
+    // Rooms only: what it's for, how many people, what they need (used by the recommendation engine).
+    purpose: { type: String, enum: [...BOOKING_PURPOSES, null], default: null },
+    attendees: { type: Number, default: null, min: 1 },
+    needs: { type: [{ type: String, enum: ROOM_EQUIPMENT_TYPES }], default: [] },
+    // Moves made by the MakerSpace team (e.g. away from a faulty room).
+    moves: {
+      type: [
+        new Schema(
+          {
+            at: { type: Date, required: true },
+            fromItemId: { type: Schema.Types.ObjectId, ref: "Inventory", default: null },
+            fromName: { type: String, required: true },
+            toItemId: { type: Schema.Types.ObjectId, ref: "Inventory", required: true },
+            toName: { type: String, required: true },
+            reason: { type: String, default: "" },
+          },
+          { _id: false },
+        ),
+      ],
+      default: [],
+    },
     paymentStatus: { type: String, enum: PAYMENT_STATUSES, default: "pending" },
     paymentReference: { type: String, default: "" },
     cancellation: {

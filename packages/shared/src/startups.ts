@@ -457,6 +457,8 @@ export const discontinueDecisionSchema = z.object({
   note: text("Note", 2000).default(""),
 });
 export const adminNotesSchema = z.object({ adminNotes: text("Notes", 10_000) });
+// What the founders want from a mentor (used to suggest mentors; seen by the team, mentors' matching and the admin).
+export const mentorNeedsSchema = z.object({ mentorNeeds: text("What you want from a mentor", 1000) });
 
 export const ADMIN_STARTUPS_PAGE_SIZE = 30;
 export const adminStartupsQuerySchema = z.object({
@@ -514,6 +516,8 @@ export type StartupView = StartupSummaryView & {
   currentMonth: string;
   weeklyUpdateDue: boolean;
   monthlyUpdateDue: boolean;
+  // Team and admin only.
+  mentorNeeds?: string;
   // Admin only.
   adminNotes?: string;
 };

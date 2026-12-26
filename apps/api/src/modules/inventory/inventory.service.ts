@@ -8,6 +8,11 @@ import {
   type ItemListQuery,
   type OverbookedSlot,
   type UpdateItemInput,
+  guessFaultType,
+  ROOM_EQUIPMENT_TYPES,
+  type FaultType,
+  type ItemKind,
+  type RoomEquipmentType,
 } from "@makershub/shared";
 import { Types, type QueryFilter } from "mongoose";
 import { now } from "../../lib/clock.js";
@@ -56,6 +61,21 @@ async function toCatalogItems(items: ItemDocument[]): Promise<CatalogItem[]> {
     : [];
   const parentNames = new Map(parents.map((parent) => [String(parent._id), parent.name]));
 
+  // Rooms list the kinds of equipment placed inside them (what a booking of the room can ask for).
+  const roomIds = items.filter((item) => item.kind === "room").map((item) => item._id);
+  const equipmentInside = roomIds.length
+    ? await InventoryModel.find({ parentId: { $in: roomIds }, status: "active", kind: { $ne: "room" } })
+        .select("parentId equipmentType")
+        .lean()
+    : [];
+  const roomEquipment = new Map<string, Set<RoomEquipmentType>>();
+  for (const child of equipmentInside) {
+    const type = child.equipmentType as RoomEquipmentType;
+    if (!(ROOM_EQUIPMENT_TYPES as readonly string[]).includes(type)) continue;
+    const key = String(child.parentId);
+    roomEquipment.set(key, (roomEquipment.get(key) ?? new Set()).add(type));
+  }
+
   const slotStart = currentSlotStart(now());
   const bookableIds = items.filter((item) => bookableCapacity(item) > 0).map((item) => item._id);
   const busy = slotStart && bookableIds.length ? await claimsInSlot(bookableIds, slotStart) : new Map<string, number>();
@@ -78,6 +98,11 @@ async function toCatalogItems(items: ItemDocument[]): Promise<CatalogItem[]> {
       pricePerHour: item.pricePerHour ?? null,
       reportable: item.reportable ?? true,
       image: item.image ?? "",
+      kind: (item.kind ?? "equipment") as ItemKind,
+      seats: item.seats ?? null,
+      floor: item.floor ?? null,
+      equipmentType: (item.equipmentType ?? "OTHER") as FaultType,
+      roomEquipment: ROOM_EQUIPMENT_TYPES.filter((t) => roomEquipment.get(String(item._id))?.has(t)),
       status: item.status ?? "active",
       freeNow: item.bookable && slotStart ? Math.max(0, bookableNow - (busy.get(String(item._id)) ?? 0)) : null,
       createdAt: item.createdAt.toISOString(),
@@ -93,6 +118,8 @@ export async function listItems(query: ItemListQuery, { admin }: { admin: boolea
   if (!(admin && query.includeArchived)) filter.status = "active";
   if (query.bookable !== undefined) filter.bookable = query.bookable;
   if (query.reportable !== undefined) filter.reportable = query.reportable;
+  if (query.kind === "room") filter.kind = "room";
+  else if (query.kind === "equipment") filter.kind = { $ne: "room" };
   if (query.q) {
     const pattern = containsInsensitive(query.q);
     filter.$or = [{ name: pattern }, { category: pattern }, { location: pattern }];
@@ -159,7 +186,16 @@ async function assertValidParent(itemId: Types.ObjectId | null, parentId: string
 
 export async function createItem(input: CreateItemInput) {
   await assertValidParent(null, input.parentId);
-  const item = await InventoryModel.create(input);
+  // Equipment whose type wasn't chosen gets a guess from its name and category (the admin can change it).
+  const equipmentType =
+    input.kind === "equipment" && input.equipmentType === "OTHER"
+      ? guessFaultType(input.name, input.category)
+      : input.equipmentType;
+  const item = await InventoryModel.create({
+    ...input,
+    equipmentType,
+    seats: input.kind === "room" ? input.seats : null,
+  });
   return toCatalogItem(item);
 }
 
@@ -183,7 +219,10 @@ export async function findOverbookedSlots(item: ItemDocument): Promise<Overbooke
 export async function updateItem(id: string, input: UpdateItemInput) {
   const item = await getItem(id, { admin: true });
   item.set(input);
+  if (item.kind !== "room") item.seats = null;
   const errors = itemRuleErrors({
+    kind: (item.kind ?? "equipment") as ItemKind,
+    seats: item.seats ?? null,
     quantity: item.quantity,
     unitsOutOfService: item.unitsOutOfService ?? 0,
     bookable: item.bookable ?? false,

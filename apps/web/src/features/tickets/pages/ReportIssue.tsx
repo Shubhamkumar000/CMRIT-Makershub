@@ -1,4 +1,13 @@
-import { createTicketSchema } from "@makershub/shared";
+import {
+  createTicketSchema,
+  FAULT_TYPE_INFO,
+  ROOM_FAULT_TYPES,
+  SEVERITIES,
+  SEVERITY_ANSWERS,
+  SEVERITY_QUESTION,
+  type FaultType,
+  type Severity,
+} from "@makershub/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Loader2, Wrench } from "lucide-react";
 import { useState, type FormEvent } from "react";
@@ -14,7 +23,7 @@ import { ticketsAPI } from "../api";
 import { ItemPicker, OTHER } from "../components/ItemPicker";
 import { PhotoUploader } from "../components/PhotoUploader";
 
-type Errors = Partial<Record<"item" | "location" | "title" | "description", string>>;
+type Errors = Partial<Record<"item" | "location" | "title" | "description" | "faultType" | "severity", string>>;
 
 const FieldError = ({ message }: { message?: string }) =>
   message ? <p className="mt-1 text-sm text-destructive">{message}</p> : null;
@@ -27,6 +36,10 @@ export default function ReportIssue() {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [photos, setPhotos] = useState<string[]>([]);
+  // A room (or a place not in the list) needs to say what the problem is; equipment has its own type.
+  const [isRoom, setIsRoom] = useState(false);
+  const [faultType, setFaultType] = useState<FaultType | null>(null);
+  const [severity, setSeverity] = useState<Severity | null>(null);
   const [errors, setErrors] = useState<Errors>({});
 
   const create = useMutation({
@@ -46,7 +59,18 @@ export default function ReportIssue() {
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (!target) return setErrors({ item: "Choose what has the problem" });
-    const body = { itemId: target === OTHER ? null : target, location, title, description, photos };
+    const asksType = isRoom || target === OTHER;
+    if (asksType && !faultType) return setErrors({ faultType: "Choose what the problem is" });
+    if (!severity) return setErrors({ severity: "Say whether it can still be used" });
+    const body = {
+      itemId: target === OTHER ? null : target,
+      location,
+      title,
+      description,
+      photos,
+      severity,
+      faultType: asksType ? faultType : null,
+    };
     const parsed = createTicketSchema.safeParse(body);
     if (!parsed.success) {
       const next: Errors = {};
@@ -79,13 +103,58 @@ export default function ReportIssue() {
               <ItemPicker
                 value={target}
                 invalid={Boolean(errors.item)}
-                onChange={(value) => {
+                onChange={(value, item) => {
                   setTarget(value);
+                  setIsRoom(item?.kind === "room");
                   setErrors((e) => ({ ...e, item: undefined }));
                 }}
               />
             </div>
             <FieldError message={errors.item} />
+          </div>
+
+          {(isRoom || isOther) && (
+            <div>
+              <Label>What's the problem? *</Label>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {ROOM_FAULT_TYPES.map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => {
+                      setFaultType(t);
+                      setErrors((e) => ({ ...e, faultType: undefined }));
+                    }}
+                    aria-pressed={faultType === t}
+                    className={`rounded-full border px-3 py-1.5 text-sm ${faultType === t ? "border-primary bg-primary text-primary-foreground" : "bg-background hover:border-primary/50"}`}
+                  >
+                    {FAULT_TYPE_INFO[t].label}
+                  </button>
+                ))}
+              </div>
+              <FieldError message={errors.faultType} />
+            </div>
+          )}
+
+          <div>
+            <Label>{SEVERITY_QUESTION} *</Label>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {SEVERITIES.map((sv) => (
+                <button
+                  key={sv}
+                  type="button"
+                  onClick={() => {
+                    setSeverity(sv);
+                    setErrors((e) => ({ ...e, severity: undefined }));
+                  }}
+                  aria-pressed={severity === sv}
+                  className={`rounded-full border px-3 py-1.5 text-sm ${severity === sv ? "border-primary bg-primary text-primary-foreground" : "bg-background hover:border-primary/50"}`}
+                >
+                  {SEVERITY_ANSWERS[sv]}
+                </button>
+              ))}
+            </div>
+            <FieldError message={errors.severity} />
           </div>
 
           <div>

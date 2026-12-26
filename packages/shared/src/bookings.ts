@@ -1,5 +1,11 @@
 import { z } from "zod";
 import { DAILY_SLOTS, isDateKey, isSlotStart, type PriceBreakdown } from "./schedule.js";
+import {
+  BOOKING_PURPOSES,
+  ROOM_EQUIPMENT_TYPES,
+  type BookingPurpose,
+  type RoomEquipmentType,
+} from "./recommendations.js";
 import { booleanLike, objectId, pageNumber } from "./validation.js";
 
 // Stored status. "Upcoming", "in progress" and "completed" are derived from the time (see BookingState).
@@ -26,6 +32,20 @@ const bookingRequestFields = {
     .max(DAILY_SLOTS.length),
   // Members ask for the CMRIT offer explicitly; the API checks eligibility and computes the price.
   applyOffer: booleanLike("applyOffer must be true or false").default(false),
+  // Rooms only (the API requires them for a room): what it's for, how many people, and what they need. They let
+  // the recommendation engine weigh the booking and find a suitable room if this one has a fault.
+  purpose: z.enum(BOOKING_PURPOSES, { error: "Say what the room is for" }).nullable().default(null),
+  attendees: z
+    .number({ error: "Say how many people" })
+    .int("Use a whole number of people")
+    .min(1, "At least 1 person")
+    .max(5000, "That is more people than any room holds")
+    .nullable()
+    .default(null),
+  needs: z
+    .array(z.enum(ROOM_EQUIPMENT_TYPES), { error: "Invalid equipment" })
+    .max(ROOM_EQUIPMENT_TYPES.length)
+    .default([]),
 };
 
 export const createBookingSchema = z.object(bookingRequestFields);
@@ -74,6 +94,8 @@ export type SlotAvailability = {
   mine: boolean;
   // When that booking is for a different item: its name (a member can hold one slot at a time).
   mineElsewhere: string | null;
+  // The room is held by a MakerSpace event at this time (the event's name).
+  reservedFor: string | null;
 };
 
 export type DayAvailability = {
@@ -118,6 +140,14 @@ export type BookingView = {
   paymentStatus: PaymentStatus;
   paymentReference: string;
   cancellation: { at: string; by: "member" | "admin"; reason: string } | null;
+  // Rooms only.
+  purpose: BookingPurpose | null;
+  attendees: number | null;
+  needs: RoomEquipmentType[];
+  // Moves the MakerSpace team made (e.g. away from a faulty room), oldest first.
+  moves: Array<{ at: string; fromName: string; toName: string; reason: string }>;
+  // An open fault on what was booked (or the room it is in), shown to the member as a heads-up.
+  openIssue: { reference: string; title: string } | null;
   // Members only: whether they can still cancel it themselves.
   canCancel: boolean;
   legacy: boolean;

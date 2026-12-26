@@ -1,6 +1,16 @@
-import { TICKET_STATUSES, type TicketStatus, type TicketView } from "@makershub/shared";
+import {
+  FAULT_TYPE_INFO,
+  FAULT_TYPES,
+  SEVERITIES,
+  SEVERITY_LABELS,
+  TICKET_STATUSES,
+  type FaultType,
+  type Severity,
+  type TicketStatus,
+  type TicketView,
+} from "@makershub/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, ArrowLeft, CalendarClock, Trash2 } from "lucide-react";
+import { ArrowLeft, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
@@ -21,27 +31,33 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/hooks/use-toast";
+import { TicketRecommendations } from "@/features/recommendations/components/TicketRecommendations";
 import { ticketsAPI } from "@/features/tickets/api";
 import { TicketDetails, TicketThread } from "@/features/tickets/components/TicketThread";
 import { TICKET_STATUS_STYLES, whereOf } from "@/features/tickets/status";
-import { errorMessage, formatDateTime } from "@/lib/format";
+import { errorMessage } from "@/lib/format";
 
 function ManageCard({ ticket }: { ticket: TicketView }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [status, setStatus] = useState<TicketStatus>(ticket.status);
   const [assignedTo, setAssignedTo] = useState(ticket.assignedTo);
+  const [faultType, setFaultType] = useState<FaultType>(ticket.faultType);
+  const [severity, setSeverity] = useState<Severity>(ticket.severity);
   useEffect(() => {
     setStatus(ticket.status);
     setAssignedTo(ticket.assignedTo);
-  }, [ticket.status, ticket.assignedTo]);
+    setFaultType(ticket.faultType);
+    setSeverity(ticket.severity);
+  }, [ticket.status, ticket.assignedTo, ticket.faultType, ticket.severity]);
 
   const save = useMutation({
     // Replies to the reporter go in the conversation; this saves the status and the assignee.
-    mutationFn: () => ticketsAPI.update(ticket.id, { status, assignedTo }),
+    mutationFn: () => ticketsAPI.update(ticket.id, { status, assignedTo, faultType, severity }),
     onSuccess: (data) => {
       queryClient.setQueryData(["tickets", ticket.id], data);
       void queryClient.invalidateQueries({ queryKey: ["admin", "tickets"] });
+      void queryClient.invalidateQueries({ queryKey: ["recommendations"] });
       toast({
         title: "Ticket updated",
         description: status !== ticket.status ? "The reporter has been notified." : undefined,
@@ -57,7 +73,11 @@ function ManageCard({ ticket }: { ticket: TicketView }) {
     },
     onError: (error) => toast({ title: "Could not delete", description: errorMessage(error), variant: "destructive" }),
   });
-  const changed = status !== ticket.status || assignedTo !== ticket.assignedTo;
+  const changed =
+    status !== ticket.status ||
+    assignedTo !== ticket.assignedTo ||
+    faultType !== ticket.faultType ||
+    severity !== ticket.severity;
 
   return (
     <div className="space-y-4 rounded-2xl border border-border bg-card p-5">
@@ -77,6 +97,38 @@ function ManageCard({ ticket }: { ticket: TicketView }) {
           </SelectContent>
         </Select>
       </div>
+      <div className="grid grid-cols-2 gap-2">
+        <div>
+          <Label>Kind of fault</Label>
+          <Select value={faultType} onValueChange={(v) => setFaultType(v as FaultType)}>
+            <SelectTrigger className="mt-1.5">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {FAULT_TYPES.map((t) => (
+                <SelectItem key={t} value={t}>
+                  {FAULT_TYPE_INFO[t].label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div>
+          <Label>How bad</Label>
+          <Select value={severity} onValueChange={(v) => setSeverity(v as Severity)}>
+            <SelectTrigger className="mt-1.5">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {SEVERITIES.map((s) => (
+                <SelectItem key={s} value={s}>
+                  {SEVERITY_LABELS[s]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
       <div>
         <Label htmlFor="assignee">Assigned to</Label>
         <Input
@@ -89,7 +141,8 @@ function ManageCard({ ticket }: { ticket: TicketView }) {
         />
       </div>
       <div className="text-xs text-muted-foreground">
-        Priority: not set (to be suggested by the recommendation engine)
+        Priority: <span className="font-medium capitalize text-foreground">{ticket.priority ?? "not set"}</span> (set
+        automatically from the bookings this fault puts at risk)
       </div>
       <Button className="w-full" disabled={!changed || save.isPending} onClick={() => save.mutate()}>
         {save.isPending ? "Saving..." : "Save changes"}
@@ -118,58 +171,6 @@ function ManageCard({ ticket }: { ticket: TicketView }) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
-  );
-}
-
-// Bookings in the next 48 hours that use the broken item, or the room it sits in.
-function ImpactCard({ ticketId }: { ticketId: string }) {
-  const impact = useQuery({
-    queryKey: ["tickets", ticketId, "impact"],
-    queryFn: () => ticketsAPI.impact(ticketId),
-    refetchInterval: 60_000,
-  });
-  const data = impact.data?.impact;
-  return (
-    <div className="space-y-3 rounded-2xl border border-border bg-card p-5">
-      <h2 className="flex items-center gap-2 font-semibold text-foreground">
-        <CalendarClock size={18} /> Bookings affected
-      </h2>
-      {!data ? (
-        <Skeleton className="h-16" />
-      ) : data.affectedItems.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Not linked to a catalogue item, so no bookings can be matched.</p>
-      ) : data.bookings.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          No bookings of {data.affectedItems.map((i) => i.name).join(" or ")} in the next {data.horizonHours} hours.
-        </p>
-      ) : (
-        <>
-          <p className="flex items-start gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-            <AlertTriangle size={16} className="mt-0.5 shrink-0" />
-            {data.bookings.length === 1
-              ? `1 booking in the next ${data.horizonHours} hours depends on this.`
-              : `${data.bookings.length} bookings in the next ${data.horizonHours} hours depend on this.`}
-          </p>
-          <ul className="space-y-2 text-sm">
-            {data.bookings.map((b) => (
-              <li key={b.id}>
-                <Link
-                  to={`/admin/bookings?q=${encodeURIComponent(b.invoiceNumber)}&state=any`}
-                  className="block rounded-lg border border-border p-2.5 hover:bg-muted/50"
-                >
-                  <div className="font-medium text-foreground">{formatDateTime(b.startsAt)}</div>
-                  <div className="text-muted-foreground">
-                    {b.itemName} · {b.customerName}
-                    {b.customerPhone ? ` · ${b.customerPhone}` : ""} · {b.invoiceNumber}
-                  </div>
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <p className="text-xs text-muted-foreground">Open a booking to cancel it or tell the member.</p>
-        </>
-      )}
     </div>
   );
 }
@@ -213,6 +214,7 @@ export default function AdminTicketPage() {
           </div>
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_340px]">
             <div className="space-y-4">
+              <TicketRecommendations ticket={view} />
               <TicketDetails ticket={view} />
               <TicketThread
                 ticket={view}
@@ -223,7 +225,6 @@ export default function AdminTicketPage() {
             </div>
             <div className="space-y-4">
               <ManageCard ticket={view} />
-              <ImpactCard ticketId={view.id} />
             </div>
           </div>
         </>

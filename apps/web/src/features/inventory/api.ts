@@ -1,7 +1,13 @@
 import type { CatalogItem, CreateItemInput, OverbookedSlot, UpdateItemInput } from "@makershub/shared";
 import { apiRequest, toQueryString } from "@/lib/http";
 
-export type ItemFilters = { bookable?: boolean; reportable?: boolean; includeArchived?: boolean; q?: string };
+export type ItemFilters = {
+  bookable?: boolean;
+  reportable?: boolean;
+  kind?: "room" | "equipment";
+  includeArchived?: boolean;
+  q?: string;
+};
 
 const asQuery = (filters: ItemFilters) =>
   toQueryString(Object.fromEntries(Object.entries(filters).map(([key, value]) => [key, value?.toString()])));

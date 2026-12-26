@@ -9,3 +9,9 @@ export const TICKET_STATUS_STYLES: Record<TicketStatus, { label: string; classNa
 
 export const whereOf = (ticket: { item: { name: string; location: string } | null; location: string }) =>
   [ticket.item?.name, ticket.location || ticket.item?.location].filter(Boolean).join(" · ");
+
+// Set by the recommendation engine from the bookings a fault puts at risk; only the pressing ones are shown.
+export const PRIORITY_STYLES: Partial<Record<string, { label: string; className: string }>> = {
+  urgent: { label: "Urgent", className: "border-rose-300 bg-rose-50 text-rose-800" },
+  high: { label: "High", className: "border-amber-300 bg-amber-50 text-amber-800" },
+};

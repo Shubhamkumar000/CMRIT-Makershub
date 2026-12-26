@@ -1,6 +1,7 @@
 import {
   adminCreateStartupSchema,
   adminNotesSchema,
+  mentorNeedsSchema,
   listedFoundersUpdateSchema,
   adminStartupsQuerySchema,
   adminStartupStatusSchema,
@@ -113,6 +114,14 @@ startupRouter.put(
   validateBody(listedFoundersUpdateSchema),
   on(ADMIN_ONLY, async (access, req, res) => {
     res.json({ startup: await startups.setListedFounders(access, req.body.founders) });
+  }),
+);
+startupRouter.put(
+  "/:ref/mentor-needs",
+  authenticate,
+  validateBody(mentorNeedsSchema),
+  on(TEAM_AND_ADMIN, async (access, req, res) => {
+    res.json({ startup: await startups.setMentorNeeds(access, req.body.mentorNeeds) });
   }),
 );
 startupRouter.put(

@@ -39,6 +39,21 @@ function BookingCard({ booking, onCancel }: { booking: BookingView; onCancel: ()
             {booking.invoiceNumber} · {formatRupees(booking.price.total)}
             {booking.price.offerApplied ? ` (CMRIT offer ${booking.price.discountPercent}% off)` : ""}
           </p>
+          {booking.moves.length > 0 && (
+            <p className="mt-1 text-xs text-sky-800">
+              Moved by the MakerSpace team from {booking.moves[booking.moves.length - 1]!.fromName}
+              {booking.moves[booking.moves.length - 1]!.reason
+                ? ` (${booking.moves[booking.moves.length - 1]!.reason})`
+                : ""}
+              .
+            </p>
+          )}
+          {booking.openIssue && (
+            <p className="mt-1 rounded-md bg-amber-50 px-2 py-1 text-xs text-amber-900">
+              Heads-up: open issue here ({booking.openIssue.title}). The team knows and will tell you if anything
+              changes.
+            </p>
+          )}
           {booking.cancellation && (
             <p className="mt-1 text-xs text-muted-foreground">
               Cancelled by {booking.cancellation.by === "admin" ? "the MakerSpace team" : "you"}

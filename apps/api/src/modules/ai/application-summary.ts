@@ -10,6 +10,7 @@ import {
 } from "@makershub/shared";
 import type { Types } from "mongoose";
 import { now } from "../../lib/clock.js";
+import { logger } from "../../lib/logger.js";
 import { enqueueJob, kickJobs, registerJobHandler } from "../jobs/job.service.js";
 import { getAiProvider } from "./ai.provider.js";
 import { InsightModel } from "./insight.model.js";
@@ -92,7 +93,23 @@ function cleanSummary(track: ApplicationTrack, summary: ApplicationSummary): App
 type SummaryPayload = { applicationId: string };
 
 // Asks for a summary of these answers (a no-op when an up-to-date one exists or is being made).
+// Never fails the caller: the application has already been saved and the admin told about it. Without an AI key
+// nothing is queued (the admin reads the full application); if queueing or the AI itself fails, the admin page says
+// the summary couldn't be written and the full application is there as always.
 export async function requestApplicationSummary(
+  applicationId: Types.ObjectId,
+  track: ApplicationTrack,
+  answers: ApplicationAnswers,
+  options: { force?: boolean } = {},
+) {
+  try {
+    await queueSummary(applicationId, track, answers, options);
+  } catch (error) {
+    logger.error({ err: error, applicationId: String(applicationId) }, "Could not queue the application summary");
+  }
+}
+
+async function queueSummary(
   applicationId: Types.ObjectId,
   track: ApplicationTrack,
   answers: ApplicationAnswers,

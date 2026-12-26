@@ -32,13 +32,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { eventsAPI } from "@/features/events/api";
+import { inventoryAPI } from "@/features/inventory/api";
 import { eventWhen, phaseBadge } from "@/features/events/time";
 import { uploadsAPI } from "@/features/uploads/api";
 import { errorMessage } from "@/lib/format";
 import { imageUrl } from "@/lib/media";
 import { cn } from "@/lib/utils";
 
-type Form = Omit<EventInput, "startsAt" | "endsAt" | "registrationDeadline"> & {
+type Form = Omit<EventInput, "startsAt" | "endsAt" | "registrationDeadline" | "expectedAttendance"> & {
+  expectedAttendance: string;
   startDate: string;
   startTime: string;
   endDate: string;
@@ -55,6 +57,8 @@ const blank = (): Form => ({
   photos: [],
   mode: "in_person",
   venue: "",
+  roomId: null,
+  expectedAttendance: "",
   description: "",
   prizes: "",
   eligibility: "",
@@ -90,10 +94,13 @@ const fromEvent = (e: EventView): Form => {
     archivedAt: _a,
     createdAt: _c,
     updatedAt: _u,
+    roomName: _rn,
+    expectedAttendance,
     ...rest
   } = e;
   return {
     ...rest,
+    expectedAttendance: expectedAttendance ? String(expectedAttendance) : "",
     startDate: s.date,
     startTime: s.time,
     endDate: en.date,
@@ -104,9 +111,11 @@ const fromEvent = (e: EventView): Form => {
 };
 
 const toInput = (f: Form): EventInput => {
-  const { startDate, startTime, endDate, endTime, deadlineDate, deadlineTime, ...rest } = f;
+  const { startDate, startTime, endDate, endTime, deadlineDate, deadlineTime, expectedAttendance, ...rest } = f;
+  const people = Number(expectedAttendance);
   return {
     ...rest,
+    expectedAttendance: expectedAttendance && Number.isInteger(people) && people > 0 ? people : null,
     startsAt: join(startDate, startTime),
     endsAt: join(endDate || startDate, endTime),
     registrationDeadline: join(deadlineDate, deadlineTime),
@@ -128,6 +137,10 @@ export default function AdminEventEditor() {
   const isNew = !id || id === "new";
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const rooms = useQuery({
+    queryKey: ["inventory", "rooms"],
+    queryFn: () => inventoryAPI.list({ kind: "room" }),
+  });
   const existing = useQuery({
     queryKey: ["admin", "event", id],
     queryFn: () => eventsAPI.adminGet(id!),
@@ -267,7 +280,7 @@ export default function AdminEventEditor() {
                 </select>
               </Field>
               <Field label="Where">
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <select
                     value={form.mode}
                     onChange={(e) => set("mode", e.target.value as EventMode)}
@@ -279,10 +292,47 @@ export default function AdminEventEditor() {
                       </option>
                     ))}
                   </select>
-                  <Input value={form.venue} onChange={(e) => set("venue", e.target.value)} placeholder="Venue" />
+                  <select
+                    value={form.roomId ?? ""}
+                    onChange={(e) => set("roomId", e.target.value || null)}
+                    className="h-10 min-w-0 flex-1 rounded-md border bg-background px-2 text-sm"
+                    aria-label="MakerSpace room"
+                  >
+                    <option value="">Not in a MakerSpace room</option>
+                    {(rooms.data?.items ?? []).map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.name}
+                        {r.seats ? ` (${r.seats} seats)` : ""}
+                      </option>
+                    ))}
+                  </select>
                 </div>
+                {!form.roomId && (
+                  <Input
+                    className="mt-2"
+                    value={form.venue}
+                    onChange={(e) => set("venue", e.target.value)}
+                    placeholder="Venue (e.g. CMRIT Main Auditorium, or online)"
+                  />
+                )}
+                {form.roomId && (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Members can't book this room while the event runs. If it has a fault, you'll get a recommendation.
+                  </p>
+                )}
               </Field>
             </div>
+            {form.roomId && (
+              <Field label="Expected people" hint="Helps find a big enough room if this one has a fault.">
+                <Input
+                  type="number"
+                  min={1}
+                  className="w-40"
+                  value={form.expectedAttendance}
+                  onChange={(e) => set("expectedAttendance", e.target.value)}
+                />
+              </Field>
+            )}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field label="Starts">
                 <div className="flex gap-2">

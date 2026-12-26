@@ -11,11 +11,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { toast } from "@/hooks/use-toast";
 import { mentorsAPI } from "@/features/mentors/api";
 import { errorMessage, formatDate } from "@/lib/format";
 import { imageUrl } from "@/lib/media";
 import { cn } from "@/lib/utils";
+import { startupsAPI } from "../../api";
 import { can, useStartup } from "../context";
 import { Empty, Loading, Panel, SectionHeader } from "./common";
 
@@ -111,6 +114,45 @@ function MentorCard({
   );
 }
 
+// "What do you want from a mentor?": suggestions below are matched against it (and against what the startup does).
+function MentorNeeds() {
+  const { ref, startup, role, setStartup } = useStartup();
+  const queryClient = useQueryClient();
+  const [text, setText] = useState(startup.mentorNeeds ?? "");
+  const save = useMutation({
+    mutationFn: () => startupsAPI.saveMentorNeeds(ref, text.trim()),
+    onSuccess: ({ startup: s }) => {
+      setStartup(s);
+      void queryClient.invalidateQueries({ queryKey: ["mentor-matches", ref] });
+      toast({ title: "Saved", description: "Suggestions below are updated." });
+    },
+    onError: (error) => toast({ title: "Could not save", description: errorMessage(error), variant: "destructive" }),
+  });
+  if (role === "mentor") return null;
+  const changed = text.trim() !== (startup.mentorNeeds ?? "");
+  return (
+    <Panel className="space-y-2">
+      <Label htmlFor="mentor-needs" className="font-semibold">
+        What do you want from a mentor?
+      </Label>
+      <Textarea
+        id="mentor-needs"
+        rows={3}
+        maxLength={1000}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        placeholder="e.g. Help preparing for investors, and advice on manufacturing our first 100 units"
+      />
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs text-muted-foreground">We use this to suggest the mentors whose expertise fits best.</p>
+        <Button size="sm" disabled={!changed || save.isPending} onClick={() => save.mutate()}>
+          {save.isPending ? "Saving..." : "Save"}
+        </Button>
+      </div>
+    </Panel>
+  );
+}
+
 export function MentorsSection() {
   const { ref, role, startup, refresh } = useStartup();
   const rights = can(role);
@@ -162,6 +204,7 @@ export function MentorsSection() {
         title="Mentors"
         description="Faculty from CMRIT who can guide you. Once a mentor accepts, meet them every week and keep notes in Meetings."
       />
+      <MentorNeeds />
 
       {mentorships.isLoading ? (
         <Loading />

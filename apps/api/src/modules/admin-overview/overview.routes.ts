@@ -8,6 +8,7 @@ import { EventModel } from "../events/event.model.js";
 import { listMyMeetings } from "../meetings/meeting.service.js";
 import { BusinessModel, MsmeApplicationModel, SupportRequestModel } from "../msme/msme.model.js";
 import { closeStaleTickets } from "../tickets/ticket.service.js";
+import { RecommendationModel } from "../recommendations/recommendation.model.js";
 import { TicketModel } from "../tickets/ticket.model.js";
 import { listStartupsForAdmin } from "../startups/startup.service.js";
 import { StartupModel } from "../startups/startup.model.js";
@@ -66,7 +67,10 @@ adminOverviewRouter.get("/", authenticate, requireAdmin, async (req, res) => {
     listMyMeetings(currentUser(req)),
   ]);
   const tomorrow = addDays(today, 1);
+  // Bookings and events at risk from faults where the recommendation engine needs the admin's decision.
+  const decisionsNeeded = await RecommendationModel.countDocuments({ status: "needs_decision" });
   res.json({
+    decisions: { needed: decisionsNeeded },
     applications: { new: newApplications, open: openApplications },
     startups: { active: activeStartups, feedPending, discontinueRequests, updatesOverdue, unread: unreadStartups },
     msme: {
