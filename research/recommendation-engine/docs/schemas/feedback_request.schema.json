@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "recommendation-engine/feedback_request.schema.json",
+  "$defs": {
+    "ActionType": {
+      "enum": [
+        "REPAIR",
+        "RELOCATE",
+        "RESCHEDULE",
+        "PROCEED_DEGRADED"
+      ],
+      "title": "ActionType",
+      "type": "string"
+    },
+    "AdminAction": {
+      "enum": [
+        "ACCEPT",
+        "REJECT",
+        "MODIFY"
+      ],
+      "title": "AdminAction",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "What the administrator did with a recommendation, and what actually happened.",
+  "properties": {
+    "recommendation_id": {
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Recommendation Id",
+      "type": "string"
+    },
+    "selected_action": {
+      "$ref": "#/$defs/ActionType"
+    },
+    "selected_room_id": {
+      "anyOf": [
+        {
+          "maxLength": 64,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Selected Room Id"
+    },
+    "admin_action": {
+      "$ref": "#/$defs/AdminAction"
+    },
+    "actual_outcome": {
+      "anyOf": [
+        {
+          "maxLength": 2000,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Actual Outcome"
+    },
+    "actual_repair_hours": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Observed repair duration, useful for recalibration.",
+      "title": "Actual Repair Hours"
+    },
+    "timestamp": {
+      "format": "date-time",
+      "title": "Timestamp",
+      "type": "string"
+    }
+  },
+  "required": [
+    "recommendation_id",
+    "selected_action",
+    "admin_action",
+    "timestamp"
+  ],
+  "title": "RecommendationFeedback",
+  "type": "object"
+}

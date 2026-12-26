@@ -1,0 +1,234 @@
+{
+  "recommendation_id": "REC-6ff357eb0b0b",
+  "status": "SUCCESS",
+  "requires_human_approval": true,
+  "engine_version": "0.1.0",
+  "config_version": "prototype-v1",
+  "config_fingerprint": "694ffab7fa64",
+  "evaluated_at": "2026-09-24T10:00:00",
+  "generated_at": "2026-11-01T02:25:21",
+  "ticket_id": "T001",
+  "booking_id": "B001",
+  "affected_room_id": "ROOM_A",
+  "recommended_action": {
+    "rank": 1,
+    "action": "RELOCATE",
+    "room_id": "ROOM_C",
+    "expected_cost": 2.0222,
+    "cost_breakdown": {
+      "base": 1.0,
+      "attendees": 0.8,
+      "spare_capacity": 0.2222,
+      "floor_difference": 0.0,
+      "short_notice": 0.0,
+      "distance": 0.0
+    },
+    "reason": "ROOM_C fits 40 attendees (capacity 45) and has all required equipment; floor difference 0."
+  },
+  "alternatives": [
+    {
+      "rank": 1,
+      "action": "RELOCATE",
+      "room_id": "ROOM_C",
+      "expected_cost": 2.0222,
+      "cost_breakdown": {
+        "base": 1.0,
+        "attendees": 0.8,
+        "spare_capacity": 0.2222,
+        "floor_difference": 0.0,
+        "short_notice": 0.0,
+        "distance": 0.0
+      },
+      "reason": "ROOM_C fits 40 attendees (capacity 45) and has all required equipment; floor difference 0."
+    },
+    {
+      "rank": 2,
+      "action": "RELOCATE",
+      "room_id": "ROOM_B",
+      "expected_cost": 2.9667,
+      "cost_breakdown": {
+        "base": 1.0,
+        "attendees": 0.8,
+        "spare_capacity": 0.6667,
+        "floor_difference": 0.5,
+        "short_notice": 0.0,
+        "distance": 0.0
+      },
+      "reason": "ROOM_B fits 40 attendees (capacity 60) and has all required equipment; floor difference 1."
+    },
+    {
+      "rank": 3,
+      "action": "REPAIR",
+      "room_id": null,
+      "expected_cost": 4.2338,
+      "cost_breakdown": {
+        "probability_ready": 0.8626,
+        "probability_not_ready": 0.1374,
+        "fallback_cost": 30.8178,
+        "failure_cost": 120.0,
+        "emergency_cost": 5.0,
+        "emergency_success_probability": 0.8,
+        "fallback_relocation_cost": 3.5222
+      },
+      "reason": "P(repair complete before booking) = 86%. If it is not, the fallback costs 30.82 (emergency relocation to ROOM_C succeeds with probability 80%; otherwise the event fails at 120.00)."
+    },
+    {
+      "rank": 4,
+      "action": "RESCHEDULE",
+      "room_id": null,
+      "expected_cost": 20.0,
+      "cost_breakdown": {
+        "importance": 16.0,
+        "attendees": 4.0
+      },
+      "reason": "Rescheduling an importance-4 event with 40 attendees."
+    }
+  ],
+  "infeasible_actions": [
+    {
+      "action": "PROCEED_DEGRADED",
+      "room_id": null,
+      "reason": "The PROJECTOR fault disables PROJECTOR, which the booking requires."
+    }
+  ],
+  "repair_prediction": {
+    "model_requested": "lightgbm_quantile",
+    "model_used": "lightgbm_quantile",
+    "fallback_used": false,
+    "fallback_reason": null,
+    "calibrated": true,
+    "quantiles": {
+      "q05": 0.682,
+      "q10": 0.7175,
+      "q15": 0.7726,
+      "q20": 0.926,
+      "q25": 1.03,
+      "q30": 1.1454,
+      "q35": 1.2394,
+      "q40": 1.3341,
+      "q45": 1.4693,
+      "q50": 1.7317,
+      "q55": 1.7456,
+      "q60": 1.8105,
+      "q65": 1.9677,
+      "q70": 2.0405,
+      "q75": 2.4983,
+      "q80": 3.5102,
+      "q85": 3.7942,
+      "q90": 5.1536,
+      "q95": 7.1309
+    },
+    "median_hours": 1.7317,
+    "lower_bound_hours": 0.682,
+    "upper_bound_hours": 7.1309,
+    "interval_level": 0.9,
+    "probability_ready": 0.8626,
+    "hours_until_booking": 4.0,
+    "elapsed_repair_hours": 1.0,
+    "conditioned_on_elapsed": true,
+    "warnings": []
+  },
+  "break_even_probability": 0.9344,
+  "candidate_rooms": {
+    "feasible": [
+      "ROOM_B",
+      "ROOM_C"
+    ],
+    "rejected": [
+      {
+        "room_id": "ROOM_A",
+        "reasons": [
+          "AFFECTED_ROOM"
+        ],
+        "details": [
+          "this is the faulted room"
+        ]
+      },
+      {
+        "room_id": "ROOM_D",
+        "reasons": [
+          "BUSY_DURING_BOOKING",
+          "INSUFFICIENT_CAPACITY"
+        ],
+        "details": [
+          "booked 13:00-15:00",
+          "capacity 30 < 40 attendees"
+        ]
+      },
+      {
+        "room_id": "ROOM_E",
+        "reasons": [
+          "INACTIVE"
+        ],
+        "details": [
+          "status is MAINTENANCE"
+        ]
+      },
+      {
+        "room_id": "ROOM_F",
+        "reasons": [
+          "BUSY_DURING_BOOKING",
+          "INSUFFICIENT_CAPACITY",
+          "MISSING_EQUIPMENT"
+        ],
+        "details": [
+          "booked 15:00-16:00",
+          "capacity 20 < 40 attendees",
+          "missing PROJECTOR"
+        ]
+      },
+      {
+        "room_id": "ROOM_G",
+        "reasons": [
+          "INSUFFICIENT_CAPACITY",
+          "MISSING_EQUIPMENT"
+        ],
+        "details": [
+          "capacity 12 < 40 attendees",
+          "missing PROJECTOR, WHITEBOARD"
+        ]
+      },
+      {
+        "room_id": "ROOM_H",
+        "reasons": [
+          "BUSY_DURING_BOOKING",
+          "MISSING_EQUIPMENT"
+        ],
+        "details": [
+          "booked 13:00-15:00",
+          "missing WHITEBOARD"
+        ]
+      },
+      {
+        "room_id": "ROOM_I",
+        "reasons": [
+          "MISSING_EQUIPMENT"
+        ],
+        "details": [
+          "missing PROJECTOR"
+        ]
+      },
+      {
+        "room_id": "ROOM_J",
+        "reasons": [
+          "INSUFFICIENT_CAPACITY",
+          "MISSING_EQUIPMENT"
+        ],
+        "details": [
+          "capacity 8 < 40 attendees",
+          "missing PROJECTOR, WHITEBOARD"
+        ]
+      }
+    ]
+  },
+  "ticket_category": {
+    "category_used": "PROJECTOR",
+    "category_source": "PROVIDED",
+    "classifier_confidence": null
+  },
+  "booking_importance": 4,
+  "importance_source": "PROVIDED",
+  "explanation": "Repair-time model: lightgbm_quantile. Predicted median repair time 1.7 h from ticket creation (90% interval 0.7-7.1 h, conformally calibrated). The booking starts at 14:00, 4.0 h after the evaluation time; the estimated probability that the repair is complete by then is 86%, given that the repair has already been open 1.0 h. 2 alternative rooms satisfy the capacity, equipment and availability constraints: ROOM_B, ROOM_C. Under the current prototype cost weights, relocating to ROOM_C has the lowest expected disruption cost (2.02), compared with relocating to ROOM_B (2.97). Waiting for the repair would only be cheaper than the best alternative if the readiness probability exceeded 93%. This is a recommendation for administrator review; no action has been taken.",
+  "warnings": [],
+  "next_reevaluation_at": "2026-09-24T10:30:00"
+}

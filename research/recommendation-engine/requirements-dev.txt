@@ -1,0 +1,4 @@
+# Optional developer tooling (lint + type checks). Not needed to run the engine.
+-r requirements.txt
+ruff==0.16.8
+mypy==2.3.1

@@ -1,0 +1,21 @@
+{
+  "ticket": {
+    "ticket_id": "S09",
+    "category": "PROJECTOR",
+    "severity": 3,
+    "priority": 2,
+    "description": "Projector is not displaying",
+    "room_id": "ROOM_A",
+    "created_at": "2026-09-24T09:00:00"
+  },
+  "booking": {
+    "booking_id": "B09",
+    "room_id": "ROOM_A",
+    "start_time": "2026-09-24T14:00:00",
+    "end_time": "2026-09-24T13:00:00",
+    "event_type": "WORKSHOP",
+    "attendees": 20
+  },
+  "facilities": [],
+  "operational_context": {"evaluation_time": "2026-09-24T10:00:00"}
+}

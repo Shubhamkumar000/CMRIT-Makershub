@@ -1,0 +1,9 @@
+{
+  "recommendation_id": "REC-6ff357eb0b0b",
+  "selected_action": "RELOCATE",
+  "selected_room_id": "ROOM_C",
+  "admin_action": "ACCEPT",
+  "actual_outcome": "Booking moved; event ran as planned.",
+  "actual_repair_hours": 2.4,
+  "timestamp": "2026-09-24T10:07:00"
+}

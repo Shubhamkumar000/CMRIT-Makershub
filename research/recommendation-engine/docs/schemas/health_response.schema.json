@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "recommendation-engine/health_response.schema.json",
+  "additionalProperties": false,
+  "properties": {
+    "status": {
+      "description": "healthy = at least one model in the fallback chain can serve predictions.",
+      "enum": [
+        "healthy",
+        "unhealthy"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "engine_version": {
+      "title": "Engine Version",
+      "type": "string"
+    },
+    "config_version": {
+      "title": "Config Version",
+      "type": "string"
+    },
+    "config_fingerprint": {
+      "title": "Config Fingerprint",
+      "type": "string"
+    },
+    "primary_model": {
+      "title": "Primary Model",
+      "type": "string"
+    },
+    "primary_model_available": {
+      "title": "Primary Model Available",
+      "type": "boolean"
+    },
+    "active_model": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Model that would serve the next request.",
+      "title": "Active Model"
+    },
+    "fallback_active": {
+      "title": "Fallback Active",
+      "type": "boolean"
+    },
+    "calibration_available": {
+      "title": "Calibration Available",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "status",
+    "engine_version",
+    "config_version",
+    "config_fingerprint",
+    "primary_model",
+    "primary_model_available",
+    "active_model",
+    "fallback_active",
+    "calibration_available"
+  ],
+  "title": "HealthResponse",
+  "type": "object"
+}

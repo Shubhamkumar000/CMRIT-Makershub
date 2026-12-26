@@ -1,0 +1,30 @@
+{
+  "ticket": {
+    "ticket_id": "S02",
+    "category": "PROJECTOR",
+    "subcategory": "CONNECTIVITY",
+    "severity": 2,
+    "priority": 1,
+    "description": "Laptop will not connect to the projector",
+    "room_id": "ROOM_A",
+    "created_at": "2026-09-24T09:00:00"
+  },
+  "booking": {
+    "booking_id": "B02",
+    "room_id": "ROOM_A",
+    "start_time": "2026-09-25T15:00:00",
+    "end_time": "2026-09-25T16:00:00",
+    "event_type": "MENTOR_SESSION",
+    "attendees": 6,
+    "required_equipment": ["PROJECTOR"]
+  },
+  "facilities": [
+    {"room_id": "ROOM_A", "capacity": 50, "floor": 1, "equipment": ["PROJECTOR", "WHITEBOARD"]},
+    {"room_id": "ROOM_F", "capacity": 20, "floor": 3, "equipment": ["PROJECTOR", "WHITEBOARD"]}
+  ],
+  "operational_context": {
+    "open_ticket_count": 2,
+    "technicians_available": 3,
+    "evaluation_time": "2026-09-24T09:30:00"
+  }
+}
