@@ -251,7 +251,9 @@ export default function AdminApplicationPage() {
   const open = !isFinalApplicationStatus(application.status);
   const applicant = application.applicant!;
   const tab: Tab =
-    chosenTab ?? (!application.summary || application.summary.status === "disabled" ? "answers" : "summary");
+    // The summary tab first only once a summary is ready; otherwise (AI off, still writing, or it failed) the full
+    // application, which is always there.
+    chosenTab ?? (application.summary?.status === "ready" ? "summary" : "answers");
 
   const showSources = (keys: string[]) => {
     setHighlight(new Set(keys));

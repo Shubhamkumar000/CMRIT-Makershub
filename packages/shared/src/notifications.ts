@@ -6,6 +6,8 @@ export const NOTIFICATION_TYPES = [
   "ticket_reopened",
   "booking_created",
   "booking_cancelled",
+  "booking_moved",
+  "recommendation",
   "msme_created",
   "support_status_updated",
   "application_submitted",

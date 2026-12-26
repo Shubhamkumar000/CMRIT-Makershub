@@ -41,9 +41,15 @@ The problems we know about that are not fixed yet, grouped by the roadmap phase 
 - Opening hours, breaks and slot length are code constants (`packages/shared/src/schedule.ts`). Closed weekdays and holidays are already admin settings.
 - A slot can't be booked once it has started, even for walk-ins.
 
-## Next feature: the recommendation engine
+## Recommendation engine (decisions to revisit)
 
-The owner asked for a recommendation engine that advises the admin when several things break at once (fix which first, or move a booking to a free room). The data it needs is in place (docs/decisions/0008: items inside rooms, tickets linked to items, the impact panel counting bookings of the room and of everything inside it, ticket priority left empty for it). The engine itself is not built: its product flow (when it runs, how fix times are known, whether accepting a suggestion moves bookings, who is told) has to be agreed with the owner first.
+Built in Phase 4 ([decision 0011](decisions/0011-recommendation-engine.md)). What it doesn't do yet:
+- **Calibration.** The cost weights and the emergency-move success rate (q = 0.8) are the paper's prototype assumptions. Calibrate them from the decision log (accepted vs overridden, outcomes) once there's enough of it.
+- **Repair estimates.** Predictions start from the admin's typical repair times. The trained model (the paper's M3+M4) switches on only after 200 resolved tickets, through the export and training scripts. Machines and AV have no public data to borrow from.
+- **One booking at a time.** Each booking at risk is decided separately, with no joint optimisation across several faults and bookings. Accepting a move re-checks the rest, so a room isn't given away twice.
+- **Rescheduling** cancels a member's booking and asks them to book again; the app doesn't pick a new time. For events, the admin changes the dates on the event's page.
+- **Re-checks** run every 30 minutes while the API is awake. On the free plan they can be late after the server sleeps; opening a recommendation refreshes it.
+- **Rooms need seats.** A room without seats set is never suggested as somewhere to move to (migration 005 leaves seats empty for the admin).
 
 ## Phase 4: production readiness
 

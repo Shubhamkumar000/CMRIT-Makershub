@@ -8,6 +8,7 @@ export * from "./meetings.js";
 export * from "./mentors.js";
 export * from "./msme.js";
 export * from "./notifications.js";
+export * from "./recommendations.js";
 export * from "./resources.js";
 export * from "./schedule.js";
 export * from "./settings.js";

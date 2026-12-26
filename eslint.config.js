@@ -5,7 +5,10 @@ import reactRefresh from "eslint-plugin-react-refresh";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["**/dist", "**/node_modules", "**/coverage"] },
+  // The Python research engine (and its virtual environment) is not linted here.
+  {
+    ignores: ["**/dist", "**/node_modules", "**/coverage", "research/**", "Recommendation_Engine */**", "**/.venv/**"],
+  },
 
   // Everything
   {

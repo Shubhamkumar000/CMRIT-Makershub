@@ -1,4 +1,4 @@
-import { ITEM_STATUSES } from "@makershub/shared";
+import { FAULT_TYPES, ITEM_KINDS, ITEM_STATUSES } from "@makershub/shared";
 import { model, Schema, type HydratedDocument, type InferSchemaType } from "mongoose";
 
 // One catalogue entry: something that can be booked, reported as broken, or both. See packages/shared/inventory.ts.
@@ -16,12 +16,18 @@ const itemSchema = new Schema(
     reportable: { type: Boolean, default: true },
     image: { type: String, default: "" },
     status: { type: String, enum: ITEM_STATUSES, default: "active" },
+    // Rooms have seats and a floor; equipment has a type (what kind of thing breaks). See shared/inventory.ts.
+    kind: { type: String, enum: ITEM_KINDS, default: "equipment" },
+    seats: { type: Number, default: null, min: 1 },
+    floor: { type: Number, default: null },
+    equipmentType: { type: String, enum: FAULT_TYPES, default: "OTHER" },
   },
   { timestamps: true },
 );
 
 itemSchema.index({ status: 1, category: 1, name: 1 });
 itemSchema.index({ parentId: 1 });
+itemSchema.index({ kind: 1, status: 1 });
 
 export type Item = InferSchemaType<typeof itemSchema>;
 export type ItemDocument = HydratedDocument<Item>;

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { FAULT_TYPES, SEVERITIES, type FaultType, type Severity } from "./recommendations.js";
 import { objectId, pageNumber } from "./validation.js";
 
 // open → in-progress → resolved. The reporter can reopen a resolved ticket for TICKET_REOPEN_DAYS days;
@@ -6,7 +7,7 @@ import { objectId, pageNumber } from "./validation.js";
 export const TICKET_STATUSES = ["open", "in-progress", "resolved", "closed"] as const;
 export type TicketStatus = (typeof TICKET_STATUSES)[number];
 
-// Not set by members. Left empty until the admin (and later the recommendation engine) sets it.
+// Not set by members. Set by the recommendation engine from the bookings the fault puts at risk.
 export const TICKET_PRIORITIES = ["low", "medium", "high", "urgent"] as const;
 export type TicketPriority = (typeof TICKET_PRIORITIES)[number];
 
@@ -33,6 +34,10 @@ export const createTicketSchema = z
       .array(z.url({ error: "Invalid photo" }).max(500), { error: "Invalid photos" })
       .max(MAX_TICKET_PHOTOS, `Attach at most ${MAX_TICKET_PHOTOS} photos`)
       .default([]),
+    // "Can it still be used?" Answered by the person reporting; the admin can correct it.
+    severity: z.enum(SEVERITIES, { error: "Say whether it can still be used" }).default("major"),
+    // For a room (or a place not in the catalogue): what the problem is. Equipment uses its own type.
+    faultType: z.enum(FAULT_TYPES, { error: "Choose what the problem is" }).nullable().default(null),
   })
   .refine((value) => value.itemId !== null || value.location.length > 0, {
     path: ["location"],
@@ -64,10 +69,18 @@ export const adminUpdateTicketSchema = z
     assignedTo: z.string().trim().max(120, "Assignee must be at most 120 characters"),
     // Optional message to the reporter, posted as a comment with the change.
     note: z.string().trim().max(2000, "Note must be at most 2000 characters"),
+    // Triage: what kind of fault and how bad. The recommendation engine re-evaluates on change.
+    faultType: z.enum(FAULT_TYPES, { error: "Choose the kind of fault" }),
+    severity: z.enum(SEVERITIES, { error: "Choose how bad it is" }),
   })
   .partial()
   .refine(
-    (value) => value.status !== undefined || value.assignedTo !== undefined || Boolean(value.note),
+    (value) =>
+      value.status !== undefined ||
+      value.assignedTo !== undefined ||
+      Boolean(value.note) ||
+      value.faultType !== undefined ||
+      value.severity !== undefined,
     "Nothing to update",
   );
 export type AdminUpdateTicketInput = z.output<typeof adminUpdateTicketSchema>;
@@ -90,7 +103,7 @@ export type TicketComment = { id: string; author: TicketActor; body: string; cre
 export type TicketHistoryEntry = {
   at: string;
   by: TicketActor;
-  action: "created" | "status" | "assigned" | "reopened" | "auto-closed";
+  action: "created" | "status" | "assigned" | "triaged" | "reopened" | "auto-closed";
   from: string | null;
   to: string | null;
 };
@@ -103,6 +116,10 @@ export type TicketSummary = {
   location: string;
   status: TicketStatus;
   priority: TicketPriority | null;
+  faultType: FaultType;
+  severity: Severity;
+  // Admin only: bookings this fault puts at risk that still need a decision.
+  decisionsNeeded?: number;
   assignedTo: string;
   reporter: { id: string; name: string; email: string };
   commentCount: number;

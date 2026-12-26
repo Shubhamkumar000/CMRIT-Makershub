@@ -1,4 +1,13 @@
-import { createItemSchema, type CatalogItem, type OverbookedSlot } from "@makershub/shared";
+import {
+  createItemSchema,
+  FAULT_TYPE_INFO,
+  FAULT_TYPES,
+  guessFaultType,
+  type CatalogItem,
+  type FaultType,
+  type ItemKind,
+  type OverbookedSlot,
+} from "@makershub/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ImagePlus, Loader2, X } from "lucide-react";
 import { useState } from "react";
@@ -28,6 +37,10 @@ type Form = {
   bookable: boolean;
   pricePerHour: string;
   reportable: boolean;
+  kind: ItemKind;
+  seats: string;
+  floor: string;
+  equipmentType: FaultType;
 };
 
 const formOf = (item?: CatalogItem): Form => ({
@@ -42,6 +55,10 @@ const formOf = (item?: CatalogItem): Form => ({
   bookable: item?.bookable ?? false,
   pricePerHour: item?.pricePerHour != null ? String(item.pricePerHour) : "",
   reportable: item?.reportable ?? true,
+  kind: item?.kind ?? "equipment",
+  seats: item?.seats != null ? String(item.seats) : "",
+  floor: item?.floor != null ? String(item.floor) : "",
+  equipmentType: item?.equipmentType ?? "OTHER",
 });
 
 const Field = ({
@@ -76,8 +93,16 @@ export function ItemFormDialog({
   const [form, setForm] = useState<Form>(() => formOf(item));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [uploading, setUploading] = useState(false);
+  // A new item's type follows its name and category until the admin picks one.
+  const [typeChosen, setTypeChosen] = useState(Boolean(item));
   const categories = useQuery({ queryKey: ["inventory", "categories"], queryFn: inventoryAPI.categories });
-  const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm((f) => ({ ...f, [key]: value }));
+  const set = <K extends keyof Form>(key: K, value: Form[K]) =>
+    setForm((f) => {
+      const next = { ...f, [key]: value };
+      if (!typeChosen && (key === "name" || key === "category"))
+        next.equipmentType = guessFaultType(next.name, next.category);
+      return next;
+    });
 
   const save = useMutation({
     mutationFn: async (payload: ReturnType<typeof createItemSchema.parse>) =>
@@ -95,6 +120,8 @@ export function ItemFormDialog({
       ...form,
       parentId: form.parentId === NONE ? null : form.parentId,
       pricePerHour: form.pricePerHour === "" ? null : form.pricePerHour,
+      seats: form.kind === "room" && form.seats !== "" ? Number(form.seats) : null,
+      floor: form.kind === "room" && form.floor !== "" ? Number(form.floor) : null,
     });
     if (!parsed.success) {
       const next: Record<string, string> = {};
@@ -129,6 +156,27 @@ export function ItemFormDialog({
         </DialogDescription>
       </DialogHeader>
       <div className="grid gap-4 sm:grid-cols-2">
+        <div className="sm:col-span-2">
+          <Label>This is</Label>
+          <div className="mt-1.5 flex gap-1 rounded-xl bg-muted p-1">
+            {(
+              [
+                ["equipment", "Equipment, a machine or a thing"],
+                ["room", "A room or space"],
+              ] as const
+            ).map(([kind, label]) => (
+              <button
+                key={kind}
+                type="button"
+                onClick={() => set("kind", kind)}
+                aria-pressed={form.kind === kind}
+                className={`flex-1 rounded-lg px-3 py-1.5 text-sm font-semibold ${form.kind === kind ? "bg-card shadow-sm" : "text-muted-foreground"}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
         <Field label="Name *" error={errors.name}>
           <Input
             value={form.name}
@@ -174,6 +222,40 @@ export function ItemFormDialog({
             </SelectContent>
           </Select>
         </Field>
+        {form.kind === "room" ? (
+          <>
+            <Field label="Seats *" error={errors.seats} hint="How many people it holds">
+              <Input type="number" min={1} value={form.seats} onChange={(e) => set("seats", e.target.value)} />
+            </Field>
+            <Field label="Floor" error={errors.floor} hint="0 = ground floor (moves prefer the same floor)">
+              <Input type="number" value={form.floor} onChange={(e) => set("floor", e.target.value)} />
+            </Field>
+          </>
+        ) : (
+          <Field
+            label="What kind of thing is it?"
+            hint="Sets the kind of fault when it's reported, and what a room offers when it sits inside one"
+          >
+            <Select
+              value={form.equipmentType}
+              onValueChange={(v) => {
+                setTypeChosen(true);
+                set("equipmentType", v as FaultType);
+              }}
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {FAULT_TYPES.map((t) => (
+                  <SelectItem key={t} value={t}>
+                    {FAULT_TYPE_INFO[t].label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+        )}
         <Field label="Quantity *" error={errors.quantity} hint="How many units exist">
           <Input type="number" min={0} value={form.quantity} onChange={(e) => set("quantity", e.target.value)} />
         </Field>

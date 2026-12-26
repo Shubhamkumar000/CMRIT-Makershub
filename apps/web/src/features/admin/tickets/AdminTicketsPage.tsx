@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { ticketsAPI } from "@/features/tickets/api";
-import { TICKET_STATUS_STYLES, whereOf } from "@/features/tickets/status";
+import { PRIORITY_STYLES, TICKET_STATUS_STYLES, whereOf } from "@/features/tickets/status";
 import { timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -114,6 +114,11 @@ export default function AdminTicketsPage() {
                   <p className="text-xs text-muted-foreground">{ticket.reference}</p>
                   <p className="font-medium text-foreground">{ticket.title}</p>
                   <p className="text-xs text-muted-foreground">{whereOf(ticket)}</p>
+                  {ticket.priority && PRIORITY_STYLES[ticket.priority] && (
+                    <Badge variant="outline" className={`mt-1 ${PRIORITY_STYLES[ticket.priority]!.className}`}>
+                      {PRIORITY_STYLES[ticket.priority]!.label}: bookings at risk
+                    </Badge>
+                  )}
                 </div>
                 <Badge variant="outline" className={TICKET_STATUS_STYLES[ticket.status].className}>
                   {TICKET_STATUS_STYLES[ticket.status].label}
@@ -164,6 +169,11 @@ export default function AdminTicketsPage() {
                     <div className="text-xs text-muted-foreground">{ticket.reference}</div>
                     <div className="font-medium text-foreground">{ticket.title}</div>
                     <div className="text-xs text-muted-foreground">{whereOf(ticket)}</div>
+                    {ticket.priority && PRIORITY_STYLES[ticket.priority] && (
+                      <Badge variant="outline" className={`mt-1 ${PRIORITY_STYLES[ticket.priority]!.className}`}>
+                        {PRIORITY_STYLES[ticket.priority]!.label}: bookings at risk
+                      </Badge>
+                    )}
                   </TableCell>
                   <TableCell className="text-sm">{ticket.reporter.name}</TableCell>
                   <TableCell>

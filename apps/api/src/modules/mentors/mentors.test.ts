@@ -109,6 +109,23 @@ describe("matching", () => {
   });
 });
 
+describe("what the founders want from a mentor", () => {
+  it("puts the mentors who offer it first", async () => {
+    const finance = await addMentor({ expertise: ["Fundraising", "Startup finance"], bio: "Angel investor" });
+    const { founder, startup } = await incubatedStartup(ctx, admin);
+    const saved = await founder.agent
+      .put(`/api/startups/${startup.slug}/mentor-needs`)
+      .send({ mentorNeeds: "We need help preparing for investors and our seed round" });
+    expect(saved.body.startup.mentorNeeds).toMatch(/investors/);
+    const matches = await founder.agent.get(`/api/startups/${startup.slug}/mentors/matches`);
+    // Other finance mentors from earlier tests may tie with it; it must be among the top suggestions.
+    const top = matches.body.matches[0].score;
+    const mine = matches.body.matches.find((m: { mentorId: string }) => m.mentorId === finance.id);
+    expect(mine).toMatchObject({ score: top });
+    expect(mine.reason).toMatch(/which you asked for/);
+  });
+});
+
 describe("archiving a mentor", () => {
   it("ends their mentorships and closes open requests to them, with notices", async () => {
     const mentor = await addMentor({ capacity: 3 });

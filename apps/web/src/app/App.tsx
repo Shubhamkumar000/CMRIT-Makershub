@@ -8,6 +8,7 @@ import AdminBookingsPage from "@/features/admin/bookings/AdminBookingsPage";
 import AdminInventoryPage from "@/features/admin/inventory/AdminInventoryPage";
 import AdminLayout from "@/features/admin/layout/AdminLayout";
 import AdminSettingsPage from "@/features/admin/settings/AdminSettingsPage";
+import AdminDecisionsPage from "@/features/admin/decisions/AdminDecisionsPage";
 import AdminTicketPage from "@/features/admin/tickets/AdminTicketPage";
 import AdminTicketsPage from "@/features/admin/tickets/AdminTicketsPage";
 import AdminUsersPage from "@/features/admin/users/AdminUsersPage";
@@ -164,6 +165,7 @@ const App = () => (
               <Route path="bookings" element={<AdminBookingsPage />} />
               <Route path="tickets" element={<AdminTicketsPage />} />
               <Route path="tickets/:id" element={<AdminTicketPage />} />
+              <Route path="decisions" element={<AdminDecisionsPage />} />
               <Route path="applications" element={<AdminApplicationsPage />} />
               <Route path="applications/:id" element={<AdminApplicationPage />} />
               <Route path="startups" element={<AdminStartupsPage />} />

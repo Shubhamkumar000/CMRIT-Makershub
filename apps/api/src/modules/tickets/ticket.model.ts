@@ -1,4 +1,4 @@
-import { TICKET_PRIORITIES, TICKET_STATUSES } from "@makershub/shared";
+import { TICKET_PRIORITIES, TICKET_STATUSES, FAULT_TYPES, SEVERITIES } from "@makershub/shared";
 import { model, Schema, type HydratedDocument, type InferSchemaType } from "mongoose";
 
 const actorSchema = new Schema(
@@ -19,7 +19,11 @@ const historySchema = new Schema(
   {
     at: { type: Date, required: true },
     by: { type: actorSchema, required: true },
-    action: { type: String, enum: ["created", "status", "assigned", "reopened", "auto-closed"], required: true },
+    action: {
+      type: String,
+      enum: ["created", "status", "assigned", "triaged", "reopened", "auto-closed"],
+      required: true,
+    },
     from: { type: String, default: null },
     to: { type: String, default: null },
   },
@@ -55,8 +59,11 @@ const ticketSchema = new Schema(
     description: { type: String, required: true },
     photos: { type: [String], default: [] },
     status: { type: String, enum: TICKET_STATUSES, default: "open" },
-    // Null until set by the admin (or, later, suggested by the recommendation engine).
+    // Set by the recommendation engine from the bookings the fault puts at risk.
     priority: { type: String, enum: [...TICKET_PRIORITIES, null], default: null },
+    // What kind of fault and how bad (the reporter answers "can it still be used?"; the admin can correct both).
+    faultType: { type: String, enum: FAULT_TYPES, default: "OTHER" },
+    severity: { type: String, enum: SEVERITIES, default: "major" },
     assignedTo: { type: String, default: "" },
     resolvedAt: { type: Date, default: null },
     closedAt: { type: Date, default: null },
@@ -70,6 +77,7 @@ ticketSchema.index({ status: 1, createdAt: -1 });
 ticketSchema.index({ status: 1, resolvedAt: 1 });
 ticketSchema.index({ userId: 1, createdAt: -1 });
 ticketSchema.index({ "item.id": 1 });
+ticketSchema.index({ faultType: 1, createdAt: -1 });
 
 export type Ticket = InferSchemaType<typeof ticketSchema>;
 export type TicketDocument = HydratedDocument<Ticket>;

@@ -10,6 +10,10 @@ import {
   type TicketStatus,
   type TicketSummary,
   type TicketView,
+  FAULT_TYPE_INFO,
+  guessFaultType,
+  type FaultType,
+  type Severity,
 } from "@makershub/shared";
 import { Types, type QueryFilter } from "mongoose";
 import { now } from "../../lib/clock.js";
@@ -21,6 +25,7 @@ import { BookingModel } from "../bookings/booking.model.js";
 import { InventoryModel } from "../inventory/inventory.model.js";
 import { withAncestors, withDescendants } from "../inventory/inventory.service.js";
 import * as notifications from "../notifications/notification.service.js";
+import * as recommendationTriggers from "../recommendations/triggers.js";
 import { isAdmin, type UserDocument } from "../users/user.model.js";
 import { TicketModel, type Ticket, type TicketDocument } from "./ticket.model.js";
 
@@ -61,13 +66,21 @@ export async function closeStaleTickets() {
 export async function createTicket(user: UserDocument, input: CreateTicketInput) {
   const item = input.itemId
     ? await InventoryModel.findOne({ _id: input.itemId, status: "active", reportable: { $ne: false } }).select(
-        "name category location",
+        "name category location kind equipmentType",
       )
     : null;
   if (input.itemId && !item) throw validationFailed([{ path: "itemId", msg: "Pick an item from the list" }]);
   if (input.photos.some((url) => !isOwnStoredFileUrl(url))) {
     throw validationFailed([{ path: "photos", msg: "Photos must be uploaded through the form" }]);
   }
+
+  // Equipment faults are of the equipment's type; for a room (or a place not in the catalogue) the reporter said
+  // what the problem is. Failing both, a guess from the words used. The admin can correct it when triaging.
+  const itemType = item && item.kind !== "room" ? (item.equipmentType as FaultType) : null;
+  const faultType: FaultType =
+    (itemType && itemType !== "OTHER" ? itemType : null) ??
+    input.faultType ??
+    guessFaultType(input.title, input.description, item?.name ?? "");
 
   const at = now();
   const ticket = await TicketModel.create({
@@ -79,8 +92,12 @@ export async function createTicket(user: UserDocument, input: CreateTicketInput)
     title: input.title,
     description: input.description,
     photos: input.photos,
+    faultType,
+    severity: input.severity,
     history: [{ at, by: actorOf(user), action: "created", from: null, to: "open" }],
   });
+  // Bookings this fault puts at risk get a recommendation for the admin.
+  await recommendationTriggers.ticketChanged(ticket._id);
 
   await notifications.notifyAdmins({
     type: "ticket_created",
@@ -197,6 +214,7 @@ export async function reopenTicket(user: UserDocument, id: string, input: Reopen
   ticket.status = "open";
   ticket.resolvedAt = null;
   await ticket.save();
+  await recommendationTriggers.ticketChanged(ticket._id);
 
   await notifications.notifyAdmins({
     type: "ticket_reopened",
@@ -224,8 +242,25 @@ export async function updateTicketAsAdmin(admin: UserDocument, id: string, input
     ticket.history.push({ at, by, action: "assigned", from: ticket.assignedTo || null, to: input.assignedTo || null });
     ticket.assignedTo = input.assignedTo;
   }
+  const typeChanged = input.faultType !== undefined && input.faultType !== ticket.faultType;
+  const severityChanged = input.severity !== undefined && input.severity !== ticket.severity;
+  if (typeChanged || severityChanged) {
+    const describe = (type: string, severity: string) =>
+      `${FAULT_TYPE_INFO[type as FaultType]?.label ?? type}, ${severity}`;
+    ticket.history.push({
+      at,
+      by,
+      action: "triaged",
+      from: describe(ticket.faultType ?? "OTHER", ticket.severity ?? "major"),
+      to: describe(input.faultType ?? ticket.faultType ?? "OTHER", input.severity ?? ticket.severity ?? "major"),
+    });
+    if (input.faultType !== undefined) ticket.faultType = input.faultType;
+    if (input.severity !== undefined) ticket.severity = input.severity;
+  }
   if (input.note) ticket.comments.push({ author: by, body: input.note });
   await ticket.save();
+  // The status, kind of fault or severity changed what the bookings at risk should do.
+  if (statusChanged || typeChanged || severityChanged) await recommendationTriggers.ticketChanged(ticket._id);
 
   if (statusChanged || input.note) {
     const status = STATUS_LABELS[ticket.status as TicketStatus];
@@ -246,6 +281,7 @@ export async function updateTicketAsAdmin(admin: UserDocument, id: string, input
 export async function deleteTicket(id: string) {
   const ticket = Types.ObjectId.isValid(id) ? await TicketModel.findByIdAndDelete(id) : null;
   if (!ticket) throw notFound("Ticket not found");
+  await recommendationTriggers.ticketDeleted(ticket._id);
 }
 
 // Confirmed bookings over the next hours that use the broken item, the room or item it sits inside, or anything
@@ -309,6 +345,8 @@ export function toTicketSummary(ticket: TicketDocument): TicketSummary {
     location: ticket.location ?? "",
     status: (ticket.status ?? "open") as TicketStatus,
     priority: ticket.priority ?? null,
+    faultType: (ticket.faultType ?? "OTHER") as FaultType,
+    severity: (ticket.severity ?? "major") as Severity,
     assignedTo: ticket.assignedTo ?? "",
     reporter: { id: String(ticket.userId), name: ticket.reporter.name, email: ticket.reporter.email },
     commentCount: ticket.comments.length,

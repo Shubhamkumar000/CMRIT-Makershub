@@ -152,6 +152,27 @@ Videos use Cloudinary storage and bandwidth. Keep an eye on usage in the Cloudin
    - `/msme/connect` sends a request that appears under **Admin → MSME partners**, and onboarding sends the invitation email (needs SMTP);
    - `/startups/feed` shows the faculty startups.
 
+## One-time: releasing Phase 4 (recommendation engine)
+
+1. **Back up the database.**
+2. **Dry run** migration 005 (changes nothing). It lists the items it will mark as rooms (guessed from names like "room", "hall", "lab"), and counts the equipment and tickets that get a guessed type:
+   `MONGODB_URI=<production URI> ADMIN_PASSWORD=<any 12+ chars> npm run migrate:005 --workspace @makershub/api`
+3. Merge the pull request. As soon as the Render deploy is live, run the same command with `-- --apply`. It's safe to repeat.
+4. In the admin area:
+   - **Inventory:** open every room and set its **seats** and **floor** (rooms without seats are never suggested as a place to move to). Check that rooms are marked as rooms and equipment has the right type. Put projectors, screens and other equipment **inside** their rooms ("Sits inside").
+   - **Settings → Repair time estimates:** check the typical repair time for each kind of fault (working hours). The engine starts from these and learns from resolved tickets.
+5. Check:
+   - booking a room asks what it's for and how many people;
+   - reporting a fault on a room's equipment, for a booking that needs it, shows a recommendation on the ticket page and under **Admin → Decisions**;
+   - accepting a move moves the booking and notifies the member.
+
+### Later: training the repair-time model on the MakerSpace's tickets
+
+Once there are a couple of hundred resolved tickets:
+1. `npm run export:repair-history --workspace @makershub/api -- repair-history.csv` (against production, read-only).
+2. In `research/recommendation-engine` (Python 3.12 environment from its README): `python scripts/export_makershub_model.py repair-history.csv ../../apps/api/models/repair-time.json`. It reports the 90% interval's coverage on the newest quarter of tickets.
+3. Commit `apps/api/models/repair-time.json` and deploy. The engine uses it when it was trained on at least 200 resolved tickets (otherwise it keeps the learned estimates). The recommendation cards show "Trained repair-time model".
+
 ### Turning on email verification
 
 1. On Render, set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` and `SMTP_FROM` for the platform's mailbox. For Gmail or Google Workspace, use an **app password**, not the account password.

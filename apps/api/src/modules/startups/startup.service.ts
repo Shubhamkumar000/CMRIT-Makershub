@@ -301,6 +301,7 @@ export async function toStartupView(startup: StartupDocument, role: StartupViewe
     weeklyUpdateDue: state.weeklyUpdateDue,
     monthlyUpdateDue: state.monthlyUpdateDue,
     ...(role === "admin" ? { adminNotes: startup.adminNotes ?? "" } : {}),
+    ...(role !== "mentor" ? { mentorNeeds: startup.mentorNeeds ?? "" } : {}),
   };
 }
 
@@ -381,6 +382,12 @@ export async function listStartupsForAdmin(query: AdminStartupsQuery) {
     feedPending: attention[0],
     discontinueRequests: attention[1],
   };
+}
+
+export async function setMentorNeeds(access: StartupAccess, mentorNeeds: string) {
+  access.startup.mentorNeeds = mentorNeeds;
+  await access.startup.save();
+  return getStartupView(access);
 }
 
 export async function setAdminNotes(access: StartupAccess, adminNotes: string) {

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { FAULT_TYPES, type FaultType, type RoomEquipmentType } from "./recommendations.js";
 import { booleanLike, nonNegativeInt, objectId } from "./validation.js";
 
 // The MakerSpace catalogue: everything that can be booked (machines, rooms, computers) or reported as broken
@@ -6,6 +7,12 @@ import { booleanLike, nonNegativeInt, objectId } from "./validation.js";
 
 export const ITEM_STATUSES = ["active", "archived"] as const;
 export type ItemStatus = (typeof ITEM_STATUSES)[number];
+
+// A room (or hall, lab) is a space people use: it has seats and a floor, and items can sit inside it. Everything else
+// is equipment. The recommendation engine moves bookings between rooms by seats, floor and the equipment inside.
+export const ITEM_KINDS = ["equipment", "room"] as const;
+export type ItemKind = (typeof ITEM_KINDS)[number];
+export const MAX_ROOM_SEATS = 5_000;
 
 export const MAX_ITEM_QUANTITY = 10_000;
 export const MAX_PRICE_PER_HOUR = 100_000;
@@ -33,9 +40,22 @@ const itemFields = {
   // Offered in the "Report an issue" list.
   reportable: booleanLike("Reportable must be true or false"),
   image: z.union([z.literal(""), z.url({ error: "Image must be a URL" }).max(500)]),
+  kind: z.enum(ITEM_KINDS, { error: "Choose equipment or room" }),
+  // Rooms: how many people fit, and the floor (0 = ground floor; used to prefer moves on the same floor).
+  seats: z
+    .number({ error: "Seats must be a number" })
+    .int("Seats must be a whole number")
+    .min(1, "At least 1 seat")
+    .max(MAX_ROOM_SEATS, `At most ${MAX_ROOM_SEATS} seats`)
+    .nullable(),
+  floor: z.number({ error: "Floor must be a number" }).int("Floor must be a whole number").min(-5).max(200).nullable(),
+  // Equipment: what kind of thing it is (sets the fault type of its tickets and what a room "has").
+  equipmentType: z.enum(FAULT_TYPES, { error: "Choose what kind of thing it is" }),
 };
 
 type ItemShape = {
+  kind?: ItemKind;
+  seats?: number | null;
   quantity: number;
   unitsOutOfService: number;
   bookable: boolean;
@@ -47,6 +67,9 @@ export function itemRuleErrors(item: ItemShape): Array<{ path: string; msg: stri
   const errors: Array<{ path: string; msg: string }> = [];
   if (item.unitsOutOfService > item.quantity) {
     errors.push({ path: "unitsOutOfService", msg: "Units out of service cannot be more than the quantity" });
+  }
+  if (item.kind === "room" && !item.seats) {
+    errors.push({ path: "seats", msg: "Say how many people the room seats" });
   }
   if (item.bookable && item.pricePerHour == null) {
     errors.push({ path: "pricePerHour", msg: "Set a price per hour for a bookable item (0 for free)" });
@@ -65,6 +88,10 @@ export const createItemSchema = z
     pricePerHour: itemFields.pricePerHour.default(null),
     reportable: itemFields.reportable.default(true),
     image: itemFields.image.default(""),
+    kind: itemFields.kind.default("equipment"),
+    seats: itemFields.seats.default(null),
+    floor: itemFields.floor.default(null),
+    equipmentType: itemFields.equipmentType.default("OTHER"),
   })
   .superRefine((value, ctx) => {
     for (const error of itemRuleErrors(value)) ctx.addIssue({ code: "custom", path: [error.path], message: error.msg });
@@ -81,6 +108,7 @@ export type UpdateItemInput = z.output<typeof updateItemSchema>;
 export const itemListQuerySchema = z.object({
   bookable: booleanLike("bookable must be true or false").optional(),
   reportable: booleanLike("reportable must be true or false").optional(),
+  kind: z.enum(ITEM_KINDS).optional(),
   // Admin only: include archived items.
   includeArchived: booleanLike("includeArchived must be true or false").optional(),
   q: z.string().trim().max(100).optional(),
@@ -104,6 +132,12 @@ export type CatalogItem = {
   pricePerHour: number | null;
   reportable: boolean;
   image: string;
+  kind: ItemKind;
+  seats: number | null;
+  floor: number | null;
+  equipmentType: FaultType;
+  // Rooms: the kinds of equipment inside them (items placed in the room), for booking requirements.
+  roomEquipment: RoomEquipmentType[];
   status: ItemStatus;
   // Bookable items only: free units in the slot running now, or null outside opening hours.
   freeNow: number | null;

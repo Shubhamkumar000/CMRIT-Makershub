@@ -14,14 +14,17 @@ import {
   Users,
   Wrench,
   type LucideIcon,
+  Sparkles,
 } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/features/auth/hooks/useAuth";
+import { recommendationsAPI } from "@/features/recommendations/api";
 import { NotificationBell } from "@/features/notifications/components/NotificationBell";
 import { cn } from "@/lib/utils";
 
-type NavItem = { to: string; label: string; icon: LucideIcon; end?: boolean };
+type NavItem = { to: string; label: string; icon: LucideIcon; end?: boolean; badge?: "decisions" };
 type NavGroup = { title: string; items: NavItem[] };
 
 const GROUPS: NavGroup[] = [
@@ -47,6 +50,7 @@ const GROUPS: NavGroup[] = [
     items: [
       { to: "/admin/bookings", label: "Bookings", icon: CalendarClock },
       { to: "/admin/tickets", label: "Tickets", icon: Wrench },
+      { to: "/admin/decisions", label: "Decisions", icon: Sparkles, badge: "decisions" },
       { to: "/admin/inventory", label: "Inventory", icon: Package },
     ],
   },
@@ -64,6 +68,13 @@ export default function AdminLayout() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const { logout } = useAuth();
+  // Bookings at risk from faults that need the admin's decision (badge on "Decisions").
+  const decisions = useQuery({
+    queryKey: ["recommendations", "badge"],
+    queryFn: () => recommendationsAPI.list({ status: "needs_decision" }),
+    refetchInterval: 60_000,
+  });
+  const decisionsNeeded = decisions.data?.statusCounts.needs_decision ?? 0;
   // Phones: keep the current section visible in the scrolling bar.
   const mobileNav = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -96,6 +107,11 @@ export default function AdminLayout() {
     >
       <item.icon size={17} />
       {item.label}
+      {item.badge === "decisions" && decisionsNeeded > 0 && (
+        <span className="ml-auto rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold leading-none text-amber-950">
+          {decisionsNeeded}
+        </span>
+      )}
     </NavLink>
   );
 

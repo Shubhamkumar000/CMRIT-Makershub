@@ -122,4 +122,6 @@ export const startupsAPI = {
     send(s(ref, "/discontinue-request/decision"), "POST", { approve, note }),
   saveAdminNotes: (ref: string, adminNotes: string): Promise<{ startup: StartupView }> =>
     send(s(ref, "/admin-notes"), "PUT", { adminNotes }),
+  saveMentorNeeds: (ref: string, mentorNeeds: string): Promise<{ startup: StartupView }> =>
+    send(s(ref, "/mentor-needs"), "PUT", { mentorNeeds }),
 };

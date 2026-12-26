@@ -9,10 +9,16 @@ import {
   makerspaceInstant,
   priceBooking,
   resolveSlotSelection,
+  BOOKING_PURPOSE_LABELS,
+  BOOKING_PURPOSES,
+  FAULT_TYPE_INFO,
+  type BookingPurpose,
   type BookingView,
+  type RoomEquipmentType,
 } from "@makershub/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  AlertTriangle,
   BadgePercent,
   CalendarCheck,
   CalendarClock,
@@ -27,6 +33,10 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/hooks/use-toast";
 import { useAuth } from "@/features/auth/hooks/useAuth";
@@ -50,6 +60,13 @@ function Confirmation({ booking }: { booking: BookingView }) {
       <CheckCircle2 size={48} className="mx-auto text-green-600" />
       <h2 className="mt-4 text-2xl font-bold text-foreground">Booking confirmed</h2>
       <p className="mt-1 text-muted-foreground">Invoice {booking.invoiceNumber}</p>
+      {booking.openIssue && (
+        <p className="mt-5 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-left text-sm text-amber-900">
+          <AlertTriangle size={16} className="mt-0.5 shrink-0" />
+          Heads-up: there's an open issue here ({booking.openIssue.title}). The MakerSpace team knows and will let you
+          know if anything changes.
+        </p>
+      )}
       <dl className="mt-6 space-y-2 rounded-xl bg-muted/50 p-4 text-left text-sm">
         <div className="flex justify-between gap-4">
           <dt className="text-muted-foreground">What</dt>
@@ -95,6 +112,11 @@ export default function BookItemPage() {
   const [date, setDate] = useState<string | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [applyOffer, setApplyOffer] = useState(false);
+  // Rooms only: what it's for, how many people, what they need (the recommendation engine uses these if the room
+  // has a fault).
+  const [purpose, setPurpose] = useState<BookingPurpose | "">("");
+  const [attendees, setAttendees] = useState("");
+  const [needs, setNeeds] = useState<RoomEquipmentType[]>([]);
   const [confirmed, setConfirmed] = useState<BookingView | null>(null);
 
   const item = useQuery({ queryKey: ["inventory", itemId], queryFn: () => inventoryAPI.get(itemId) });
@@ -164,6 +186,17 @@ export default function BookItemPage() {
         })
       : null;
   const day = availability.data?.availability;
+  const isRoom = thing?.kind === "room";
+  const people = Number(attendees);
+  const roomDetailsError = !isRoom
+    ? null
+    : !purpose
+      ? "Say what the room is for"
+      : !Number.isInteger(people) || people < 1
+        ? "Say how many people are coming"
+        : thing?.seats && people > thing.seats
+          ? `${thing.name} seats ${thing.seats}`
+          : null;
 
   const chooseDate = (key: string) => {
     setDate(key);
@@ -234,11 +267,66 @@ export default function BookItemPage() {
               />
             )}
           </div>
+
+          {isRoom && thing && (
+            <div className="space-y-4 rounded-2xl border border-border bg-card p-5">
+              <h2 className="font-semibold text-foreground">3. About your booking</h2>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <Label>What is it for?</Label>
+                  <Select value={purpose} onValueChange={(v) => setPurpose(v as BookingPurpose)}>
+                    <SelectTrigger className="mt-1.5">
+                      <SelectValue placeholder="Choose" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {BOOKING_PURPOSES.map((p) => (
+                        <SelectItem key={p} value={p}>
+                          {BOOKING_PURPOSE_LABELS[p]}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="attendees">How many people?</Label>
+                  <Input
+                    id="attendees"
+                    type="number"
+                    min={1}
+                    max={thing.seats ?? undefined}
+                    className="mt-1.5"
+                    value={attendees}
+                    onChange={(e) => setAttendees(e.target.value)}
+                  />
+                  {thing.seats && <p className="mt-1 text-xs text-muted-foreground">Seats {thing.seats}</p>}
+                </div>
+              </div>
+              {thing.roomEquipment.length > 0 && (
+                <div>
+                  <Label>Will you need any of these?</Label>
+                  <div className="mt-2 flex flex-wrap gap-3">
+                    {thing.roomEquipment.map((type) => (
+                      <label key={type} className="flex items-center gap-2 text-sm">
+                        <Checkbox
+                          checked={needs.includes(type)}
+                          onCheckedChange={(on) => setNeeds((n) => (on ? [...n, type] : n.filter((t) => t !== type)))}
+                        />
+                        {FAULT_TYPE_INFO[type].label}
+                      </label>
+                    ))}
+                  </div>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    If any of it breaks before your booking, we'll know to find you a room that has it.
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
         </section>
 
         <aside className="lg:sticky lg:top-6 lg:self-start">
           <div className="space-y-4 rounded-2xl border border-border bg-card p-5 shadow-sm">
-            <h2 className="font-semibold text-foreground">3. Confirm</h2>
+            <h2 className="font-semibold text-foreground">{isRoom ? "4" : "3"}. Confirm</h2>
             {!thing ? (
               <Skeleton className="h-40" />
             ) : (
@@ -322,14 +410,27 @@ export default function BookItemPage() {
                 <Button
                   className="w-full gap-2"
                   size="lg"
-                  disabled={!selection?.ok || book.isPending}
+                  disabled={!selection?.ok || book.isPending || Boolean(roomDetailsError)}
+                  title={roomDetailsError ?? undefined}
                   onClick={() =>
-                    date && book.mutate({ itemId, date, slots: selected, applyOffer: applyOffer && eligible })
+                    date &&
+                    book.mutate({
+                      itemId,
+                      date,
+                      slots: selected,
+                      applyOffer: applyOffer && eligible,
+                      purpose: isRoom ? (purpose as BookingPurpose) : null,
+                      attendees: isRoom ? people : null,
+                      needs: isRoom ? needs : [],
+                    })
                   }
                 >
                   {book.isPending && <Loader2 size={16} className="animate-spin" />}
                   {book.isPending ? "Booking..." : "Confirm booking"}
                 </Button>
+                {selection?.ok && roomDetailsError && (
+                  <p className="text-center text-xs text-amber-700">{roomDetailsError}</p>
+                )}
                 <p className="text-center text-xs text-muted-foreground">
                   You'll get an invoice to pay at the CMRIT accounts section.
                 </p>

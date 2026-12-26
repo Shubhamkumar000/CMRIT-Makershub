@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/hooks/use-toast";
+import { RepairEstimates } from "@/features/recommendations/components/RepairEstimates";
 import { settingsAPI } from "@/features/settings/api";
 import { errorMessage, formatRupees } from "@/lib/format";
 
@@ -203,6 +204,7 @@ export default function AdminSettingsPage() {
           <span className="text-sm font-medium text-amber-700">You have unsaved changes</span>
         )}
       </div>
+      <RepairEstimates />
     </div>
   );
 }

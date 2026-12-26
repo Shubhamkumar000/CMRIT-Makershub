@@ -11,7 +11,7 @@ import { logger } from "../../lib/logger.js";
 // are queued (while the request's process is awake), every few seconds while the API is awake, and whenever someone
 // asks for a result that is still pending.
 
-export const JOB_TYPES = ["application_summary", "mentor_matches"] as const;
+export const JOB_TYPES = ["application_summary", "mentor_matches", "recommendation_recheck"] as const;
 export type JobType = (typeof JOB_TYPES)[number];
 
 const MAX_ATTEMPTS = 3;
@@ -52,17 +52,25 @@ export const registerJobHandler = (type: JobType, run: Handler, onFailure?: Fail
   handlers.set(type, { run, onFailure });
 };
 
-// Queues (or re-queues) a job and starts working on it straight away in the background.
-export async function enqueueJob(type: JobType, key: string, payload: Record<string, unknown>) {
+// Queues (or re-queues) a job, to run now or at `runAfter`, and starts working on due jobs in the background.
+export async function enqueueJob(type: JobType, key: string, payload: Record<string, unknown>, runAfter?: Date) {
   await JobModel.updateOne(
     { key },
     {
-      $set: { type, payload, status: "queued", attempts: 0, runAfter: now(), lockedUntil: null, lastError: "" },
+      $set: {
+        type,
+        payload,
+        status: "queued",
+        attempts: 0,
+        runAfter: runAfter ?? now(),
+        lockedUntil: null,
+        lastError: "",
+      },
       $unset: { finishedAt: "" },
     },
     { upsert: true },
   );
-  kickJobs();
+  if (!runAfter || runAfter <= now()) kickJobs();
 }
 
 // Takes the next due job, locking it so no other process runs it at the same time.

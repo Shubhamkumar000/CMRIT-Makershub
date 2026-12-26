@@ -13,6 +13,10 @@ const eventSchema = new Schema(
     endsAt: { type: Date, required: true },
     mode: { type: String, enum: EVENT_MODES, default: "in_person" },
     venue: { type: String, default: "" },
+    // The MakerSpace room it uses (members can't book that room while the event runs).
+    roomId: { type: Schema.Types.ObjectId, ref: "Inventory", default: null },
+    roomName: { type: String, default: "" },
+    expectedAttendance: { type: Number, default: null, min: 1 },
     description: { type: String, default: "" },
     prizes: { type: String, default: "" },
     eligibility: { type: String, default: "" },
@@ -30,6 +34,7 @@ const eventSchema = new Schema(
 );
 
 eventSchema.index({ status: 1, startsAt: 1 });
+eventSchema.index({ roomId: 1, startsAt: 1 });
 // Partial: events from the older form have no slug until migration 004 converts them.
 eventSchema.index({ slug: 1 }, { unique: true, partialFilterExpression: { slug: { $type: "string" } } });
 
