@@ -3,11 +3,11 @@ import type { Actor } from "./startups.js";
 import { withoutDefaults } from "./validation.js";
 
 // One meeting record for every kind of meeting: an application review (admin and applicant) or a startup meeting
-// (any of the team, its mentors and the incubation centre). Whoever schedules it picks the participants and pastes
+// (any of the team, its mentors and the incubation centre), or an MSME partner's meeting with the centre. Whoever schedules it picks the participants and pastes
 // the Google Meet / Zoom link; "Send" notifies and emails every participant. Notes are shared with the participants
 // and the admin, each tagged with its writer's role.
 
-export const MEETING_CONTEXTS = ["application", "startup"] as const;
+export const MEETING_CONTEXTS = ["application", "startup", "business"] as const;
 export type MeetingContext = (typeof MEETING_CONTEXTS)[number];
 export const MEETING_STATUSES = ["scheduled", "cancelled"] as const;
 export type MeetingStatus = (typeof MEETING_STATUSES)[number];
@@ -81,6 +81,7 @@ export type MeetingView = {
   applicationId: string | null;
   startupId: string | null;
   startupName: string | null;
+  businessId: string | null;
   title: string;
   kind: MeetingKind;
   scheduledAt: string;

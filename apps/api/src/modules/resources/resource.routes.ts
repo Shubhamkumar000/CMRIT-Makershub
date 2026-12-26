@@ -1,13 +1,13 @@
-import { resourceSchema } from "@makershub/shared";
+import { adminResourcesQuerySchema, resourceSchema } from "@makershub/shared";
 import { Router } from "express";
 import { authenticate, optionalAuthenticate, requireAdmin } from "../../middleware/auth.js";
-import { validateBody } from "../../middleware/validate.js";
+import { validateBody, validateQuery } from "../../middleware/validate.js";
 import * as resources from "./resource.controller.js";
 
 export const resourceRouter = Router();
 
 resourceRouter.get("/", resources.listPublished);
-resourceRouter.get("/admin", authenticate, requireAdmin, resources.listAll);
+resourceRouter.get("/admin", authenticate, requireAdmin, validateQuery(adminResourcesQuerySchema), resources.listAll);
 resourceRouter.get("/:id", optionalAuthenticate, resources.getOne);
 resourceRouter.post("/", authenticate, requireAdmin, validateBody(resourceSchema), resources.create);
 resourceRouter.put("/:id", authenticate, requireAdmin, validateBody(resourceSchema), resources.update);

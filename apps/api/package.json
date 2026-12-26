@@ -18,6 +18,7 @@
     "migrate:001": "tsx scripts/migrations/001-account-types.ts",
     "migrate:002": "tsx scripts/migrations/002-operations.ts",
     "migrate:003": "tsx scripts/migrations/003-startups.ts",
+    "migrate:004": "tsx scripts/migrations/004-events-msme.ts",
     "smoke": "tsx scripts/smoke-test.ts"
   },
   "dependencies": {

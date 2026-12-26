@@ -23,6 +23,7 @@ const meetingSchema = new Schema(
     context: { type: String, enum: MEETING_CONTEXTS, required: true },
     applicationId: { type: Schema.Types.ObjectId, ref: "Application", default: null },
     startupId: { type: Schema.Types.ObjectId, ref: "Startup", default: null },
+    businessId: { type: Schema.Types.ObjectId, ref: "MSME", default: null },
     title: { type: String, required: true },
     kind: { type: String, enum: MEETING_KINDS, default: "other" },
     scheduledAt: { type: Date, required: true },
@@ -42,6 +43,7 @@ const meetingSchema = new Schema(
 );
 meetingSchema.index({ startupId: 1, scheduledAt: -1 });
 meetingSchema.index({ applicationId: 1, scheduledAt: -1 });
+meetingSchema.index({ businessId: 1, scheduledAt: -1 });
 meetingSchema.index({ "participants.userId": 1, scheduledAt: -1 });
 
 export type Meeting = InferSchemaType<typeof meetingSchema>;

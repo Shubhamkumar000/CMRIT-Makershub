@@ -3,6 +3,8 @@ import {
   FEED_PAGE_SIZE,
   feedReadinessProblems,
   founderKindOf,
+  listedFounderTag,
+  type ListedFounder,
   founderTagOf,
   type ConnectRequestInput,
   type ConnectRequestView,
@@ -146,6 +148,19 @@ async function foundersOf(startups: StartupDocument[]) {
   );
   const userById = new Map(users.map((u) => [String(u._id), u]));
   const result = new Map<string, FeedFounder[]>();
+  // Startups the admin added: their listed founders until founders join with accounts.
+  for (const startup of startups) {
+    if (!startup.founderId && startup.listedFounders?.length) {
+      result.set(
+        String(startup._id),
+        startup.listedFounders.map((f) => ({
+          name: f.name,
+          tag: listedFounderTag(f as ListedFounder),
+          kind: f.kind as FounderKind,
+        })),
+      );
+    }
+  }
   for (const member of members) {
     const user = userById.get(String(member.userId));
     if (!user) continue;
@@ -196,12 +211,14 @@ export async function getFeed(query: { cursor?: string; kind?: FounderKind; seed
   const seed = position?.seed ?? query.seed ?? new Date(now().getTime() + 330 * 60_000).toISOString().slice(0, 10);
   const offset = position?.offset ?? 0;
 
-  const all = await StartupModel.find(LIVE_FILTER).select("_id founderId feed.updatedAt");
+  const all = await StartupModel.find(LIVE_FILTER).select("_id founderId listedFounders feed.updatedAt");
   let candidates = all;
   if (query.kind) {
     const founders = await UserModel.find({ _id: { $in: all.map((s) => s.founderId) } }).select("accountType");
     const kindById = new Map(founders.map((f) => [String(f._id), founderKindOf(f.accountType)]));
-    candidates = all.filter((s) => kindById.get(String(s.founderId)) === query.kind);
+    candidates = all.filter(
+      (s) => (s.founderId ? kindById.get(String(s.founderId)) : s.listedFounders?.[0]?.kind) === query.kind,
+    );
   }
   const recentSince = now().getTime() - RECENT_DAYS * DAY;
   const updatedAt = (s: (typeof all)[number]) => s.feed?.updatedAt?.getTime() ?? 0;

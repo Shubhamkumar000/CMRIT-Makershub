@@ -1,158 +1,194 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { loginAdmin, newObjectId, registerStudent, validMsme } from "../../test/fixtures.js";
-import { setupTestApp, type TestContext, type Agent } from "../../test/harness.js";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import {
+  loadTestTools,
+  loginAdmin,
+  registerMember,
+  validMsmeApplication,
+  type TestTools,
+} from "../../test/fixtures.js";
+import { setupTestApp, type Agent, type TestContext } from "../../test/harness.js";
 
 let ctx: TestContext;
-let adminAgent: Agent;
-let owner: Awaited<ReturnType<typeof registerStudent>>;
-let outsider: Awaited<ReturnType<typeof registerStudent>>;
-let msmeId: string;
+let tools: TestTools;
+let admin: Agent;
 
 beforeAll(async () => {
   ctx = await setupTestApp();
-  adminAgent = (await loginAdmin(ctx)).agent;
-  owner = await registerStudent(ctx);
-  outsider = await registerStudent(ctx);
+  tools = await loadTestTools();
+  admin = (await loginAdmin(ctx)).agent;
 });
+beforeEach(() => tools.clearOutbox());
 afterAll(async () => {
   await ctx.close();
 });
 
-describe("MSME onboarding", () => {
-  it("validates input", async () => {
-    const res = await outsider.agent.post("/api/msme").send(validMsme({ businessName: " " }));
-    expect(res.status).toBe(400);
-    expect(res.body.errors[0].msg).toBe("Business / Startup name is required");
-    const badType = await outsider.agent.post("/api/msme").send(validMsme({ businessType: "Corp" }));
-    expect(badType.body.errors[0].msg).toBe("Invalid business type");
-    expect((await ctx.api.post("/api/msme").send(validMsme())).status).toBe(401);
+const tokenFromEmail = (to: string) => {
+  const email = [...tools.getOutbox()].reverse().find((e) => e.to === to && e.subject.startsWith("Welcome aboard"));
+  return email?.text.match(/token=([a-f0-9]{64})/)?.[1] ?? "";
+};
+
+async function onboarded(overrides: Record<string, unknown> = {}) {
+  const body = validMsmeApplication(overrides);
+  const sent = await ctx.api.post("/api/msme/applications").send(body);
+  if (sent.status !== 201) throw new Error(JSON.stringify(sent.body));
+  const list = await admin.get(`/api/msme/applications?q=${encodeURIComponent(body.udyamNumber)}`);
+  const id = list.body.applications[0].id;
+  const res = await admin
+    .post(`/api/msme/applications/${id}/actions`)
+    .send({ action: "onboard", message: "See you on Monday!" });
+  return { body, id, application: res.body.application, token: tokenFromEmail(body.email) };
+}
+
+describe("connecting a business", () => {
+  it("takes the form without an account, checks formats and tells the admin and the business", async () => {
+    const body = validMsmeApplication({ udyamNumber: " udyam-kr-03-0012345 ", website: "shankar.in" });
+    const res = await ctx.api.post("/api/msme/applications").send(body);
+    expect(res.status).toBe(201);
+    expect(res.body.reference).toMatch(/^MSME-\d{4}-\d{4}$/);
+    const stored = await ctx.db.collection("msmeapplications").findOne({ reference: res.body.reference });
+    expect(stored).toMatchObject({ udyamNumber: "UDYAM-KR-03-0012345", website: "https://shankar.in", status: "new" });
+    expect(tools.getOutbox().some((e) => e.to === body.email && e.subject.includes("We received your request"))).toBe(
+      true,
+    );
+    expect(await ctx.db.collection("notifications").findOne({ type: "msme_application" })).toBeTruthy();
+
+    // The same business again is caught.
+    const again = await ctx.api
+      .post("/api/msme/applications")
+      .send(validMsmeApplication({ udyamNumber: body.udyamNumber }));
+    expect(again.status).toBe(409);
   });
 
-  it("onboards an MSME, adds the MSME role and opens initial support requests", async () => {
-    const res = await owner.agent
-      .post("/api/msme")
-      .send(validMsme({ supportRequired: ["Funding", "Mentorship"], supportDescription: "Need help" }));
-    expect(res.status).toBe(201);
-    expect(res.body.message).toBe("MSME connected successfully");
-    expect(res.body.msme).toMatchObject({
-      businessName: "Rao Robotics",
-      status: "Under Review",
-      referenceId: expect.stringMatching(/^CMRIT-MSME-[0-9A-Z]+$/),
-      supportRequired: ["Funding", "Mentorship"],
+  it("explains format problems", async () => {
+    const bad = await ctx.api.post("/api/msme/applications").send(validMsmeApplication({ udyamNumber: "12345" }));
+    expect(bad.body.message).toBe("Enter the Udyam number as on the certificate, e.g. UDYAM-KR-03-0012345");
+    const gst = await ctx.api.post("/api/msme/applications").send(validMsmeApplication({ gstin: "29ABC" }));
+    expect(gst.body.message).toBe("Enter a valid 15-character GSTIN");
+    const bot = await ctx.api.post("/api/msme/applications").send(validMsmeApplication({ company: "spam" }));
+    expect(bot.status).toBe(400);
+  });
+});
+
+describe("onboarding and joining", () => {
+  it("emails an invitation; the link creates the account, logs in and opens the business dashboard", async () => {
+    const { body, application, token } = await onboarded();
+    expect(application).toMatchObject({ status: "onboarded", inviteAccepted: false });
+    expect(token).toHaveLength(64);
+
+    const info = await ctx.api.get(`/api/msme/join/${token}`);
+    expect(info.body.invite).toMatchObject({
+      businessName: "Shankar Precision Works",
+      email: body.email,
+      accountExists: false,
     });
-    msmeId = res.body.msme._id;
 
-    // The owner stays a student and also gains the MSME role.
-    const profile = await owner.agent.get("/api/users/me");
-    expect(profile.body.user).toMatchObject({ accountType: "student", roles: ["msme"] });
+    const agent = ctx.agent();
+    const joined = await agent.post("/api/msme/join").send({ token, name: "Ravi Shankar", password: "Partner123" });
+    expect(joined.status).toBe(201);
+    expect(joined.body.user).toMatchObject({ email: body.email, emailVerified: true, roles: ["msme"] });
+    const mine = await agent.get("/api/msme/businesses/mine");
+    expect(mine.body.businesses[0]).toMatchObject({
+      businessName: "Shankar Precision Works",
+      status: "active",
+      ownerJoined: true,
+    });
 
-    const requests = await owner.agent.get(`/api/msme/${msmeId}/support`);
-    expect(requests.body.requests.map((r: { category: string }) => r.category).sort()).toEqual([
-      "Funding",
-      "Mentorship",
+    // The link works once, and the normal login works afterwards.
+    expect((await ctx.api.get(`/api/msme/join/${token}`)).status).toBe(404);
+    const login = await ctx.agent().post("/api/auth/login").send({ email: body.email, password: "Partner123" });
+    expect(login.status).toBe(200);
+  });
+
+  it("lets someone who already has an account accept with it, and nobody else", async () => {
+    const member = await registerMember(ctx, "visitor");
+    const { token } = await onboarded({ email: member.email });
+    const info = await ctx.api.get(`/api/msme/join/${token}`);
+    expect(info.body.invite.accountExists).toBe(true);
+    expect((await ctx.api.post("/api/msme/join").send({ token, name: "X", password: "Partner123" })).status).toBe(409);
+
+    const stranger = await registerMember(ctx, "visitor");
+    expect((await stranger.agent.post("/api/msme/join/claim").send({ token })).status).toBe(403);
+    const claimed = await member.agent.post("/api/msme/join/claim").send({ token });
+    expect(claimed.body.businessId).toBeTruthy();
+    expect((await member.agent.get(`/api/msme/businesses/${claimed.body.businessId}`)).status).toBe(200);
+    expect((await stranger.agent.get(`/api/msme/businesses/${claimed.body.businessId}`)).status).toBe(404);
+  });
+
+  it("declines with an optional email and never onboards twice", async () => {
+    const body = validMsmeApplication();
+    await ctx.api.post("/api/msme/applications").send(body);
+    const id = (await admin.get(`/api/msme/applications?q=${body.udyamNumber}`)).body.applications[0].id;
+    const declined = await admin
+      .post(`/api/msme/applications/${id}/actions`)
+      .send({ action: "decline", message: "We are not able to support this right now.", note: "Outside our focus" });
+    expect(declined.body.application.status).toBe("declined");
+    expect(
+      tools.getOutbox().find((e) => e.to === body.email && e.subject.startsWith("About your request"))!.text,
+    ).toContain("not able to support");
+    expect((await admin.post(`/api/msme/applications/${id}/actions`).send({ action: "onboard" })).status).toBe(409);
+
+    const other = validMsmeApplication();
+    await ctx.api.post("/api/msme/applications").send(other);
+    const otherId = (await admin.get(`/api/msme/applications?q=${other.udyamNumber}`)).body.applications[0].id;
+    const both = await Promise.all([
+      admin.post(`/api/msme/applications/${otherId}/actions`).send({ action: "onboard" }),
+      admin.post(`/api/msme/applications/${otherId}/actions`).send({ action: "onboard" }),
     ]);
-    expect(requests.body.requests[0]).toMatchObject({
-      status: "Requested",
-      description: "Need help",
-      expectedTimeline: "Under Review",
-    });
-  });
-
-  it("allows only one MSME per account", async () => {
-    const res = await owner.agent.post("/api/msme").send(validMsme());
-    expect(res.status).toBe(400);
-    expect(res.body.message).toBe("You have already connected an MSME to this account.");
+    expect(both.map((r) => r.status).sort()).toEqual([200, 409]);
+    expect(await ctx.db.collection("msmes").countDocuments({ udyamNumber: other.udyamNumber })).toBe(1);
   });
 });
 
-describe("reading MSMEs", () => {
-  it("lists all MSMEs for admins only", async () => {
-    expect((await owner.agent.get("/api/msme")).status).toBe(403);
-    const res = await adminAgent.get("/api/msme");
-    expect(res.status).toBe(200);
-    expect(res.body.msmes[0].userId).toMatchObject({ email: owner.user.email });
-  });
+describe("the business dashboard", () => {
+  it("handles support requests, approvals, what was provided, messages and meetings", async () => {
+    const { body, token } = await onboarded();
+    const owner = ctx.agent();
+    const joined = await owner.post("/api/msme/join").send({ token, name: "Ravi", password: "Partner123" });
+    const id = joined.body.businessId;
 
-  it("returns the caller's own profile", async () => {
-    expect((await owner.agent.get("/api/msme/my-profile")).body.msme._id).toBe(msmeId);
-    const none = await outsider.agent.get("/api/msme/my-profile");
-    expect(none.status).toBe(404);
-    expect(none.body.message).toBe("MSME profile not found for this account.");
-  });
-
-  it("shows details to the owner and admins only", async () => {
-    expect((await owner.agent.get(`/api/msme/${msmeId}`)).status).toBe(200);
-    expect((await adminAgent.get(`/api/msme/${msmeId}`)).status).toBe(200);
-    const denied = await outsider.agent.get(`/api/msme/${msmeId}`);
-    expect(denied.status).toBe(403);
-    expect(denied.body.message).toBe("Access denied.");
-    expect((await adminAgent.get(`/api/msme/${newObjectId()}`)).status).toBe(404);
-  });
-});
-
-describe("PUT /api/msme/:id", () => {
-  it("lets the owner edit details but never the status or owner", async () => {
-    const statusOnly = await owner.agent.put(`/api/msme/${msmeId}`).send({ status: "Active" });
-    expect(statusOnly.status).toBe(400);
-
-    const res = await owner.agent
-      .put(`/api/msme/${msmeId}`)
-      .send({ businessName: "Rao Robotics Pvt", status: "Active", userId: newObjectId() });
-    expect(res.status).toBe(200);
-    expect(res.body.msme).toMatchObject({
-      businessName: "Rao Robotics Pvt",
-      status: "Under Review",
-      userId: owner.user.id,
+    const request = await owner.post(`/api/msme/businesses/${id}/requests`).send({
+      category: "Lab & equipment access",
+      title: "3D print a fixture",
+      description: "We need about 6 hours on the 3D printer next week for a fixture prototype.",
+      priority: "high",
     });
-  });
+    expect(request.status).toBe(201);
+    expect(
+      await ctx.db.collection("notifications").findOne({ type: "support_request", title: { $regex: "3D print" } }),
+    ).toBeTruthy();
+    // Only the admin approves.
+    expect(
+      (await owner.patch(`/api/msme/businesses/${id}/requests/${request.body.request.id}`).send({ status: "approved" }))
+        .status,
+    ).toBe(403);
+    const approved = await admin
+      .patch(`/api/msme/businesses/${id}/requests/${request.body.request.id}`)
+      .send({ status: "completed", provided: "6 hours on the Prusa MK4, 12 Jan", message: "All done!" });
+    expect(approved.body.request).toMatchObject({ status: "completed", provided: "6 hours on the Prusa MK4, 12 Jan" });
+    const waiting = await admin.get("/api/msme/support-requests?status=open");
+    expect(waiting.body.requests.some((r: { id: string }) => r.id === request.body.request.id)).toBe(false);
 
-  it("lets admins change the status, with validation", async () => {
-    const res = await adminAgent.put(`/api/msme/${msmeId}`).send({ status: "Active" });
-    expect(res.status).toBe(200);
-    expect(res.body.msme.status).toBe("Active");
-    expect((await adminAgent.put(`/api/msme/${msmeId}`).send({ status: "Hacked" })).status).toBe(400);
-    expect((await outsider.agent.put(`/api/msme/${msmeId}`).send({ businessName: "X" })).status).toBe(403);
-  });
-});
-
-describe("support requests", () => {
-  let requestId: string;
-
-  it("lets the owner open a request", async () => {
-    const body = { category: "Prototyping", description: "Need a PCB", expectedTimeline: "2 weeks", priority: "high" };
-    expect((await outsider.agent.post(`/api/msme/${msmeId}/support`).send(body)).status).toBe(403);
-    const invalid = await owner.agent.post(`/api/msme/${msmeId}/support`).send({ ...body, priority: "asap" });
-    expect(invalid.body.errors[0].msg).toBe("Invalid priority");
-
-    const res = await owner.agent.post(`/api/msme/${msmeId}/support`).send(body);
-    expect(res.status).toBe(201);
-    expect(res.body.message).toBe("Support request created successfully");
-    expect(res.body.request).toMatchObject({ category: "Prototyping", status: "Requested", priority: "high" });
-    expect(res.body.request.updates[0]).toMatchObject({
-      status: "Requested",
-      note: "New support request submitted for Prototyping.",
+    await owner.post(`/api/msme/businesses/${id}/messages`).send({ body: "Thank you!" });
+    expect((await admin.get(`/api/msme/businesses/${id}`)).body.business.unreadMessages).toBe(1);
+    expect((await admin.get(`/api/msme/businesses/${id}/messages`)).body.messages[0]).toMatchObject({
+      side: "business",
+      body: "Thank you!",
     });
-    requestId = res.body.request._id;
-  });
 
-  it("shows a request to its owner and admins only", async () => {
-    const res = await owner.agent.get(`/api/msme/support/${requestId}`);
-    expect(res.status).toBe(200);
-    expect(res.body.request.msmeId.userId).toMatchObject({ email: owner.user.email });
-    expect((await outsider.agent.get(`/api/msme/support/${requestId}`)).status).toBe(403);
-    expect((await outsider.agent.get(`/api/msme/${msmeId}/support`)).status).toBe(403);
-  });
+    const meeting = await admin.post(`/api/msme/businesses/${id}/meetings`).send({
+      title: "Kick-off",
+      scheduledAt: "2027-01-20T11:00:00+05:30",
+      link: "https://meet.google.com/abc-defg-hij",
+      participants: ["admin"],
+    });
+    expect(meeting.body.meeting.participants.map((p: { role: string }) => p.role)).toEqual(["admin", "partner"]);
+    expect(tools.getOutbox().some((e) => e.to === body.email && e.subject.startsWith("Meeting scheduled"))).toBe(true);
+    expect((await owner.get(`/api/msme/businesses/${id}/meetings`)).body.meetings).toHaveLength(1);
 
-  it("lets admins progress a request and records the timeline", async () => {
-    expect((await owner.agent.put(`/api/msme/support/${requestId}`).send({ status: "Completed" })).status).toBe(403);
-    const res = await adminAgent
-      .put(`/api/msme/support/${requestId}`)
-      .send({ status: "Completed", assignedTo: "Mentor A", adminNotes: "Done" });
-    expect(res.status).toBe(200);
-    expect(res.body.message).toBe("Support request updated successfully");
-    expect(res.body.request).toMatchObject({ status: "Completed", assignedTo: "Mentor A", adminNotes: "Done" });
-    expect(res.body.request.completedAt).toEqual(expect.any(String));
-    expect(res.body.request.updates.at(-1).note).toBe("Request status updated from Requested to Completed.");
-    expect((await adminAgent.put(`/api/msme/support/${newObjectId()}`).send({})).status).toBe(404);
+    // The owner edits details but not the name or Udyam number.
+    const edited = await owner
+      .patch(`/api/msme/businesses/${id}`)
+      .send({ employees: "51–250", businessName: "Hacked" });
+    expect(edited.body.business).toMatchObject({ employees: "51–250", businessName: "Shankar Precision Works" });
   });
 });

@@ -25,6 +25,8 @@ export const MEMBER_ROLE_LABELS: Record<MemberRole, string> = {
   member: "Team member",
 };
 export const INVITABLE_ROLES = ["cofounder", "member"] as const;
+// The admin can also invite the founder of a startup they added directly (it has no founder account yet).
+export const ADMIN_INVITABLE_ROLES = ["founder", "cofounder", "member"] as const;
 export const INVITE_VALID_DAYS = 14;
 
 export const INVITE_STATUSES = ["pending", "accepted", "declined", "revoked"] as const;
@@ -174,6 +176,46 @@ export type PublicStartupView = FeedCard & {
   mentors: { name: string; designation: string; department: string; photo: string }[];
 };
 
+// --- Startups the admin adds directly ------------------------------------------------------------------------------
+
+// For startups already at the centre before the platform (no application, maybe no founder account yet). The listed
+// founders are shown on the feed until founders join with their own accounts.
+export const listedFounderSchema = z.object({
+  name: text("Founder name", 100).min(2, "Enter the founder's name"),
+  kind: z.enum(["student", "faculty", "other"], { error: "Choose student, faculty or other" }),
+  institution: text("Institution", 120).default(""),
+});
+export type ListedFounder = z.output<typeof listedFounderSchema>;
+export const listedFounderTag = (f: ListedFounder) =>
+  f.kind === "student" ? "Student · CMRIT" : f.kind === "faculty" ? "Faculty · CMRIT" : f.institution || "Independent";
+
+export const adminCreateStartupSchema = z.object({
+  name: z.string({ error: "Name is required" }).trim().min(2, "Name is required").max(80, "Name is too long"),
+  tagline: text("Tagline", 120).default(""),
+  about: text("About", 2000).default(""),
+  sector: text("Sector", 60).default(""),
+  stage: z.enum(STARTUP_STAGES).default("Prototype"),
+  foundedOn: z
+    .string()
+    .trim()
+    .regex(/^(\d{4}-(0[1-9]|1[0-2]))?$/, "Choose a month")
+    .default(""),
+  website: optionalUrl("Website"),
+  founders: z.array(listedFounderSchema).min(1, "Add at least one founder").max(6),
+  // Invites this person to the dashboard as the founder (optional; can be done later from the Team tab).
+  founderEmail: z
+    .union([z.literal(""), z.string().trim().toLowerCase().max(200).pipe(email("Enter a valid email"))])
+    .default(""),
+  // Admin-added startups go on the feed without the approval step.
+  showOnFeed: z.boolean().default(true),
+  extraSections: z
+    .array(z.object({ heading: text("Heading", 80).min(1), body: text("Text", 2000).min(1) }))
+    .max(MAX_EXTRA_SECTIONS)
+    .default([]),
+});
+export type AdminCreateStartupInput = z.output<typeof adminCreateStartupSchema>;
+export const listedFoundersUpdateSchema = z.object({ founders: z.array(listedFounderSchema).max(6) });
+
 // --- Connect requests ("Say something to the founder") ----------------------------------------------------------
 
 export const CONNECT_STATUSES = ["new", "contacted", "archived"] as const;
@@ -212,7 +254,7 @@ export type ConnectRequestView = {
 
 export const inviteMemberSchema = z.object({
   email: z.string({ error: "Enter a valid email" }).trim().toLowerCase().max(200).pipe(email("Enter a valid email")),
-  role: z.enum(INVITABLE_ROLES, { error: "Choose a role" }),
+  role: z.enum(ADMIN_INVITABLE_ROLES, { error: "Choose a role" }),
   title: text("Title", 60).default(""),
 });
 export type InviteMemberInput = z.output<typeof inviteMemberSchema>;
@@ -297,7 +339,7 @@ export const commentSchema = z.object({
   body: z.string({ error: "Write a comment" }).trim().min(1, "Write a comment").max(2000, "Comment is too long"),
 });
 
-export type ActorRole = "founder" | "cofounder" | "member" | "mentor" | "admin" | "applicant";
+export type ActorRole = "founder" | "cofounder" | "member" | "mentor" | "admin" | "applicant" | "partner";
 export const ACTOR_ROLE_LABELS: Record<ActorRole, string> = {
   founder: "Founder",
   cofounder: "Co-founder",
@@ -305,6 +347,7 @@ export const ACTOR_ROLE_LABELS: Record<ActorRole, string> = {
   mentor: "Mentor",
   admin: "Admin",
   applicant: "Applicant",
+  partner: "MSME partner",
 };
 export type Actor = { userId: string | null; name: string; role: ActorRole };
 
@@ -462,6 +505,9 @@ export type StartupView = StartupSummaryView & {
     submittedAt: string | null;
   };
   applicationId: string | null;
+  // Founders shown on the feed for startups added by the admin, until founders join.
+  listedFounders: ListedFounder[];
+  hasFounderAccount: boolean;
   discontinueRequest: { reason: string; requestedBy: string; requestedAt: string } | null;
   statusReason: string;
   currentWeek: string;

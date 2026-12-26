@@ -1,5 +1,7 @@
 import {
+  adminCreateStartupSchema,
   adminNotesSchema,
+  listedFoundersUpdateSchema,
   adminStartupsQuerySchema,
   adminStartupStatusSchema,
   budgetEntrySchema,
@@ -95,6 +97,22 @@ startupRouter.post(
 startupRouter.get("/", authenticate, requireAdmin, validateQuery(adminStartupsQuerySchema), async (req, res) => {
   res.json(await startups.listStartupsForAdmin(req.query as unknown as AdminStartupsQuery));
 });
+startupRouter.post("/", authenticate, requireAdmin, validateBody(adminCreateStartupSchema), async (req, res) => {
+  const startup = await startups.createStartupAsAdmin(req.body);
+  const access = { startup, role: "admin" as const, user: currentUser(req) };
+  // Invite the founder to the dashboard straight away when an email was given.
+  if (req.body.founderEmail)
+    await team.inviteMember(access, { email: req.body.founderEmail, role: "founder", title: "" });
+  res.status(201).json({ message: "Startup added", startup: await startups.getStartupView(access) });
+});
+startupRouter.put(
+  "/:ref/listed-founders",
+  authenticate,
+  validateBody(listedFoundersUpdateSchema),
+  on(ADMIN_ONLY, async (access, req, res) => {
+    res.json({ startup: await startups.setListedFounders(access, req.body.founders) });
+  }),
+);
 startupRouter.put(
   "/:ref/admin-notes",
   authenticate,

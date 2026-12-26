@@ -4,7 +4,7 @@ import { badRequest, notFound } from "../../lib/errors.js";
 import { escapeRegex } from "../../lib/regex.js";
 import { revokeAllSessions } from "../auth/session.service.js";
 import { BookingModel } from "../bookings/booking.model.js";
-import { MsmeModel } from "../msme/msme.model.js";
+import { BusinessModel } from "../msme/msme.model.js";
 import { ApplicationModel } from "../applications/application.model.js";
 import { TicketModel } from "../tickets/ticket.model.js";
 import { isAdmin, UserModel, type User } from "../users/user.model.js";
@@ -83,9 +83,13 @@ export async function getUser(id: string) {
     BookingModel.countDocuments({ userId: user._id }),
     TicketModel.countDocuments({ userId: user._id }),
     ApplicationModel.countDocuments({ userId: user._id }),
-    MsmeModel.findOne({ userId: user._id }).select("businessName status referenceId"),
+    BusinessModel.findOne({ ownerId: user._id }).select("businessName status reference"),
   ]);
-  return { user, activity: { bookings, tickets, applications, msme } };
+  // Same shape as before for the users screen (referenceId).
+  const msmeSummary = msme
+    ? { businessName: msme.businessName, status: msme.status, referenceId: msme.reference }
+    : null;
+  return { user, activity: { bookings, tickets, applications, msme: msmeSummary } };
 }
 
 export async function setUserStatus(id: string, input: SetUserStatusInput) {

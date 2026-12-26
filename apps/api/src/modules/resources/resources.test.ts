@@ -40,7 +40,7 @@ describe("creating and editing resources", () => {
     expect(noTitle.status).toBe(400);
     expect(noTitle.body.errors[0].msg).toBe("Title is required");
     const badCategory = await create({ category: "Memes" });
-    expect(badCategory.body.errors[0].msg).toBe("Invalid category");
+    expect(badCategory.body.errors[0].msg).toBe("Choose a category");
   });
 
   it("replaces every field on update, resetting omitted optional fields", async () => {
@@ -107,6 +107,15 @@ describe("public access", () => {
 
     const featured = await ctx.api.get("/api/resources").query({ featured: "true" });
     expect(featured.body.resources.map((r: { title: string }) => r.title)).toEqual(["Lean Canvas Template"]);
+  });
+
+  it("narrows by search and category together", async () => {
+    const make = (title: string, category: string) =>
+      adminAgent.post("/api/resources").send({ ...validResource({ title, category }), status: "Published" });
+    await make("Zebrafund explained", "Government Schemes & Grants");
+    await make("Zebrafund pitch template", "Templates");
+    const res = await ctx.api.get("/api/resources").query({ search: "zebrafund", category: "Templates" });
+    expect(res.body.resources.map((r: { title: string }) => r.title)).toEqual(["Zebrafund pitch template"]);
   });
 
   it("treats search text literally", async () => {

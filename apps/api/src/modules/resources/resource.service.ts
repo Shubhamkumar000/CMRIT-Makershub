@@ -1,6 +1,14 @@
-import { isOneOf, RESOURCE_TYPES, type ResourceInput } from "@makershub/shared";
+import {
+  ADMIN_RESOURCES_PAGE_SIZE,
+  isOneOf,
+  RESOURCE_CATEGORIES,
+  RESOURCE_TYPES,
+  type AdminResourcesQuery,
+  type ResourceInput,
+} from "@makershub/shared";
 import type { QueryFilter } from "mongoose";
-import { notFound } from "../../lib/errors.js";
+import { notFound, validationFailed } from "../../lib/errors.js";
+import { isOwnStoredFileUrl } from "../../lib/storage.js";
 import { containsInsensitive } from "../../lib/regex.js";
 import { ResourceModel, type Resource } from "./resource.model.js";
 
@@ -8,38 +16,57 @@ export type PublicResourceFilters = { search?: string; category?: string; type?:
 
 const isActiveFilter = (value?: string) => Boolean(value) && value !== "all" && value !== "All";
 
+// Published resources for everyone. Search and category narrow the list together.
 export async function listPublishedResources(filters: PublicResourceFilters) {
-  const query: QueryFilter<Resource> = { status: "Published" };
-  const or: QueryFilter<Resource>[] = [];
-
+  const conditions: QueryFilter<Resource>[] = [{ status: "Published" }];
   if (filters.search) {
     const regex = containsInsensitive(filters.search);
-    or.push({ title: regex }, { shortDescription: regex }, { description: regex }, { tags: { $in: [regex] } });
+    conditions.push({
+      $or: [{ title: regex }, { shortDescription: regex }, { description: regex }, { tags: { $in: [regex] } }],
+    });
   }
-  // The category filter matches the category name or a tag.
-  // KNOWN ISSUE (Phase 3.6): it is OR-ed with the search terms instead of AND-ed.
   if (filters.category && isActiveFilter(filters.category)) {
-    const regex = containsInsensitive(filters.category);
-    or.push({ category: regex }, { tags: { $in: [regex] } });
+    if (!isOneOf(RESOURCE_CATEGORIES, filters.category)) return [];
+    conditions.push({ category: filters.category });
   }
-  if (or.length > 0) query.$or = or;
   if (filters.type && isActiveFilter(filters.type)) {
     // An unknown type matches nothing, so it is answered without a query.
     if (!isOneOf(RESOURCE_TYPES, filters.type)) return [];
-    query.type = filters.type;
+    conditions.push({ type: filters.type });
   }
-  if (filters.featured === "true") query.featured = true;
-
-  return ResourceModel.find(query).sort({ createdAt: -1 });
+  if (filters.featured === "true") conditions.push({ featured: true });
+  return ResourceModel.find({ $and: conditions }).sort({ featured: -1, createdAt: -1 });
 }
 
-export const listAllResources = () => ResourceModel.find().sort({ createdAt: -1 });
+export async function listResourcesForAdmin(query: AdminResourcesQuery) {
+  const conditions: QueryFilter<Resource>[] = [];
+  if (query.status) conditions.push({ status: query.status });
+  if (query.category) conditions.push({ category: query.category });
+  if (query.q) {
+    const regex = containsInsensitive(query.q);
+    conditions.push({ $or: [{ title: regex }, { shortDescription: regex }, { tags: { $in: [regex] } }] });
+  }
+  const [resources, counts] = await Promise.all([
+    ResourceModel.find(conditions.length ? { $and: conditions } : {})
+      .sort({ updatedAt: -1 })
+      .limit(ADMIN_RESOURCES_PAGE_SIZE * 4),
+    ResourceModel.aggregate<{ _id: string; count: number }>([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
+  ]);
+  return { resources, statusCounts: Object.fromEntries(counts.map((c) => [c._id, c.count])) };
+}
 
 // Drafts are visible only to admins.
 export async function getResource(id: string, includeDrafts: boolean) {
   const resource = await ResourceModel.findOne(includeDrafts ? { _id: id } : { _id: id, status: "Published" });
   if (!resource) throw notFound("Resource not found.");
   return resource;
+}
+
+// Files and cover images must be uploaded from the admin page (our own storage).
+function assertOwnFiles(input: ResourceInput) {
+  if ([input.fileUrl, input.thumbnail].some((url) => url && !isOwnStoredFileUrl(url))) {
+    throw validationFailed([{ path: "fileUrl", msg: "Upload files and cover images from this page" }]);
+  }
 }
 
 // Every optional field is reset to its default when omitted, on create and on update.
@@ -60,9 +87,13 @@ const toResourceFields = (input: ResourceInput) => ({
   featured: input.featured || false,
 });
 
-export const createResource = (input: ResourceInput) => ResourceModel.create(toResourceFields(input));
+export function createResource(input: ResourceInput) {
+  assertOwnFiles(input);
+  return ResourceModel.create(toResourceFields(input));
+}
 
 export async function updateResource(id: string, input: ResourceInput) {
+  assertOwnFiles(input);
   const resource = await ResourceModel.findByIdAndUpdate(id, toResourceFields(input), { returnDocument: "after" });
   if (!resource) throw notFound("Resource not found.");
   return resource;

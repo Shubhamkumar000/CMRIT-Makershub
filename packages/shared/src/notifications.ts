@@ -21,6 +21,10 @@ export const NOTIFICATION_TYPES = [
   "meeting",
   "mentor_request",
   "mentorship",
+  "msme_application",
+  "msme_onboarded",
+  "support_request",
+  "business_message",
   "system",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];

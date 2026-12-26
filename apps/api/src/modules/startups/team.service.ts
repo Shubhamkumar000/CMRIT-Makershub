@@ -66,8 +66,13 @@ export async function getTeam(access: StartupAccess) {
   return { members, invites: invites.map(toInviteView) };
 }
 
-export async function inviteMember({ startup, user }: StartupAccess, input: InviteMemberInput) {
+export async function inviteMember({ startup, user, role }: StartupAccess, input: InviteMemberInput) {
   assertActive(startup);
+  // The founder role is only for a startup the admin added, until its founder joins.
+  if (input.role === "founder") {
+    if (role !== "admin") throw forbidden("Only the incubation centre can invite a founder");
+    if (startup.founderId) throw conflict("This startup already has a founder");
+  }
   const existingUser = await UserModel.findOne({ email: input.email });
   if (existingUser && isAdmin(existingUser)) throw conflict("The admin account can't join a team");
   if (existingUser && (await StartupMemberModel.exists({ startupId: startup._id, userId: existingUser._id }))) {
@@ -221,11 +226,16 @@ export async function respondToInvite(user: UserDocument, inviteId: string, acce
   if (!accept) return { startup: null };
 
   const alreadyMember = await StartupMemberModel.exists({ startupId: startup._id, userId: user._id });
+  const becomesFounder = invite.role === "founder" && !startup.founderId;
+  if (becomesFounder) {
+    startup.founderId = user._id;
+    await startup.save();
+  }
   if (!alreadyMember) {
     await StartupMemberModel.create({
       startupId: startup._id,
       userId: user._id,
-      role: invite.role,
+      role: invite.role === "founder" && !becomesFounder ? "cofounder" : invite.role,
       title: invite.title,
       joinedAt: now(),
     });

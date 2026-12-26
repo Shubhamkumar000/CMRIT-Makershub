@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, it } from "vitest";
-import { loginAdmin } from "../test/fixtures.js";
+import { loginAdmin, validEvent } from "../test/fixtures.js";
 import { setupTestApp, type TestContext } from "../test/harness.js";
 
 let ctx: TestContext;
@@ -35,10 +35,8 @@ it("turns malformed ids into a 400 instead of a 500", async () => {
 
 it("ignores unknown fields instead of storing them", async () => {
   const { agent: admin } = await loginAdmin(ctx);
-  const res = await admin
-    .post("/api/events")
-    .send({ title: "T", description: "D", date: "Jan 1 2027", time: "10:00", venue: "Lab", isAdmin: true });
+  const res = await admin.post("/api/events").send({ ...validEvent({ title: "Stripped fields" }), isAdmin: true });
   expect(res.status).toBe(201);
-  const stored = await ctx.db.collection("events").findOne({ title: "T" });
+  const stored = await ctx.db.collection("events").findOne({ title: "Stripped fields" });
   expect(stored).not.toHaveProperty("isAdmin");
 });

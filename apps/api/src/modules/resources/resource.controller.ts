@@ -1,3 +1,4 @@
+import type { AdminResourcesQuery } from "@makershub/shared";
 import type { Request, Response } from "express";
 import * as resourceService from "./resource.service.js";
 
@@ -15,8 +16,8 @@ export async function listPublished(req: Request, res: Response) {
   res.json({ resources });
 }
 
-export async function listAll(_req: Request, res: Response) {
-  res.json({ resources: await resourceService.listAllResources() });
+export async function listAll(req: Request, res: Response) {
+  res.json(await resourceService.listResourcesForAdmin(req.query as unknown as AdminResourcesQuery));
 }
 
 export async function getOne(req: Request<IdParams>, res: Response) {

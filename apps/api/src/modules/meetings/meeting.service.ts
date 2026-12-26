@@ -61,6 +61,7 @@ async function toMeetingView(meeting: MeetingDocument, viewer: UserDocument): Pr
     applicationId: meeting.applicationId ? String(meeting.applicationId) : null,
     startupId: meeting.startupId ? String(meeting.startupId) : null,
     startupName: startup?.profile.name ?? null,
+    businessId: meeting.businessId ? String(meeting.businessId) : null,
     title: meeting.title,
     kind: meeting.kind as MeetingKind,
     scheduledAt: meeting.scheduledAt.toISOString(),
@@ -87,6 +88,14 @@ async function toMeetingView(meeting: MeetingDocument, viewer: UserDocument): Pr
 const viewAll = (meetings: MeetingDocument[], viewer: UserDocument) =>
   Promise.all(meetings.map((m) => toMeetingView(m, viewer)));
 
+// Where the admin sees a meeting.
+const adminMeetingLink = (meeting: MeetingDocument) =>
+  meeting.context === "application"
+    ? `/admin/applications/${meeting.applicationId}`
+    : meeting.context === "business"
+      ? `/admin/msme/businesses/${meeting.businessId}?tab=meetings`
+      : `/admin/startups/${meeting.startupId}?tab=meetings`;
+
 // --- Sending ------------------------------------------------------------------------------------------------------
 
 // Notifies (in the app) and emails every participant except the person who acted.
@@ -101,7 +110,7 @@ async function sendToParticipants(meeting: MeetingDocument, actor: Actor, what: 
     meeting.context === "application"
       ? "/dashboard?tab=incubation"
       : isAdmin(user)
-        ? `/admin/startups/${meeting.startupId}?tab=meetings`
+        ? adminMeetingLink(meeting)
         : `/meetings/${meeting._id}`;
   const title = `${actor.name} ${verb} a meeting: ${meeting.title}`;
   const where =
@@ -139,10 +148,7 @@ async function sendToParticipants(meeting: MeetingDocument, actor: Actor, what: 
       type: "meeting",
       title,
       body: when,
-      link:
-        meeting.context === "application"
-          ? `/admin/applications/${meeting.applicationId}`
-          : `/admin/startups/${meeting.startupId}?tab=meetings`,
+      link: adminMeetingLink(meeting),
     });
   }
   meeting.linkSentAt = now();
@@ -238,6 +244,43 @@ export async function listApplicationMeetings(applicationId: Types.ObjectId, vie
     meetings.filter((m) => canSee(m, viewer)),
     viewer,
   );
+}
+
+// --- MSME partner meetings (the business owner and the incubation centre) ---------------------------------------
+
+export async function listBusinessMeetings(viewer: UserDocument, business: { _id: Types.ObjectId }) {
+  const meetings = await MeetingModel.find({ businessId: business._id }).sort({ scheduledAt: -1 }).limit(200);
+  return viewAll(
+    meetings.filter((m) => canSee(m, viewer)),
+    viewer,
+  );
+}
+
+export async function createBusinessMeeting(
+  user: UserDocument,
+  side: "business" | "admin",
+  business: { _id: Types.ObjectId; ownerId?: Types.ObjectId | null; status: string },
+  input: CreateMeetingInput,
+) {
+  if (business.status === "closed") throw conflict("This partnership has been closed");
+  if (!business.ownerId) throw conflict("The business hasn't set up its account yet, so there is no one to invite");
+  const owner = await UserModel.findById(business.ownerId).select("name");
+  if (!owner) throw conflict("The business account no longer exists");
+  const actor = actorFor(user, side === "admin" ? "admin" : "partner");
+  const meeting = await MeetingModel.create({
+    context: "business",
+    businessId: business._id,
+    ...input,
+    kind: input.kind === "other" ? "admin" : input.kind,
+    scheduledAt: new Date(input.scheduledAt),
+    participants: [
+      { key: ADMIN_PARTICIPANT, userId: null, name: "Incubation centre", role: "admin" },
+      { key: String(owner._id), userId: owner._id, name: owner.name, role: "partner" },
+    ],
+    createdBy: storedActor(actor),
+  });
+  await sendToParticipants(meeting, actor, "new");
+  return toMeetingView(meeting, user);
 }
 
 // --- Any meeting --------------------------------------------------------------------------------------------------

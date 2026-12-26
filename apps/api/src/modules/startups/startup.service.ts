@@ -8,7 +8,10 @@ import {
   PRODUCT_STAGES,
   STARTUP_STATUS_LABELS,
   type AdminStartupsQuery,
+  listedFounderTag,
+  type AdminCreateStartupInput,
   type ApplicationAnswers,
+  type ListedFounder,
   type StartupProfile,
   type StartupStage,
   type StartupStatus,
@@ -115,6 +118,45 @@ export async function createStartupFromApplication(application: ApplicationDocum
   return startup;
 }
 
+// A startup that was at the centre before the platform (no application). Its founders are listed by name until they
+// join; the admin can invite the founder by email. It goes on the feed straight away if the admin chooses.
+export async function createStartupAsAdmin(input: AdminCreateStartupInput) {
+  const at = now();
+  const profile: StartupProfile = {
+    name: input.name,
+    tagline: input.tagline,
+    logo: "",
+    about: input.about,
+    problem: "",
+    solution: "",
+    stage: input.stage,
+    sector: input.sector,
+    foundedOn: input.foundedOn,
+    website: input.website,
+    links: [],
+    extraSections: input.extraSections,
+    media: [],
+  };
+  return StartupModel.create({
+    slug: await uniqueSlug(input.name),
+    source: "admin",
+    founderId: null,
+    listedFounders: input.founders,
+    profile,
+    feed: input.showOnFeed ? { status: "live", approvedAt: at, submittedAt: at, updatedAt: at } : { status: "draft" },
+    incubatedAt: at,
+    statusChangedAt: at,
+    searchText: [input.name, input.tagline, input.sector, ...input.founders.map((f) => f.name)].join(" ").toLowerCase(),
+  });
+}
+
+export async function setListedFounders(access: StartupAccess, founders: ListedFounder[]) {
+  access.startup.set("listedFounders", founders);
+  await refreshSearchText(access.startup);
+  await access.startup.save();
+  return getStartupView(access);
+}
+
 // --- Views ----------------------------------------------------------------------------------------------------
 
 const previousWeekStart = (at: Date) => addDays(currentWeekStart(at), -7);
@@ -166,8 +208,12 @@ function toSummary(startup: StartupDocument, extras: ViewExtras, at: Date): Star
     logo: startup.profile.logo ?? "",
     stage: startup.profile.stage as StartupStage,
     status: startup.status as StartupStatus,
-    founderName: extras.founder?.name ?? "Former member",
-    founderTag: extras.founder ? founderTagOf(extras.founder) : "",
+    founderName: extras.founder?.name ?? startup.listedFounders?.[0]?.name ?? "No founder yet",
+    founderTag: extras.founder
+      ? founderTagOf(extras.founder)
+      : startup.listedFounders?.[0]
+        ? listedFounderTag(startup.listedFounders[0] as ListedFounder)
+        : "",
     feedStatus: startup.feed.status,
     feedHidden: !isOnFeed(startup) && startup.feed.status === "live",
     lastWeeklyUpdate: startup.lastWeeklyPeriod ?? null,
@@ -239,6 +285,8 @@ export async function toStartupView(startup: StartupDocument, role: StartupViewe
       submittedAt: feed.submittedAt?.toISOString() ?? null,
     },
     applicationId: startup.applicationId ? String(startup.applicationId) : null,
+    listedFounders: (startup.toObject().listedFounders ?? []) as ListedFounder[],
+    hasFounderAccount: Boolean(startup.founderId),
     discontinueRequest: startup.discontinueRequest
       ? {
           reason: startup.discontinueRequest.reason,
@@ -410,8 +458,11 @@ export async function setStatusAsAdmin(access: StartupAccess, status: StartupSta
 }
 
 export async function refreshSearchText(startup: StartupDocument) {
-  const founder = await UserModel.findById(startup.founderId).select("name");
-  startup.searchText = searchTextOf(startup, founder?.name ?? "");
+  const founder = startup.founderId ? await UserModel.findById(startup.founderId).select("name") : null;
+  startup.searchText = searchTextOf(
+    startup,
+    founder?.name ?? startup.listedFounders?.map((f) => f.name).join(" ") ?? "",
+  );
 }
 
 export async function findStartupOrThrow(id: string) {

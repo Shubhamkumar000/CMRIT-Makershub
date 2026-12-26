@@ -68,6 +68,49 @@ describe("access", () => {
   });
 });
 
+describe("startups the admin adds", () => {
+  it("go on the feed with their listed founders, and the founder can be invited later", async () => {
+    const res = await admin.agent.post("/api/startups").send({
+      name: "Tech Force Labs",
+      tagline: "Hardware for defence equipment",
+      about: "Defence hardware components.",
+      sector: "Defence",
+      founders: [{ name: "Mr. P. Velraj Kumar", kind: "faculty" }],
+    });
+    expect(res.status).toBe(201);
+    expect(res.body.startup).toMatchObject({
+      founderName: "Mr. P. Velraj Kumar",
+      founderTag: "Faculty · CMRIT",
+      hasFounderAccount: false,
+    });
+    const page = await ctx.api.get(`/api/startups/public/${res.body.startup.slug}`);
+    expect(page.body.startup.founders).toEqual([
+      { name: "Mr. P. Velraj Kumar", tag: "Faculty · CMRIT", kind: "faculty" },
+    ]);
+    const faculty = await ctx.api.get("/api/startups/feed?kind=faculty");
+    expect(faculty.body.startups.map((s: { slug: string }) => s.slug)).toContain(res.body.startup.slug);
+
+    // Only the admin can invite a founder, and only while there is none.
+    const someone = await registerMember(ctx, "faculty", { name: "Velraj Kumar" });
+    const invite = await admin.agent
+      .post(`/api/startups/${res.body.startup.id}/team/invites`)
+      .send({ email: someone.email, role: "founder" });
+    expect(invite.status).toBe(201);
+    const invites = await someone.agent.get("/api/startups/invites");
+    await someone.agent.post(`/api/startups/invites/${invites.body.invites[0].id}/respond`).send({ accept: true });
+    const view = await someone.agent.get(`/api/startups/${res.body.startup.slug}`);
+    expect(view.body.startup).toMatchObject({
+      viewerRole: "founder",
+      hasFounderAccount: true,
+      founderName: "Velraj Kumar",
+    });
+    const again = await admin.agent
+      .post(`/api/startups/${res.body.startup.id}/team/invites`)
+      .send({ email: "x@example.com", role: "founder" });
+    expect(again.body.message).toBe("This startup already has a founder");
+  });
+});
+
 describe("slugs", () => {
   it("never gives a startup a slug used by the API's own paths", async () => {
     const founder = await registerMember(ctx);

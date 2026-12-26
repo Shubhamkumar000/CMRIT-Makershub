@@ -72,7 +72,21 @@ const startupSchema = new Schema(
     statusReason: { type: String, default: "" },
     statusChangedAt: { type: Date, default: null },
     applicationId: { type: Schema.Types.ObjectId, ref: "Application", default: null },
-    founderId: { type: Schema.Types.ObjectId, ref: "User", required: true },
+    // The founder's account. Null for a startup the admin added before its founder joined.
+    founderId: { type: Schema.Types.ObjectId, ref: "User", default: null },
+    // Founders shown on the feed when nobody has joined yet (startups added by the admin).
+    listedFounders: {
+      type: [
+        {
+          name: { type: String, required: true },
+          kind: { type: String, enum: ["student", "faculty", "other"], required: true },
+          institution: { type: String, default: "" },
+          _id: false,
+        },
+      ],
+      default: [],
+    },
+    source: { type: String, enum: ["application", "admin"], default: "application" },
     profile: { type: profileSchema, required: true },
     feed: { type: feedSchema, required: true, default: () => ({}) },
     discontinueRequest: { type: discontinueRequestSchema, default: null },

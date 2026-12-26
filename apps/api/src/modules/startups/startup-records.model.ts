@@ -9,7 +9,7 @@ export const actorSchema = new Schema(
     name: { type: String, required: true },
     role: {
       type: String,
-      enum: ["founder", "cofounder", "member", "mentor", "admin", "applicant"],
+      enum: ["founder", "cofounder", "member", "mentor", "admin", "applicant", "partner"],
       required: true,
     },
   },
