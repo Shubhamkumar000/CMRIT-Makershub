@@ -210,7 +210,15 @@ export default function ApplyPage() {
         icon={TrackIcon}
         backTo={editingId ? "/dashboard?tab=incubation" : "/apply"}
       />
-      {loading ? (
+      {editingId && existing.isError ? (
+        <main className="mx-auto max-w-xl px-4 py-16 text-center">
+          <h2 className="text-xl font-bold">This application can't be opened</h2>
+          <p className="mt-2 text-muted-foreground">{errorMessage(existing.error)}</p>
+          <Button asChild className="mt-6">
+            <Link to="/dashboard?tab=incubation">Go to my dashboard</Link>
+          </Button>
+        </main>
+      ) : loading ? (
         <div className="flex justify-center py-24">
           <Loader2 className="animate-spin text-primary" size={32} />
         </div>

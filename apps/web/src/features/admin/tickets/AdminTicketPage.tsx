@@ -20,7 +20,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/hooks/use-toast";
 import { ticketsAPI } from "@/features/tickets/api";
 import { TicketDetails, TicketThread } from "@/features/tickets/components/TicketThread";
@@ -32,19 +31,21 @@ function ManageCard({ ticket }: { ticket: TicketView }) {
   const navigate = useNavigate();
   const [status, setStatus] = useState<TicketStatus>(ticket.status);
   const [assignedTo, setAssignedTo] = useState(ticket.assignedTo);
-  const [note, setNote] = useState("");
   useEffect(() => {
     setStatus(ticket.status);
     setAssignedTo(ticket.assignedTo);
   }, [ticket.status, ticket.assignedTo]);
 
   const save = useMutation({
-    mutationFn: () => ticketsAPI.update(ticket.id, { status, assignedTo, note: note || undefined }),
+    // Replies to the reporter go in the conversation; this saves the status and the assignee.
+    mutationFn: () => ticketsAPI.update(ticket.id, { status, assignedTo }),
     onSuccess: (data) => {
       queryClient.setQueryData(["tickets", ticket.id], data);
       void queryClient.invalidateQueries({ queryKey: ["admin", "tickets"] });
-      setNote("");
-      toast({ title: "Ticket updated", description: "The reporter has been notified." });
+      toast({
+        title: "Ticket updated",
+        description: status !== ticket.status ? "The reporter has been notified." : undefined,
+      });
     },
     onError: (error) => toast({ title: "Could not update", description: errorMessage(error), variant: "destructive" }),
   });
@@ -54,8 +55,9 @@ function ManageCard({ ticket }: { ticket: TicketView }) {
       void queryClient.invalidateQueries({ queryKey: ["admin", "tickets"] });
       navigate("/admin/tickets");
     },
+    onError: (error) => toast({ title: "Could not delete", description: errorMessage(error), variant: "destructive" }),
   });
-  const changed = status !== ticket.status || assignedTo !== ticket.assignedTo || note.trim() !== "";
+  const changed = status !== ticket.status || assignedTo !== ticket.assignedTo;
 
   return (
     <div className="space-y-4 rounded-2xl border border-border bg-card p-5">
@@ -86,22 +88,11 @@ function ManageCard({ ticket }: { ticket: TicketView }) {
           onChange={(e) => setAssignedTo(e.target.value)}
         />
       </div>
-      <div>
-        <Label htmlFor="note">Message to the reporter (optional)</Label>
-        <Textarea
-          id="note"
-          className="mt-1.5"
-          placeholder="Sent with the update"
-          value={note}
-          maxLength={2000}
-          onChange={(e) => setNote(e.target.value)}
-        />
-      </div>
       <div className="text-xs text-muted-foreground">
         Priority: not set (to be suggested by the recommendation engine)
       </div>
       <Button className="w-full" disabled={!changed || save.isPending} onClick={() => save.mutate()}>
-        {save.isPending ? "Saving..." : "Save"}
+        {save.isPending ? "Saving..." : "Save changes"}
       </Button>
       <AlertDialog>
         <AlertDialogTrigger asChild>
@@ -162,17 +153,21 @@ function ImpactCard({ ticketId }: { ticketId: string }) {
           </p>
           <ul className="space-y-2 text-sm">
             {data.bookings.map((b) => (
-              <li key={b.id} className="rounded-lg border border-border p-2.5">
-                <div className="font-medium text-foreground">{formatDateTime(b.startsAt)}</div>
-                <div className="text-muted-foreground">
-                  {b.itemName} · {b.customerName} · {b.invoiceNumber}
-                </div>
+              <li key={b.id}>
+                <Link
+                  to={`/admin/bookings?q=${encodeURIComponent(b.invoiceNumber)}&state=any`}
+                  className="block rounded-lg border border-border p-2.5 hover:bg-muted/50"
+                >
+                  <div className="font-medium text-foreground">{formatDateTime(b.startsAt)}</div>
+                  <div className="text-muted-foreground">
+                    {b.itemName} · {b.customerName}
+                    {b.customerPhone ? ` · ${b.customerPhone}` : ""} · {b.invoiceNumber}
+                  </div>
+                </Link>
               </li>
             ))}
           </ul>
-          <Link to="/admin/bookings" className="text-sm text-primary hover:underline">
-            Open bookings
-          </Link>
+          <p className="text-xs text-muted-foreground">Open a booking to cancel it or tell the member.</p>
         </>
       )}
     </div>

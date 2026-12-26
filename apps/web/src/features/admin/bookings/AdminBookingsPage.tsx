@@ -11,6 +11,7 @@ import {
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarClock, ChevronLeft, ChevronRight, Download, MoreHorizontal, Search } from "lucide-react";
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -48,8 +49,17 @@ const accountLabel = (type: string | null) =>
 
 function PaymentDialog({ booking, onClose }: { booking: BookingView; onClose: () => void }) {
   const queryClient = useQueryClient();
+  const cancelled = booking.state === "cancelled";
+  // A cancelled booking can only be left unpaid or marked refunded.
+  const choices = PAYMENT_STATUSES.filter((s) => !cancelled || s !== "paid");
   const [status, setStatus] = useState<PaymentStatus>(
-    booking.paymentStatus === "pending" ? "paid" : booking.paymentStatus,
+    cancelled
+      ? booking.paymentStatus === "paid"
+        ? "refunded"
+        : booking.paymentStatus
+      : booking.paymentStatus === "pending"
+        ? "paid"
+        : booking.paymentStatus,
   );
   const [reference, setReference] = useState(booking.paymentReference);
   const save = useMutation({
@@ -77,7 +87,7 @@ function PaymentDialog({ booking, onClose }: { booking: BookingView; onClose: ()
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {PAYMENT_STATUSES.map((s) => (
+              {choices.map((s) => (
                 <SelectItem key={s} value={s}>
                   {PAYMENT_STYLES[s].label}
                 </SelectItem>
@@ -148,14 +158,45 @@ function CancelDialog({ booking, onClose }: { booking: BookingView; onClose: () 
   );
 }
 
+// The actions for one booking (the same menu in the table and in the phone cards).
+function BookingActions({ booking, onDialog }: { booking: BookingView; onDialog: (d: Dialogs) => void }) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon" aria-label="Actions">
+          <MoreHorizontal size={16} />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem onClick={() => downloadInvoice(booking)}>
+          <Download size={14} className="mr-2" /> Invoice
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => onDialog({ kind: "payment", booking })}>Record payment</DropdownMenuItem>
+        {(booking.state === "upcoming" || booking.state === "in-progress") && (
+          <DropdownMenuItem className="text-destructive" onClick={() => onDialog({ kind: "cancel", booking })}>
+            Cancel booking
+          </DropdownMenuItem>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 export default function AdminBookingsPage() {
   const today = makerspaceDateKey(new Date());
-  const [state, setState] = useState<BookingState | typeof ANY>("upcoming");
+  // Links from elsewhere (a ticket's impact, a closed day) open the list already filtered.
+  const [params] = useSearchParams();
+  const initialState = params.get("state");
+  const [state, setState] = useState<BookingState | typeof ANY>(
+    initialState === ANY || (BOOKING_STATES as readonly string[]).includes(initialState ?? "")
+      ? (initialState as BookingState | typeof ANY)
+      : "upcoming",
+  );
   const [payment, setPayment] = useState<PaymentStatus | typeof ANY>(ANY);
-  const [itemId, setItemId] = useState(ANY);
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
-  const [search, setSearch] = useState("");
+  const [itemId, setItemId] = useState(params.get("item") ?? ANY);
+  const [from, setFrom] = useState(params.get("from") ?? "");
+  const [to, setTo] = useState(params.get("to") ?? "");
+  const [search, setSearch] = useState(params.get("q") ?? "");
   const [page, setPage] = useState(1);
   const [dialog, setDialog] = useState<Dialogs>(null);
   const q = useDebouncedValue(search.trim(), 300);
@@ -311,7 +352,48 @@ export default function AdminBookingsPage() {
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-border bg-card">
+      {/* Phones: one card per booking, with every detail and the actions in reach. */}
+      <div className="space-y-2 md:hidden">
+        {bookings.isLoading ? (
+          <p className="py-10 text-center text-muted-foreground">Loading...</p>
+        ) : !data || data.bookings.length === 0 ? (
+          <p className="rounded-xl border border-dashed bg-card py-10 text-center text-muted-foreground">
+            No bookings match.
+          </p>
+        ) : (
+          data.bookings.map((booking) => (
+            <div key={booking.id} className="rounded-xl border border-border bg-card p-3">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="font-semibold">{booking.item.name}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {booking.date
+                      ? describeBookingTime(booking.date, booking.slots)
+                      : `Booked ${formatDate(booking.createdAt)}`}
+                  </p>
+                </div>
+                <BookingActions booking={booking} onDialog={setDialog} />
+              </div>
+              <p className="mt-1 text-sm">
+                {booking.customer.name}{" "}
+                <span className="text-muted-foreground">· {booking.customer.phone || booking.customer.email}</span>
+              </p>
+              <div className="mt-2 flex flex-wrap items-center gap-1.5 text-sm">
+                <span className="font-semibold">{formatRupees(booking.price.total)}</span>
+                <Badge variant="outline" className={PAYMENT_STYLES[booking.paymentStatus].className}>
+                  {PAYMENT_STYLES[booking.paymentStatus].label}
+                </Badge>
+                <Badge variant="outline" className={BOOKING_STATE_STYLES[booking.state].className}>
+                  {BOOKING_STATE_STYLES[booking.state].label}
+                </Badge>
+                <span className="text-xs text-muted-foreground">{booking.invoiceNumber}</span>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      <div className="hidden overflow-hidden rounded-xl border border-border bg-card md:block">
         <Table>
           <TableHeader>
             <TableRow>
@@ -373,29 +455,7 @@ export default function AdminBookingsPage() {
                     </Badge>
                   </TableCell>
                   <TableCell>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" aria-label="Actions">
-                          <MoreHorizontal size={16} />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => downloadInvoice(booking)}>
-                          <Download size={14} className="mr-2" /> Invoice
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => setDialog({ kind: "payment", booking })}>
-                          Record payment
-                        </DropdownMenuItem>
-                        {(booking.state === "upcoming" || booking.state === "in-progress") && (
-                          <DropdownMenuItem
-                            className="text-destructive"
-                            onClick={() => setDialog({ kind: "cancel", booking })}
-                          >
-                            Cancel booking
-                          </DropdownMenuItem>
-                        )}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                    <BookingActions booking={booking} onDialog={setDialog} />
                   </TableCell>
                 </TableRow>
               ))

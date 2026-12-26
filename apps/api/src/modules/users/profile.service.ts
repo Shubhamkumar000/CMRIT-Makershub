@@ -9,7 +9,7 @@ import {
 import bcrypt from "bcryptjs";
 import type { Types } from "mongoose";
 import { config } from "../../config/env.js";
-import { badRequest, forbidden } from "../../lib/errors.js";
+import { AppError, badRequest, forbidden } from "../../lib/errors.js";
 import { BCRYPT_ROUNDS, isEmailTaken } from "../auth/auth.service.js";
 import { consumePasswordCode, issuePasswordCode } from "../auth/password-code.js";
 import { revokeAllSessions } from "../auth/session.service.js";
@@ -81,7 +81,9 @@ export async function requestPasswordChangeCode(user: UserDocument) {
   if (!config.email.enabled) {
     throw badRequest("Email is not set up yet. Change your password using your current password.");
   }
-  await issuePasswordCode(user, "change");
+  if (!(await issuePasswordCode(user, "change"))) {
+    throw new AppError(502, "We couldn't send the email just now. Try again in a minute.", "EMAIL_FAILED");
+  }
 }
 
 // With email set up, the emailed code proves it's the account owner; otherwise the current password does.

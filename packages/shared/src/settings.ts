@@ -27,3 +27,12 @@ export const DEFAULT_BOOKING_SETTINGS: BookingSettings = {
   closedWeekdays: [0],
   closedDates: [],
 };
+
+// An upcoming booking on a day the admin has just closed (it is kept until the admin cancels it).
+export type BookingOnClosedDay = {
+  id: string;
+  invoiceNumber: string;
+  date: string;
+  itemName: string;
+  customerName: string;
+};

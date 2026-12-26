@@ -22,6 +22,8 @@ export const resourcesAPI = {
     );
     return {
       resources: (res.resources as Raw[]).map(toView),
+      total: res.total as number,
+      pageSize: res.pageSize as number,
       statusCounts: res.statusCounts as Record<string, number>,
     };
   },

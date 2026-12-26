@@ -72,6 +72,8 @@ export type SlotAvailability = {
   open: boolean;
   // The signed-in member already holds this slot (on any item).
   mine: boolean;
+  // When that booking is for a different item: its name (a member can hold one slot at a time).
+  mineElsewhere: string | null;
 };
 
 export type DayAvailability = {

@@ -33,7 +33,7 @@ function NotificationRow({ notification, onOpen }: { notification: NotificationV
         {notification.body && <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{notification.body}</p>}
         <p className="mt-1 text-[11px] text-muted-foreground">{timeAgo(notification.createdAt)}</p>
       </button>
-      <div className="flex shrink-0 flex-col gap-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+      <div className="flex shrink-0 flex-col gap-1 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100">
         <button
           className="rounded p-1 text-muted-foreground hover:bg-background hover:text-foreground"
           title={notification.read ? "Mark as unread" : "Mark as read"}

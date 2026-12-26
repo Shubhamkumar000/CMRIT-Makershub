@@ -136,7 +136,7 @@ export function ConnectDialog({ startup, onOpenChange }: Props) {
               The founder will contact you if they'd like to take it forward.
             </p>
             <Button className="mt-6" onClick={() => onOpenChange(false)}>
-              Back to the feed
+              Done
             </Button>
           </div>
         ) : (

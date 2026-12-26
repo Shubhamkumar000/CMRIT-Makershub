@@ -170,7 +170,8 @@ function updateState(startup: StartupDocument, at: Date) {
   const week = currentWeekStart(at);
   const lastWeek = previousWeekStart(at);
   const incubatedDay = makerspaceDateKey(startup.incubatedAt);
-  const active = startup.status !== "discontinued";
+  // Updates are expected from a team on the platform: not from a startup the admin listed whose founder hasn't joined.
+  const active = startup.status !== "discontinued" && Boolean(startup.founderId);
   const weeklyUpdateOverdue =
     active && incubatedDay < lastWeek && (!startup.lastWeeklyPeriod || startup.lastWeeklyPeriod < lastWeek);
   const weeklyUpdateDue = active && startup.lastWeeklyPeriod !== week;
@@ -343,6 +344,7 @@ export async function listStartupsForAdmin(query: AdminStartupsQuery) {
     const lastWeek = previousWeekStart(at);
     conditions.push({
       status: { $ne: "discontinued" },
+      founderId: { $ne: null },
       incubatedAt: { $lt: new Date(`${lastWeek}T00:00:00+05:30`) },
       $or: [{ lastWeeklyPeriod: null }, { lastWeeklyPeriod: { $lt: lastWeek } }],
     });
@@ -459,9 +461,10 @@ export async function setStatusAsAdmin(access: StartupAccess, status: StartupSta
 
 export async function refreshSearchText(startup: StartupDocument) {
   const founder = startup.founderId ? await UserModel.findById(startup.founderId).select("name") : null;
+  // The founder with an account and the founders the admin listed, so the admin can search by either.
   startup.searchText = searchTextOf(
     startup,
-    founder?.name ?? startup.listedFounders?.map((f) => f.name).join(" ") ?? "",
+    [founder?.name ?? "", ...(startup.listedFounders ?? []).map((f) => f.name)].join(" ").trim(),
   );
 }
 

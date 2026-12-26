@@ -119,10 +119,15 @@ const optionalLink = (label: string) =>
         .pipe(z.string().regex(/^https?:\/\/[^\s.]+\.\S+$/i, `Enter a valid ${label.toLowerCase()}`)),
     ])
     .default("");
+// An Indian mobile or landline (with STD code): 10 digits, optionally after +91 or 0. Spaces and dashes are fine.
 const phone = z
   .string({ error: "Phone number is required" })
   .trim()
-  .regex(/^[+\d][\d\s-]{7,19}$/, "Enter a valid phone number");
+  .refine((value) => {
+    if (!/^\+?[\d\s-]+$/.test(value)) return false;
+    const digits = value.replace(/\D/g, "").replace(/^(91|0)(?=\d{10}$)/, "");
+    return /^[2-9]\d{9}$/.test(digits) && !/^(\d)\1+$/.test(digits);
+  }, "Enter a 10-digit phone number, e.g. 98765 43210 or 080 2345 6789");
 const udyam = z
   .string({ error: "Udyam registration number is required" })
   .trim()
@@ -320,6 +325,8 @@ export type MsmeApplicationView = BusinessFields & {
   businessId: string | null;
   inviteSentAt: string | null;
   inviteExpiresAt: string | null;
+  // False when the invitation email could not be sent: the admin shares the link another way.
+  inviteEmailSent: boolean | null;
   inviteAccepted: boolean;
   events: { at: string; action: string; by: string; message: string; note: string }[];
   createdAt: string;
@@ -331,6 +338,8 @@ export type BusinessView = BusinessFields & {
   status: BusinessStatus;
   ownerName: string | null;
   ownerJoined: boolean;
+  // The request it was onboarded from (admin only), where the invitation can be sent again.
+  applicationId?: string | null;
   openRequests: number;
   unreadMessages: number;
   onboardedAt: string;

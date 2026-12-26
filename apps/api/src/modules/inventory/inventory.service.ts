@@ -127,6 +127,23 @@ export async function withAncestors(itemId: Types.ObjectId): Promise<Array<{ _id
   return chain;
 }
 
+// Everything inside the item, at any depth (Electronics Lab → soldering station, oscilloscope …).
+export async function withDescendants(itemId: Types.ObjectId): Promise<Array<{ _id: Types.ObjectId; name: string }>> {
+  const found: Array<{ _id: Types.ObjectId; name: string }> = [];
+  let level = [itemId];
+  for (let depth = 0; depth < MAX_NESTING && level.length > 0; depth++) {
+    const children: Array<{ _id: Types.ObjectId; name: string }> = await InventoryModel.find({
+      parentId: { $in: level },
+    })
+      .select("name")
+      .lean();
+    const fresh = children.filter((child) => !child._id.equals(itemId) && !found.some((f) => f._id.equals(child._id)));
+    found.push(...fresh.map((child) => ({ _id: child._id, name: child.name })));
+    level = fresh.map((child) => child._id);
+  }
+  return found;
+}
+
 async function assertValidParent(itemId: Types.ObjectId | null, parentId: string | null) {
   if (!parentId) return;
   const parent = await InventoryModel.findById(parentId).select("_id status");

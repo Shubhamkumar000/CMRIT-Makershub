@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 const isBreakAfter = (slot: SlotAvailability) => BOOKING_RULES.breaks.find((b) => b.start === slot.end);
 
 function slotStatus(slot: SlotAvailability) {
+  if (slot.mineElsewhere) return { label: `You've booked ${slot.mineElsewhere}`, selectable: false };
   if (slot.mine) return { label: "Your booking", selectable: false };
   if (!slot.open) return { label: "Not available", selectable: false };
   if (slot.free === 0) return { label: "Fully booked", selectable: false };

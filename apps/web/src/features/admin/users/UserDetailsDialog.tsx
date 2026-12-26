@@ -1,6 +1,17 @@
 import { ACCOUNT_TYPE_LABELS, type AccountType } from "@makershub/shared";
 import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
@@ -119,9 +130,30 @@ export function UserDetailsDialog({ userId, onClose, onChanged }: Props) {
                     onChange={(e) => setReason(e.target.value)}
                     rows={2}
                   />
-                  <Button variant="destructive" disabled={busy} onClick={() => setStatus("blocked")}>
-                    Block account
-                  </Button>
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button variant="destructive" disabled={busy}>
+                        Block account
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Block {user.name}?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          They are logged out everywhere at once and can't log in until you unblock them.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Keep active</AlertDialogCancel>
+                        <AlertDialogAction
+                          className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                          onClick={() => setStatus("blocked")}
+                        >
+                          Block account
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
                   <p className="text-xs text-muted-foreground">Blocking logs them out everywhere immediately.</p>
                 </div>
               ))}

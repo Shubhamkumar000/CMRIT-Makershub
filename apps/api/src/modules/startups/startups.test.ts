@@ -109,6 +109,30 @@ describe("startups the admin adds", () => {
       .post(`/api/startups/${res.body.startup.id}/team/invites`)
       .send({ email: "x@example.com", role: "founder" });
     expect(again.body.message).toBe("This startup already has a founder");
+    // Searchable by the founder who joined.
+    const found = await admin.agent.get("/api/startups?q=velraj");
+    expect(found.body.startups.map((s: { id: string }) => s.id)).toContain(res.body.startup.id);
+  });
+
+  it("keeps the other listed founders on the card when one of them joins", async () => {
+    const res = await admin.agent.post("/api/startups").send({
+      name: "Two Founders Labs",
+      tagline: "Two founders",
+      about: "Two listed founders.",
+      sector: "Energy",
+      founders: [
+        { name: "Mrs. Preeti Jacob", kind: "faculty" },
+        { name: "Dr. Kiran Rao", kind: "faculty" },
+      ],
+    });
+    const preeti = await registerMember(ctx, "faculty", { name: "Preeti Jacob" });
+    await admin.agent
+      .post(`/api/startups/${res.body.startup.id}/team/invites`)
+      .send({ email: preeti.email, role: "founder" });
+    const invites = await preeti.agent.get("/api/startups/invites");
+    await preeti.agent.post(`/api/startups/invites/${invites.body.invites[0].id}/respond`).send({ accept: true });
+    const page = await ctx.api.get(`/api/startups/public/${res.body.startup.slug}`);
+    expect(page.body.startup.founders.map((f: { name: string }) => f.name)).toEqual(["Preeti Jacob", "Dr. Kiran Rao"]);
   });
 });
 
@@ -325,6 +349,11 @@ describe("connect requests", () => {
       .collection("notifications")
       .findOne({ type: "connect_request", title: { $regex: "Vikram" } });
     expect(notice!.body).toBe("Vikram wants to join.");
+    // The incubation centre is told too, and can mark it handled.
+    const adminNotice = await ctx.db
+      .collection("notifications")
+      .findOne({ type: "connect_request", link: `/admin/startups/${startup.id}?tab=connect` });
+    expect(adminNotice).toBeTruthy();
     expect((await founder.agent.get(`/api/startups/${startup.slug}`)).body.startup.newConnectRequests).toBe(1);
     const updated = await founder.agent
       .patch(`/api/startups/${startup.slug}/connect/${list.body.requests[0].id}`)
@@ -432,6 +461,9 @@ describe("lifecycle", () => {
       .send({ type: "daily", period: "2026-12-26", note: "Still here" });
     expect(write.status).toBe(403);
     expect((await founder.agent.get(`/api/startups/${startup.slug}/updates`)).status).toBe(200);
+    // Messages are frozen for the team; the centre can still write.
+    expect((await founder.agent.post(`/api/startups/${startup.slug}/messages`).send({ body: "Hi" })).status).toBe(403);
+    expect((await admin.agent.post(`/api/startups/${startup.slug}/messages`).send({ body: "Note" })).status).toBe(201);
   });
 
   it("keeps a graduated (alumni) startup on the feed", async () => {

@@ -106,7 +106,7 @@ export function PendingInvitesPrompt() {
           <Button variant="outline" onClick={dismiss}>
             Later
           </Button>
-          <Button onClick={() => respond.mutate({ invite, accept: true })} disabled={respond.isPending}>
+          <Button autoFocus onClick={() => respond.mutate({ invite, accept: true })} disabled={respond.isPending}>
             {respond.isPending && <Loader2 className="animate-spin" size={16} />} Accept invite
           </Button>
         </DialogFooter>

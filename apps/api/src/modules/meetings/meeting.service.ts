@@ -189,7 +189,15 @@ export async function getStartupMeetingCandidates({ startup }: StartupAccess) {
   return startupCandidates(startup._id);
 }
 
+// Meetings are scheduled ahead (with a little slack for one starting right now).
+function assertUpcoming(scheduledAt: string) {
+  if (new Date(scheduledAt).getTime() < now().getTime() - 6 * 60 * 60 * 1000) {
+    throw validationFailed([{ path: "scheduledAt", msg: "Choose a time in the future" }]);
+  }
+}
+
 export async function createStartupMeeting(access: StartupAccess, input: CreateMeetingInput) {
+  assertUpcoming(input.scheduledAt);
   const { startup, user, role } = access;
   if (startup.status === "discontinued") throw conflict("This startup has been discontinued");
   const candidates = await startupCandidates(startup._id);
@@ -218,6 +226,7 @@ export async function createApplicationMeeting(
   application: { _id: Types.ObjectId; userId: Types.ObjectId | null; ventureName: string },
   input: CreateMeetingInput,
 ) {
+  assertUpcoming(input.scheduledAt);
   if (!application.userId) throw conflict("This application has no account to invite");
   const applicant = await UserModel.findById(application.userId).select("name");
   if (!applicant) throw conflict("The applicant's account no longer exists");
@@ -262,6 +271,7 @@ export async function createBusinessMeeting(
   business: { _id: Types.ObjectId; ownerId?: Types.ObjectId | null; status: string },
   input: CreateMeetingInput,
 ) {
+  assertUpcoming(input.scheduledAt);
   if (business.status === "closed") throw conflict("This partnership has been closed");
   if (!business.ownerId) throw conflict("The business hasn't set up its account yet, so there is no one to invite");
   const owner = await UserModel.findById(business.ownerId).select("name");
@@ -307,8 +317,21 @@ async function actorInMeeting(meeting: MeetingDocument, user: UserDocument): Pro
   return actorFor(user, "member");
 }
 
+// Past meetings stay readable, but only people still connected may add to them: not a removed team member or a
+// mentor whose mentorship ended, and nobody but the admin once the startup is discontinued.
+async function assertCanWrite(meeting: MeetingDocument, user: UserDocument) {
+  if (isAdmin(user) || meeting.context !== "startup" || !meeting.startupId) return;
+  const startup = await StartupModel.findById(meeting.startupId);
+  if (!startup) throw notFound("Meeting not found");
+  if (startup.status === "discontinued") throw forbidden("This startup has been discontinued");
+  if (!(await viewerRoleOf(user, startup))) {
+    throw forbidden("You're no longer part of this startup, so you can't change its meetings");
+  }
+}
+
 export async function updateMeeting(user: UserDocument, id: string, input: UpdateMeetingInput) {
   const meeting = await findVisibleMeeting(user, id);
+  await assertCanWrite(meeting, user);
   if (!canEdit(meeting, user)) throw notFound("Meeting not found");
   if (meeting.status === "cancelled") throw conflict("This meeting was cancelled");
   const actor = await actorInMeeting(meeting, user);
@@ -323,7 +346,10 @@ export async function updateMeeting(user: UserDocument, id: string, input: Updat
   }
   const { participants: _p, status, scheduledAt, ...rest } = input;
   meeting.set(rest);
-  if (scheduledAt) meeting.scheduledAt = new Date(scheduledAt);
+  if (scheduledAt) {
+    assertUpcoming(scheduledAt);
+    meeting.scheduledAt = new Date(scheduledAt);
+  }
   if (meeting.mode === "in_person" && !meeting.location) {
     throw validationFailed([{ path: "location", msg: "Say where you will meet" }]);
   }
@@ -335,6 +361,7 @@ export async function updateMeeting(user: UserDocument, id: string, input: Updat
 
 export async function addMeetingNote(user: UserDocument, id: string, body: string) {
   const meeting = await findVisibleMeeting(user, id);
+  await assertCanWrite(meeting, user);
   const actor = await actorInMeeting(meeting, user);
   meeting.notes.push({ author: storedActor(actor), body });
   await meeting.save();

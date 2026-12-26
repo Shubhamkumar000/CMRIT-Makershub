@@ -100,9 +100,35 @@ export async function updateMentor(id: string, input: Partial<MentorInput> & { a
   if (input.email && input.email !== mentor.email && (await MentorModel.exists({ email: input.email }))) {
     throw conflict("A mentor with this email is already listed");
   }
+  const archiving = input.archived === true && !mentor.archived;
   mentor.set(input);
   await mentor.save();
+  if (archiving) await closeMentorshipsOf(mentor);
   return (await mentorViews([mentor], true))[0]!;
+}
+
+// A mentor taken off the list: their mentorships end and open requests to them are declined, with notices, so
+// no startup is left with a mentor who can no longer open it (or a request that can never be answered).
+async function closeMentorshipsOf(mentor: MentorDocument) {
+  const reason = "The mentor is no longer listed by the incubation centre.";
+  for (const mentorship of await MentorshipModel.find({ mentorId: mentor._id, state: "accepted" })) {
+    await endMentorship(mentorship, "Incubation centre", reason);
+  }
+  for (const request of await MentorshipModel.find({ mentorId: mentor._id, state: "requested" })) {
+    request.state = "declined";
+    request.respondedAt = now();
+    request.responseNote = reason;
+    await request.save();
+    const startup = await StartupModel.findById(request.startupId);
+    if (startup) {
+      await notifyTeam(startup._id, {
+        type: "mentorship",
+        title: `Your request to ${mentor.name} was closed`,
+        body: `${reason} You can ask another mentor.`,
+        link: dashboardLink(startup, "mentors"),
+      });
+    }
+  }
 }
 
 // --- Startup side: browse, matches, requests ------------------------------------------------------------------------
@@ -147,22 +173,26 @@ const wordsOf = (text: string) =>
 // Matching on words alone: used until the AI's suggestions are ready, or when AI is not configured.
 export function basicMatches(context: string, mentors: MentorView[], limit = 5): MentorMatch[] {
   const words = wordsOf(context);
-  return mentors
-    .filter((m) => m.hasSpace)
-    .map((mentor) => {
-      const matchedAreas = mentor.expertise.filter((area) => [...wordsOf(area)].some((w) => words.has(w)));
-      const profileWords = [...wordsOf(`${mentor.bio} ${mentor.pastWork}`)].filter((w) => words.has(w));
-      const score = Math.min(100, matchedAreas.length * 30 + Math.min(profileWords.length, 8) * 5);
-      const reason =
-        matchedAreas.length > 0
-          ? `Expertise in ${matchedAreas.join(", ")} matches what you are building.`
-          : profileWords.length > 0
-            ? `Has worked on related topics (${profileWords.slice(0, 3).join(", ")}).`
-            : "Available to mentor.";
-      return { mentorId: mentor.id, score, reason };
-    })
-    .sort((a, b) => b.score - a.score)
-    .slice(0, limit);
+  return (
+    mentors
+      .filter((m) => m.hasSpace)
+      .map((mentor) => {
+        const matchedAreas = mentor.expertise.filter((area) => [...wordsOf(area)].some((w) => words.has(w)));
+        const profileWords = [...wordsOf(`${mentor.bio} ${mentor.pastWork}`)].filter((w) => words.has(w));
+        const score = Math.min(100, matchedAreas.length * 30 + Math.min(profileWords.length, 8) * 5);
+        const reason =
+          matchedAreas.length > 0
+            ? `Expertise in ${matchedAreas.join(", ")} matches what you are building.`
+            : profileWords.length > 0
+              ? `Has worked on related topics (${profileWords.slice(0, 3).join(", ")}).`
+              : "Available to mentor.";
+        return { mentorId: mentor.id, score, reason };
+      })
+      // Only real matches: a mentor with nothing in common is in "See all mentors", not presented as a pick.
+      .filter((match) => match.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, limit)
+  );
 }
 
 const MATCH_SYSTEM = `You match startups at the CMRIT Incubation Centre (Bengaluru, India) with faculty mentors.

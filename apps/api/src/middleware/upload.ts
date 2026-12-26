@@ -22,8 +22,9 @@ export const imageUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 5 * MB },
   fileFilter: (_req, file, cb) => {
-    if (file.mimetype?.startsWith("image/")) return cb(null, true);
-    cb(badRequest("Only image files are allowed"));
+    // Photos only: SVG can carry scripts, so it is refused.
+    if (["image/jpeg", "image/png", "image/webp", "image/gif"].includes(file.mimetype)) return cb(null, true);
+    cb(badRequest("Upload a JPG, PNG, WebP or GIF image"));
   },
 }).single("image");
 

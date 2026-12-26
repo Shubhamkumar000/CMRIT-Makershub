@@ -105,7 +105,7 @@ export default function BookPage() {
   return (
     <div className="min-h-screen bg-background">
       <PageHeader
-        title="Book the MakerSpace"
+        title="Book a slot"
         subtitle="Machines, rooms and equipment, by the hour"
         icon={CalendarClock}
         backTo="/"

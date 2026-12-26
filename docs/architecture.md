@@ -6,7 +6,7 @@
  Browser ──► Vercel (static React app) ──HTTPS/JSON──► Render (Express API) ──► MongoDB Atlas
                                                             │
                                                             ├──► Cloudinary (event images, resource files)
-                                                            └──► SMTP (password-reset emails)
+                                                            └──► SMTP (account, invitation and notice emails)
 ```
 
 - The web app is a static single-page app. Vercel serves `index.html` for every path (`vercel.json` rewrite) and React Router handles routing in the browser.
@@ -58,7 +58,7 @@ Every area (`auth`, `users`, `admin-users`, `bookings`, `events`, `inventory`, `
 
 1. `pino-http` logs the request (authorization headers and passwords are redacted).
 2. CORS, then helmet security headers.
-3. In production, rate limits: failed `/api/auth` attempts and overall `/api` traffic.
+3. Rate limits (every environment): failed logins per IP and email, email-sending requests, the public MSME form, and overall `/api` traffic.
 4. JSON body parsing (10 MB limit).
 5. The route: `authenticate` / `optionalAuthenticate`, then a role check (`requireAdmin`, `requireStudentOrMsme`), then `validateBody(schema)`, which replaces `req.body` with the parsed, typed value and drops unknown fields.
 6. Controller → service → model.

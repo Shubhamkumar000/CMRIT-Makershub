@@ -3,7 +3,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Archive, Building2, Check, Mail, MapPin, Phone, UserPlus, GraduationCap } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { timeAgo } from "@/lib/format";
+import { toast } from "@/hooks/use-toast";
+import { errorMessage, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { startupsAPI } from "../../api";
 import { can, useStartup } from "../context";
@@ -29,15 +30,21 @@ export function ConnectSection() {
       void queryClient.invalidateQueries({ queryKey: ["connect", ref] });
       refresh();
     },
+    onError: (error) => toast({ title: "Could not update", description: errorMessage(error), variant: "destructive" }),
   });
   const requests = (data?.requests ?? []).filter((r) => filter === "all" || r.status === filter);
-  const editable = can(role).isTeam;
+  // The admin can mark them too (the startups the admin listed may have no team on the platform).
+  const editable = can(role).isTeam || role === "admin";
 
   return (
     <div>
       <SectionHeader
         title="From the feed"
-        description="People who saw your startup on the feed and wrote to you. Reach out to them by phone or email."
+        description={
+          role === "admin"
+            ? "People who saw this startup on the feed and wrote to the founders. The team sees these too; mark them once someone has replied."
+            : "People who saw your startup on the feed and wrote to you. Reach out to them by phone or email."
+        }
       />
       <div className="mb-4 flex gap-1.5">
         {FILTERS.map((f) => (

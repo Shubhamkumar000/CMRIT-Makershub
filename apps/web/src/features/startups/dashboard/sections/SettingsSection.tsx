@@ -10,7 +10,7 @@ import { Panel, SectionHeader } from "./common";
 
 // For the founder: asking the incubation centre to discontinue the startup (the admin approves).
 export function SettingsSection() {
-  const { ref, startup, setStartup } = useStartup();
+  const { ref, startup, setStartup, role } = useStartup();
   const [reason, setReason] = useState("");
   const request = useMutation({
     mutationFn: () => startupsAPI.requestDiscontinue(ref, reason),
@@ -20,6 +20,11 @@ export function SettingsSection() {
     mutationFn: () => startupsAPI.cancelDiscontinue(ref),
     onSuccess: ({ startup: s }) => setStartup(s),
   });
+
+  // Opened by URL by someone else on the team: only the founder decides these.
+  if (role !== "founder") {
+    return <p className="py-10 text-center text-muted-foreground">Only the founder can change these settings.</p>;
+  }
 
   return (
     <div className="space-y-6">
@@ -53,6 +58,9 @@ export function SettingsSection() {
               onChange={(e) => setReason(e.target.value)}
               placeholder="Tell the incubation centre why…"
             />
+            {reason.trim().length < 10 && (
+              <p className="text-xs text-muted-foreground">Write at least a sentence (10 characters) to send it.</p>
+            )}
             {request.isError && <p className="text-sm text-destructive">{errorMessage(request.error)}</p>}
             <Button
               variant="destructive"

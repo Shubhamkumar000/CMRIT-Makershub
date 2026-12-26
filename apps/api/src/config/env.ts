@@ -2,10 +2,8 @@ import "dotenv/config";
 import { z } from "zod";
 
 // Values that have been published (old README/SETUP, git history) and must never be accepted.
-const KNOWN_WEAK_JWT_SECRETS = new Set(["your-super-secret-jwt-key-change-this-in-production"]);
 const KNOWN_WEAK_ADMIN_PASSWORDS = new Set(["REDACTED_PASSWORD"]);
 
-export const MIN_JWT_SECRET_LENGTH = 32;
 export const MIN_ADMIN_PASSWORD_LENGTH = 12;
 
 const optionalTrimmed = z
@@ -47,16 +45,7 @@ const envSchema = z
     // Optional DNS resolvers (e.g. "8.8.8.8,1.1.1.1") for networks whose DNS cannot resolve mongodb+srv records.
     DNS_SERVERS: commaList,
 
-    JWT_SECRET: z
-      .string({ error: "is required" })
-      .trim()
-      .min(1, "is required")
-      .refine((value) => value.length >= MIN_JWT_SECRET_LENGTH, {
-        message: `must be at least ${MIN_JWT_SECRET_LENGTH} characters (generate one with: openssl rand -base64 48)`,
-      })
-      .refine((value) => !KNOWN_WEAK_JWT_SECRETS.has(value), {
-        message: "is a publicly known placeholder. Generate a new one with: openssl rand -base64 48",
-      }),
+    // JWT_SECRET is no longer used (logins are server-side sessions, see docs/decisions/0005); it is ignored if set.
 
     ADMIN_USERNAME: optionalTrimmed,
     ADMIN_EMAIL: optionalTrimmed,
@@ -82,8 +71,13 @@ const envSchema = z
     EMAIL_TRANSPORT: z.enum(["smtp", "memory"]).default("smtp"),
 
     RATE_LIMIT_WINDOW_MS: positiveInt(15 * 60 * 1000),
-    RATE_LIMIT_MAX: positiveInt(300),
+    RATE_LIMIT_MAX: positiveInt(2000),
     AUTH_RATE_LIMIT_MAX: positiveInt(30),
+    // Register, forgot-password and resend-verification (they send email): requests per IP per window.
+    EMAIL_RATE_LIMIT_MAX: positiveInt(60),
+    // Proxies in front of the API that add X-Forwarded-For: 1 when the browser calls Render directly,
+    // 2 in production, where Vercel forwards /api/* to Render (so the visitor's own IP is used for limits).
+    TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(1),
     PUBLIC_FORM_RATE_LIMIT_MAX: positiveInt(5),
 
     CLOUDINARY_CLOUD_NAME: optionalTrimmed,
@@ -160,13 +154,13 @@ export function parseConfig(env: Record<string, string | undefined>) {
     logLevel: e.LOG_LEVEL ?? (e.NODE_ENV === "test" ? "silent" : e.NODE_ENV === "production" ? "info" : "debug"),
     mongodbUri: e.MONGODB_URI,
     dnsServers: e.DNS_SERVERS,
-    jwtSecret: e.JWT_SECRET,
     admin: Object.freeze({
       username: e.ADMIN_USERNAME ?? "admin",
       email: (e.ADMIN_EMAIL ?? "admin@cmrit.ac.in").toLowerCase(),
       password: e.ADMIN_PASSWORD,
     }),
     corsOrigins: e.CORS_ORIGINS,
+    trustProxyHops: e.TRUST_PROXY_HOPS,
     appUrl: (e.APP_URL ?? "http://localhost:8080").replace(/\/+$/, ""),
     sessionTtlMs: e.SESSION_TTL_DAYS * 24 * 60 * 60 * 1000,
     requireEmailVerification: e.REQUIRE_EMAIL_VERIFICATION === "true",
@@ -174,6 +168,7 @@ export function parseConfig(env: Record<string, string | undefined>) {
       windowMs: e.RATE_LIMIT_WINDOW_MS,
       max: e.RATE_LIMIT_MAX,
       authMax: e.AUTH_RATE_LIMIT_MAX,
+      emailMax: e.EMAIL_RATE_LIMIT_MAX,
       publicFormMax: e.PUBLIC_FORM_RATE_LIMIT_MAX,
     }),
     cloudinary:

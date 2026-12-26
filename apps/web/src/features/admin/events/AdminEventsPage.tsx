@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Pager } from "@/components/common/Pager";
 import { eventsAPI } from "@/features/events/api";
 import { eventWhen, phaseBadge } from "@/features/events/time";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
@@ -22,9 +23,10 @@ export default function AdminEventsPage() {
   const status = (TABS.find((t) => t.id === params.get("status"))?.id ?? "published") as EventStatus;
   const [search, setSearch] = useState("");
   const q = useDebouncedValue(search.trim(), 300);
+  const page = Math.max(1, Number(params.get("page")) || 1);
   const { data, isLoading } = useQuery({
-    queryKey: ["admin", "events", status, q],
-    queryFn: () => eventsAPI.adminList({ status, q: q || undefined, page: 1 }),
+    queryKey: ["admin", "events", status, q, page],
+    queryFn: () => eventsAPI.adminList({ status, q: q || undefined, page }),
     placeholderData: keepPreviousData,
   });
 
@@ -51,6 +53,7 @@ export default function AdminEventsPage() {
             <button
               key={t.id}
               onClick={() => setParams({ status: t.id }, { replace: true })}
+              aria-pressed={status === t.id}
               className={cn(
                 "rounded-lg px-3.5 py-1.5 text-sm font-semibold",
                 status === t.id ? "bg-card shadow-sm" : "text-muted-foreground",
@@ -66,7 +69,10 @@ export default function AdminEventsPage() {
             className="pl-9"
             placeholder="Search events"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              if (page > 1) setParams({ status }, { replace: true });
+            }}
           />
         </div>
       </div>
@@ -115,6 +121,14 @@ export default function AdminEventsPage() {
             );
           })}
         </div>
+      )}
+      {data && (
+        <Pager
+          page={page}
+          total={data.total}
+          pageSize={data.pageSize}
+          onPage={(p) => setParams({ status, page: String(p) }, { replace: true })}
+        />
       )}
     </div>
   );

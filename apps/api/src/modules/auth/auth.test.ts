@@ -109,6 +109,17 @@ describe("email verification", () => {
     const body = registrationFor("visitor");
     await ctx.api.post("/api/auth/register").send(body);
     const before = mailer.getOutbox().length;
+    // Straight after registering, the link just sent still works, so no second email (at most one a minute).
+    await ctx.api.post("/api/auth/resend-verification").send({ email: body.email });
+    expect(mailer.getOutbox().length).toBe(before);
+
+    // A couple of minutes later a new link is sent.
+    await ctx.db
+      .collection("users")
+      .updateOne(
+        { email: body.email },
+        { $set: { emailVerificationExpires: new Date(Date.now() + 24 * 60 * 60 * 1000 - 2 * 60 * 1000) } },
+      );
     const known = await ctx.api.post("/api/auth/resend-verification").send({ email: body.email });
     const unknown = await ctx.api.post("/api/auth/resend-verification").send({ email: uniqueEmail() });
     expect(known.body).toEqual(unknown.body);

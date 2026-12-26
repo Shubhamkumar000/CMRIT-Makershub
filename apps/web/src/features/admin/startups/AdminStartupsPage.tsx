@@ -3,6 +3,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { AlertCircle, Clock, Globe2, MessagesSquare, Plus, Rocket, Search } from "lucide-react";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { Pager } from "@/components/common/Pager";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { startupsAPI } from "@/features/startups/api";
@@ -34,7 +35,8 @@ export default function AdminStartupsPage() {
   const [search, setSearch] = useState("");
   const [adding, setAdding] = useState(false);
   const q = useDebouncedValue(search.trim(), 300);
-  const query = { status: status === "all" || attention ? undefined : status, attention, q: q || undefined, page: 1 };
+  const page = Math.max(1, Number(params.get("page")) || 1);
+  const query = { status: status === "all" || attention ? undefined : status, attention, q: q || undefined, page };
   const list = useQuery({
     queryKey: ["admin", "startups", query],
     queryFn: () => startupsAPI.list(query),
@@ -185,6 +187,18 @@ export default function AdminStartupsPage() {
             </Link>
           ))}
         </div>
+      )}
+      {data && (
+        <Pager
+          page={page}
+          total={data.total}
+          pageSize={data.pageSize}
+          onPage={(p) => {
+            const next = new URLSearchParams(params);
+            next.set("page", String(p));
+            setParams(next, { replace: true });
+          }}
+        />
       )}
     </div>
   );

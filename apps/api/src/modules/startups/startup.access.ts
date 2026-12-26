@@ -75,6 +75,12 @@ export function assertActive(startup: StartupDocument) {
   if (startup.status === "discontinued") throw forbidden("This startup has been discontinued");
 }
 
+// A discontinued startup's dashboard is read-only for its team; the incubation centre can still write (e.g. a
+// message about reactivating it).
+export function assertTeamCanWrite(access: { startup: StartupDocument; role: StartupViewerRole }) {
+  if (access.role !== "admin") assertActive(access.startup);
+}
+
 export const actorFor = (user: UserDocument, role: StartupViewerRole | ActorRole): Actor => ({
   userId: String(user._id),
   name: isAdmin(user) ? "Incubation centre" : user.name,

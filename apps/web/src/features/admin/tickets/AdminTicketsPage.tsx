@@ -2,7 +2,7 @@ import type { TicketStatus } from "@makershub/shared";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, MessageSquare, Search, Wrench } from "lucide-react";
 import { useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -94,7 +94,42 @@ export default function AdminTicketsPage() {
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-border bg-card">
+      {/* Phones: one tappable card per ticket. */}
+      <div className="space-y-2 md:hidden">
+        {tickets.isLoading ? (
+          <p className="py-10 text-center text-muted-foreground">Loading...</p>
+        ) : !data || data.tickets.length === 0 ? (
+          <p className="rounded-xl border border-dashed bg-card py-10 text-center text-muted-foreground">
+            No tickets here.
+          </p>
+        ) : (
+          data.tickets.map((ticket) => (
+            <Link
+              key={ticket.id}
+              to={`/admin/tickets/${ticket.id}`}
+              className="block rounded-xl border border-border bg-card p-3 active:bg-muted/50"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-xs text-muted-foreground">{ticket.reference}</p>
+                  <p className="font-medium text-foreground">{ticket.title}</p>
+                  <p className="text-xs text-muted-foreground">{whereOf(ticket)}</p>
+                </div>
+                <Badge variant="outline" className={TICKET_STATUS_STYLES[ticket.status].className}>
+                  {TICKET_STATUS_STYLES[ticket.status].label}
+                </Badge>
+              </div>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {ticket.reporter.name} · {timeAgo(ticket.updatedAt)}
+                {ticket.assignedTo ? ` · ${ticket.assignedTo}` : ""}
+                {ticket.commentCount > 0 ? ` · ${ticket.commentCount} replies` : ""}
+              </p>
+            </Link>
+          ))
+        )}
+      </div>
+
+      <div className="hidden overflow-hidden rounded-xl border border-border bg-card md:block">
         <Table>
           <TableHeader>
             <TableRow>

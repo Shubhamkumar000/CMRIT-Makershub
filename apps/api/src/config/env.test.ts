@@ -11,6 +11,8 @@ const valid: Record<string, string | undefined> = {
   // Use the defaults for these in this file.
   RATE_LIMIT_MAX: undefined,
   AUTH_RATE_LIMIT_MAX: undefined,
+  EMAIL_RATE_LIMIT_MAX: undefined,
+  TRUST_PROXY_HOPS: undefined,
   PUBLIC_FORM_RATE_LIMIT_MAX: undefined,
 };
 
@@ -36,14 +38,11 @@ describe("parseConfig", () => {
     expect(config.port).toBe(5000);
     expect(config.admin).toMatchObject({ username: "admin", email: "admin@cmrit.ac.in" });
     expect(config.cloudinary).toBeNull();
-    expect(config.rateLimit).toEqual({ windowMs: 900_000, max: 300, authMax: 30, publicFormMax: 5 });
+    expect(config.rateLimit).toEqual({ windowMs: 900_000, max: 2000, authMax: 30, emailMax: 60, publicFormMax: 5 });
   });
 
   it.each([
     [{ MONGODB_URI: undefined }, /MONGODB_URI is required/],
-    [{ JWT_SECRET: undefined }, /JWT_SECRET is required/],
-    [{ JWT_SECRET: "too-short" }, /JWT_SECRET must be at least 32/],
-    [{ JWT_SECRET: "your-super-secret-jwt-key-change-this-in-production" }, /publicly known placeholder/],
     [{ ADMIN_PASSWORD: undefined }, /ADMIN_PASSWORD is required/],
     [{ ADMIN_PASSWORD: "short" }, /ADMIN_PASSWORD must be at least 12/],
     [{ ADMIN_PASSWORD: "REDACTED_PASSWORD" }, /publicly known default/],

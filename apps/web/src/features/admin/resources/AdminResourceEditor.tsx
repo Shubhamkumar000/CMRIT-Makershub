@@ -288,11 +288,11 @@ export default function AdminResourceEditor() {
       </div>
       <div className="fixed inset-x-0 bottom-0 z-30 border-t lg:left-[232px] bg-background/95 px-4 py-3 backdrop-blur">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
-          <p className="truncate text-sm">
+          <p className="min-w-0 text-sm">
             {error ? (
               <span className="font-medium text-destructive">{error}</span>
             ) : (
-              <span className="text-muted-foreground">
+              <span className="hidden text-muted-foreground sm:inline">
                 Published resources are visible to everyone, no login needed.
               </span>
             )}

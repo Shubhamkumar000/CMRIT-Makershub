@@ -1,13 +1,16 @@
 import {
   bookingSettingsSchema,
   formatDateKey,
+  makerspaceDateKey,
   priceBooking,
   WEEKDAY_NAMES,
+  type BookingOnClosedDay,
   type BookingSettings,
 } from "@makershub/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BadgePercent, CalendarOff, Plus, Settings, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -23,6 +26,7 @@ export default function AdminSettingsPage() {
   const [form, setForm] = useState<BookingSettings | null>(null);
   const [discountText, setDiscountText] = useState("");
   const [newDate, setNewDate] = useState("");
+  const [affected, setAffected] = useState<BookingOnClosedDay[]>([]);
 
   useEffect(() => {
     if (current.data && !form) {
@@ -34,8 +38,9 @@ export default function AdminSettingsPage() {
   const save = useMutation({
     mutationFn: settingsAPI.updateBooking,
     onSuccess: (data) => {
-      queryClient.setQueryData(["settings", "booking"], data);
+      queryClient.setQueryData(["settings", "booking"], { settings: data.settings });
       setForm(data.settings);
+      setAffected(data.affectedBookings);
       toast({ title: "Settings saved", description: "Booking pages use them straight away." });
     },
     onError: (error) => toast({ title: "Could not save", description: errorMessage(error), variant: "destructive" }),
@@ -132,6 +137,7 @@ export default function AdminSettingsPage() {
               id="holiday"
               type="date"
               className="w-48"
+              min={makerspaceDateKey(new Date())}
               value={newDate}
               onChange={(e) => setNewDate(e.target.value)}
             />
@@ -161,14 +167,42 @@ export default function AdminSettingsPage() {
             <p className="mt-2 text-sm text-muted-foreground">No holidays added.</p>
           )}
           <p className="mt-2 text-xs text-muted-foreground">
-            Existing bookings on a newly closed day are kept; cancel them from Bookings if needed.
+            Changes apply when you press Save settings. Bookings already made on a day you close are kept, and you'll
+            see them here to cancel if needed.
           </p>
+          {affected.length > 0 && (
+            <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+              <p className="font-medium">
+                {affected.length === 1
+                  ? "1 booking is on a day you just closed."
+                  : `${affected.length} bookings are on days you just closed.`}{" "}
+                Open each one to cancel it; the member is notified with your reason.
+              </p>
+              <ul className="mt-2 space-y-1">
+                {affected.map((b) => (
+                  <li key={b.id}>
+                    <Link
+                      className="text-primary hover:underline"
+                      to={`/admin/bookings?q=${encodeURIComponent(b.invoiceNumber)}&state=any`}
+                    >
+                      {formatDateKey(b.date)} · {b.itemName} · {b.customerName} ({b.invoiceNumber})
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       </section>
 
-      <Button disabled={!parsed.success || save.isPending} onClick={() => parsed.success && save.mutate(parsed.data)}>
-        {save.isPending ? "Saving..." : "Save settings"}
-      </Button>
+      <div className="flex items-center gap-3">
+        <Button disabled={!parsed.success || save.isPending} onClick={() => parsed.success && save.mutate(parsed.data)}>
+          {save.isPending ? "Saving..." : "Save settings"}
+        </Button>
+        {current.data && JSON.stringify(candidate) !== JSON.stringify(current.data.settings) && (
+          <span className="text-sm font-medium text-amber-700">You have unsaved changes</span>
+        )}
+      </div>
     </div>
   );
 }

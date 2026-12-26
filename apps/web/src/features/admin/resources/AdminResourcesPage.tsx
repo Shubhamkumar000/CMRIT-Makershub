@@ -3,11 +3,13 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { BookOpen, Eye, EyeOff, ExternalLink, Pencil, Plus, Search, Star, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { Pager } from "@/components/common/Pager";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { resourcesAPI } from "@/features/resources/api";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
-import { timeAgo } from "@/lib/format";
+import { toast } from "@/hooks/use-toast";
+import { errorMessage, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const toInput = (r: ResourceView) => {
@@ -25,26 +27,42 @@ export default function AdminResourcesPage() {
     : undefined;
   const [search, setSearch] = useState("");
   const q = useDebouncedValue(search.trim(), 300);
+  const page = Math.max(1, Number(params.get("page")) || 1);
   const { data, isLoading } = useQuery({
-    queryKey: ["admin", "resources", status, category, q],
-    queryFn: () => resourcesAPI.adminList({ status, category, q: q || undefined }),
+    queryKey: ["admin", "resources", status, category, q, page],
+    queryFn: () => resourcesAPI.adminList({ status, category, q: q || undefined, page }),
     placeholderData: keepPreviousData,
   });
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["admin", "resources"] });
+  const failed = (error: unknown) =>
+    toast({ title: "Could not save", description: errorMessage(error), variant: "destructive" });
   const toggle = useMutation({
     mutationFn: (r: ResourceView) =>
       resourcesAPI.update(r.id, { ...toInput(r), status: r.status === "Published" ? "Draft" : "Published" }),
-    onSuccess: refresh,
+    onSuccess: (r) => {
+      void refresh();
+      toast({ title: r.status === "Published" ? "Published" : "Taken down" });
+    },
+    onError: failed,
   });
   const feature = useMutation({
     mutationFn: (r: ResourceView) => resourcesAPI.update(r.id, { ...toInput(r), featured: !r.featured }),
     onSuccess: refresh,
+    onError: failed,
   });
-  const remove = useMutation({ mutationFn: (r: ResourceView) => resourcesAPI.remove(r.id), onSuccess: refresh });
+  const remove = useMutation({
+    mutationFn: (r: ResourceView) => resourcesAPI.remove(r.id),
+    onSuccess: () => {
+      void refresh();
+      toast({ title: "Resource deleted" });
+    },
+    onError: failed,
+  });
   const setParam = (key: string, value?: string) => {
     const next = new URLSearchParams(params);
     if (value) next.set(key, value);
     else next.delete(key);
+    if (key !== "page") next.delete("page");
     setParams(next, { replace: true });
   };
 
@@ -108,10 +126,13 @@ export default function AdminResourcesPage() {
         <div className="overflow-hidden rounded-2xl border bg-card">
           <ul className="divide-y">
             {data!.resources.map((r) => (
-              <li key={r.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
-                <div className="min-w-0 flex-1">
+              <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3">
+                <div className="min-w-0 flex-1 basis-full sm:basis-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Link to={`/admin/resources/${r.id}`} className="truncate font-semibold hover:text-primary">
+                    <Link
+                      to={`/admin/resources/${r.id}`}
+                      className="line-clamp-2 font-semibold hover:text-primary sm:truncate"
+                    >
                       {r.title}
                     </Link>
                     <span
@@ -170,6 +191,9 @@ export default function AdminResourcesPage() {
             ))}
           </ul>
         </div>
+      )}
+      {data && (
+        <Pager page={page} total={data.total} pageSize={data.pageSize} onPage={(p) => setParam("page", String(p))} />
       )}
     </div>
   );

@@ -27,6 +27,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/hooks/use-toast";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -160,11 +161,15 @@ export default function AdminEventEditor() {
       return publish && saved.status !== "published" ? (await eventsAPI.setStatus(id!, "published")).event : saved;
     },
     onSuccess: done,
-    onError: (err) => setError(errorMessage(err)),
+    onError: (err) => {
+      setError(errorMessage(err));
+      toast({ title: "Not saved yet", description: errorMessage(err), variant: "destructive" });
+    },
   });
   const status = useMutation({
     mutationFn: (next: EventView["status"]) => eventsAPI.setStatus(id!, next),
     onSuccess: ({ event: saved }) => done(saved),
+    onError: (err) => toast({ title: "Could not change it", description: errorMessage(err), variant: "destructive" }),
   });
 
   const upload = async (files: FileList | null, kind: "poster" | "photos") => {
@@ -191,7 +196,11 @@ export default function AdminEventEditor() {
     startsAt: toInput(form).startsAt || new Date().toISOString(),
     endsAt: toInput(form).endsAt || new Date().toISOString(),
   } as EventView;
-  const badge = event ? phaseBadge({ ...event, ...preview }) : phaseBadge(preview);
+  const badge = !form.startDate
+    ? { label: "Set the dates", className: "bg-white/90 text-muted-foreground" }
+    : event
+      ? phaseBadge({ ...event, ...preview })
+      : phaseBadge(preview);
 
   return (
     <div className="space-y-5 pb-24">
@@ -505,19 +514,21 @@ export default function AdminEventEditor() {
 
       <div className="fixed inset-x-0 bottom-0 z-30 border-t lg:left-[232px] bg-background/95 px-4 py-3 shadow-[0_-8px_24px_rgba(0,0,0,0.08)] backdrop-blur">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
-          <p className="truncate text-sm">
+          <p className="min-w-0 text-sm">
             {error ? (
               <span className="font-medium text-destructive">{error}</span>
             ) : (
-              <span className="text-muted-foreground">
-                Changes appear on the home page as soon as you save a published event.
+              <span className="hidden text-muted-foreground sm:inline">
+                {event?.status === "archived"
+                  ? "This event is archived: it isn't on the home page."
+                  : "Changes appear on the home page as soon as you save a published event."}
               </span>
             )}
           </p>
           <div className="flex shrink-0 gap-2">
             {(isNew || event?.status !== "published") && (
               <Button variant="outline" onClick={() => save.mutate(false)} disabled={save.isPending}>
-                <Save size={16} /> Save draft
+                <Save size={16} /> {event?.status === "archived" ? "Save" : "Save draft"}
               </Button>
             )}
             <Button onClick={() => save.mutate(true)} disabled={save.isPending}>
@@ -528,7 +539,11 @@ export default function AdminEventEditor() {
               ) : (
                 <Send size={16} />
               )}
-              {event?.status === "published" ? "Save changes" : "Publish"}
+              {event?.status === "published"
+                ? "Save changes"
+                : event?.status === "archived"
+                  ? "Publish again"
+                  : "Publish"}
             </Button>
           </div>
         </div>

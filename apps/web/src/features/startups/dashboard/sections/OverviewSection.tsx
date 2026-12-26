@@ -161,7 +161,7 @@ export function OverviewSection() {
         </div>
 
         <div className="space-y-6">
-          {steps.some((s) => !s.done) && (
+          {role !== "admin" && steps.some((s) => !s.done) && (
             <Panel>
               <h2 className="font-bold">Getting started</h2>
               <ul className="mt-3 space-y-1">

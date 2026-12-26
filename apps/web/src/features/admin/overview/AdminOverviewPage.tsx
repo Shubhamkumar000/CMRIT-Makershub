@@ -1,4 +1,4 @@
-import type { MeetingView } from "@makershub/shared";
+import { makerspaceDateKey, type MeetingView } from "@makershub/shared";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
@@ -17,6 +17,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Link } from "react-router-dom";
+import { Button } from "@/components/ui/button";
 import { MeetingCard } from "@/features/meetings/components/MeetingCard";
 import { eventWhen } from "@/features/events/time";
 import { apiRequest } from "@/lib/http";
@@ -38,21 +39,33 @@ type Overview = {
   meetings: MeetingView[];
 };
 
-type Todo = { count: number; label: string; to: string; icon: LucideIcon; tone: string };
+// `label` is plural; `one` is the wording for a count of 1.
+type Todo = { count: number; label: string; one: string; to: string; icon: LucideIcon; tone: string };
 
 // The admin's home: everything that needs attention today, across modules.
 export default function AdminOverviewPage() {
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["admin", "overview"],
     queryFn: (): Promise<Overview> => apiRequest("/admin/overview"),
     refetchInterval: 60_000,
   });
+  if (isError && !data) {
+    return (
+      <div className="space-y-3 py-16 text-center">
+        <p className="text-muted-foreground">The overview couldn't be loaded. The server may be waking up.</p>
+        <Button variant="outline" onClick={() => void refetch()}>
+          Try again
+        </Button>
+      </div>
+    );
+  }
   if (isLoading || !data) return <p className="py-16 text-center text-muted-foreground">Loading…</p>;
 
   const todos: Todo[] = [
     {
       count: data.applications.new,
       label: "new applications to review",
+      one: "new application to review",
       to: "/admin/applications?status=submitted",
       icon: FileStack,
       tone: "text-sky-600 bg-sky-50",
@@ -60,6 +73,7 @@ export default function AdminOverviewPage() {
     {
       count: data.startups.feedPending,
       label: "startups waiting for feed approval",
+      one: "startup waiting for feed approval",
       to: "/admin/startups?attention=feed_pending",
       icon: Globe2,
       tone: "text-violet-600 bg-violet-50",
@@ -67,6 +81,7 @@ export default function AdminOverviewPage() {
     {
       count: data.startups.unread,
       label: "startups with unread messages",
+      one: "startup with unread messages",
       to: "/admin/startups?attention=unread",
       icon: MessagesSquare,
       tone: "text-primary bg-primary/10",
@@ -74,6 +89,7 @@ export default function AdminOverviewPage() {
     {
       count: data.startups.discontinueRequests,
       label: "requests to discontinue a startup",
+      one: "request to discontinue a startup",
       to: "/admin/startups?attention=discontinue_requested",
       icon: Rocket,
       tone: "text-rose-600 bg-rose-50",
@@ -81,27 +97,39 @@ export default function AdminOverviewPage() {
     {
       count: data.msme.new,
       label: "new MSME requests to connect",
-      to: "/admin/msme?tab=requests",
+      one: "new MSME request to connect",
+      to: "/admin/msme?tab=requests&status=new",
       icon: Inbox,
       tone: "text-amber-600 bg-amber-50",
     },
     {
+      count: data.msme.inDiscussion,
+      label: "MSME requests in discussion (onboard or decline)",
+      one: "MSME request in discussion (onboard or decline)",
+      to: "/admin/msme?tab=requests&status=in_discussion",
+      icon: Inbox,
+      tone: "text-sky-600 bg-sky-50",
+    },
+    {
       count: data.msme.supportWaiting,
       label: "MSME support requests waiting for approval",
-      to: "/admin/msme?tab=support",
+      one: "MSME support request waiting for approval",
+      to: "/admin/msme?tab=support&status=requested",
       icon: PackageCheck,
       tone: "text-emerald-600 bg-emerald-50",
     },
     {
       count: data.msme.unread,
       label: "MSME partners with unread messages",
-      to: "/admin/msme?tab=partners",
+      one: "MSME partner with unread messages",
+      to: "/admin/msme?tab=partners&status=all",
       icon: Building2,
       tone: "text-primary bg-primary/10",
     },
     {
       count: data.tickets.open,
       label: "open tickets",
+      one: "open ticket",
       to: "/admin/tickets",
       icon: Wrench,
       tone: "text-orange-600 bg-orange-50",
@@ -109,6 +137,7 @@ export default function AdminOverviewPage() {
     {
       count: data.startups.updatesOverdue,
       label: "startups with an overdue weekly update",
+      one: "startup with an overdue weekly update",
       to: "/admin/startups?attention=update_overdue",
       icon: PencilLine,
       tone: "text-slate-600 bg-slate-100",
@@ -116,6 +145,7 @@ export default function AdminOverviewPage() {
     {
       count: data.events.drafts,
       label: "event drafts not published",
+      one: "event draft not published",
       to: "/admin/events?status=draft",
       icon: CalendarRange,
       tone: "text-slate-600 bg-slate-100",
@@ -126,7 +156,11 @@ export default function AdminOverviewPage() {
     { label: "Open applications", value: data.applications.open, to: "/admin/applications" },
     { label: "Startups incubating", value: data.startups.active, to: "/admin/startups" },
     { label: "MSME partners", value: data.msme.active, to: "/admin/msme?tab=partners" },
-    { label: "Bookings today", value: data.bookings.today, to: "/admin/bookings" },
+    {
+      label: "Bookings today",
+      value: data.bookings.today,
+      to: `/admin/bookings?from=${makerspaceDateKey(new Date())}&to=${makerspaceDateKey(new Date())}&state=any`,
+    },
   ];
 
   return (
@@ -161,7 +195,8 @@ export default function AdminOverviewPage() {
                       <t.icon size={18} />
                     </span>
                     <span className="flex-1 text-sm">
-                      <span className="text-lg font-bold tabular-nums">{t.count}</span> {t.label}
+                      <span className="text-lg font-bold tabular-nums">{t.count}</span>{" "}
+                      {t.count === 1 ? t.one : t.label}
                     </span>
                     <ArrowRight size={16} className="text-muted-foreground" />
                   </Link>

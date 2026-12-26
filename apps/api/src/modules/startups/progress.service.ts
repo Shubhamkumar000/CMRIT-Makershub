@@ -30,6 +30,7 @@ import {
   storedActor,
   toActor,
   type StartupAccess,
+  assertTeamCanWrite,
 } from "./startup.access.js";
 import { BudgetEntryModel, MilestoneModel, ProgressUpdateModel, StartupMessageModel } from "./startup-records.model.js";
 import type { StartupDocument } from "./startup.model.js";
@@ -152,6 +153,7 @@ export async function editUpdate(access: StartupAccess, id: string, input: Progr
 }
 
 export async function commentOnUpdate(access: StartupAccess, id: string, body: string) {
+  assertTeamCanWrite(access);
   const { startup, user, role } = access;
   const update = await findUpdate(startup, id);
   update.comments.push({ author: storedActor(actorFor(user, role)), body });
@@ -210,7 +212,9 @@ export async function saveMilestone(access: StartupAccess, input: MilestoneInput
   return toMilestoneView(milestone);
 }
 
-export async function deleteMilestone({ startup }: StartupAccess, id: string) {
+export async function deleteMilestone(access: StartupAccess, id: string) {
+  assertTeamCanWrite(access);
+  const { startup } = access;
   const result = Types.ObjectId.isValid(id)
     ? await MilestoneModel.deleteOne({ _id: id, startupId: startup._id })
     : null;
@@ -266,6 +270,10 @@ export async function getBudget({
 
 export async function saveBudgetEntry(access: StartupAccess, input: BudgetEntryInput, id?: string) {
   assertActive(access.startup);
+  // A record of money that has moved: not a future date.
+  if (input.date > makerspaceDateKey(now())) {
+    throw validationFailed([{ path: "date", msg: "The date can't be in the future" }]);
+  }
   if (input.receiptUrl && !isOwnStoredFileUrl(input.receiptUrl)) {
     throw validationFailed([{ path: "receiptUrl", msg: "Upload the receipt from this page" }]);
   }
@@ -280,7 +288,9 @@ export async function saveBudgetEntry(access: StartupAccess, input: BudgetEntryI
   return toBudgetView(entry);
 }
 
-export async function deleteBudgetEntry({ startup }: StartupAccess, id: string) {
+export async function deleteBudgetEntry(access: StartupAccess, id: string) {
+  assertTeamCanWrite(access);
+  const { startup } = access;
   const result = Types.ObjectId.isValid(id)
     ? await BudgetEntryModel.deleteOne({ _id: id, startupId: startup._id })
     : null;
@@ -318,6 +328,7 @@ export async function listMessages(access: StartupAccess, before?: string) {
 }
 
 export async function sendMessage(access: StartupAccess, body: string) {
+  assertTeamCanWrite(access);
   const { startup, user, role } = access;
   const side = sideOf(access);
   const message = await StartupMessageModel.create({

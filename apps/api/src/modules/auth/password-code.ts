@@ -6,10 +6,15 @@ import { UserModel, type UserDocument } from "../users/user.model.js";
 
 const CODE_TTL_MS = 15 * 60 * 1000;
 const MAX_ATTEMPTS = 5;
+const RESEND_AFTER_MS = 60 * 1000;
 const INVALID_CODE_MESSAGE = "Invalid or expired code";
 
 // Creates a one-time 6-digit code (stored hashed) and emails it. Used for password reset and change.
 export async function issuePasswordCode(user: UserDocument, purpose: "reset" | "change") {
+  // At most one email a minute per account: the code sent a moment ago is still valid.
+  if (user.resetPasswordExpires && user.resetPasswordExpires.getTime() - CODE_TTL_MS > Date.now() - RESEND_AFTER_MS) {
+    return true;
+  }
   const code = randomSixDigitCode();
   user.resetPasswordToken = sha256Hex(code);
   user.resetPasswordExpires = new Date(Date.now() + CODE_TTL_MS);

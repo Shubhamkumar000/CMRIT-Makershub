@@ -19,7 +19,7 @@ import { nextSequence, padNumber } from "../../lib/sequence.js";
 import { isOwnStoredFileUrl } from "../../lib/storage.js";
 import { BookingModel } from "../bookings/booking.model.js";
 import { InventoryModel } from "../inventory/inventory.model.js";
-import { withAncestors } from "../inventory/inventory.service.js";
+import { withAncestors, withDescendants } from "../inventory/inventory.service.js";
 import * as notifications from "../notifications/notification.service.js";
 import { isAdmin, type UserDocument } from "../users/user.model.js";
 import { TicketModel, type Ticket, type TicketDocument } from "./ticket.model.js";
@@ -60,7 +60,9 @@ export async function closeStaleTickets() {
 
 export async function createTicket(user: UserDocument, input: CreateTicketInput) {
   const item = input.itemId
-    ? await InventoryModel.findOne({ _id: input.itemId, status: "active" }).select("name category location")
+    ? await InventoryModel.findOne({ _id: input.itemId, status: "active", reportable: { $ne: false } }).select(
+        "name category location",
+      )
     : null;
   if (input.itemId && !item) throw validationFailed([{ path: "itemId", msg: "Pick an item from the list" }]);
   if (input.photos.some((url) => !isOwnStoredFileUrl(url))) {
@@ -128,8 +130,9 @@ export async function listTicketsForAdmin(query: AdminTicketsQuery) {
   }
   const filter = conditions.length > 0 ? { $and: conditions } : {};
   const [tickets, total, counts] = await Promise.all([
+    // Latest activity first, so a reply or a reopen on an older ticket comes back to the top.
     TicketModel.find(filter)
-      .sort({ createdAt: -1 })
+      .sort({ updatedAt: -1 })
       .skip((query.page - 1) * ADMIN_TICKETS_PAGE_SIZE)
       .limit(ADMIN_TICKETS_PAGE_SIZE),
     TicketModel.countDocuments(filter),
@@ -245,12 +248,15 @@ export async function deleteTicket(id: string) {
   if (!ticket) throw notFound("Ticket not found");
 }
 
-// Confirmed bookings over the next hours that use the broken item, or the room or item it sits inside.
-// For example, a broken projector inside "Seminar Room A" affects the bookings of Seminar Room A.
+// Confirmed bookings over the next hours that use the broken item, the room or item it sits inside, or anything
+// inside it. A broken projector inside "Seminar Room A" affects the room's bookings; a power cut in the
+// "Electronics Lab" affects the bookings of every machine in the lab.
 export async function getTicketImpact(id: string, horizonHours = IMPACT_HORIZON_HOURS): Promise<TicketImpact> {
   const ticket = Types.ObjectId.isValid(id) ? await TicketModel.findById(id).select("item") : null;
   if (!ticket) throw notFound("Ticket not found");
-  const affectedItems = ticket.item?.id ? await withAncestors(ticket.item.id) : [];
+  const affectedItems = ticket.item?.id
+    ? [...(await withAncestors(ticket.item.id)), ...(await withDescendants(ticket.item.id))]
+    : [];
   if (affectedItems.length === 0) return { horizonHours, affectedItems: [], bookings: [] };
 
   const at = now();
@@ -272,6 +278,7 @@ export async function getTicketImpact(id: string, horizonHours = IMPACT_HORIZON_
       itemId: String(booking.item.id),
       itemName: booking.item.name,
       customerName: booking.customer.name,
+      customerPhone: booking.customer.phone ?? "",
       startsAt: booking.startsAt!.toISOString(),
       endsAt: booking.endsAt!.toISOString(),
     })),

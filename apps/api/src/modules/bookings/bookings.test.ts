@@ -252,6 +252,11 @@ describe("one booking per person per slot", () => {
     expect(
       day.body.availability.slots.filter((s: { mine: boolean }) => s.mine).map((s: { start: string }) => s.start),
     ).toEqual(["13:00", "14:00", "15:00"]);
+    // The slots held on the printer say so, instead of "Your booking" on the laser's page.
+    const heldElsewhere = day.body.availability.slots
+      .filter((s: { mineElsewhere: string | null }) => s.mineElsewhere)
+      .map((s: { start: string; mineElsewhere: string }) => `${s.start} ${s.mineElsewhere}`);
+    expect(heldElsewhere).toEqual(["13:00 3D printer", "14:00 3D printer"]);
   });
 
   it("lets only one of two simultaneous requests from the same person through", async () => {
@@ -389,6 +394,30 @@ describe("states over time and the catalogue's free-now count", () => {
 });
 
 describe("admin", () => {
+  it("can't record a cancelled booking as paid", async () => {
+    const item = await addItem(admin, { quantity: 2 });
+    const member = await registerStudent(ctx);
+    const booking = (await book(member.agent, { itemId: item.id, date: "2026-12-30", slots: ["15:00"] })).body.booking;
+    await admin.agent.post(`/api/bookings/${booking.id}/cancel`).send({ reason: "Maintenance" });
+    const paid = await admin.agent.patch(`/api/bookings/${booking.id}/payment`).send({ paymentStatus: "paid" });
+    expect(paid.status).toBe(409);
+    const refunded = await admin.agent.patch(`/api/bookings/${booking.id}/payment`).send({ paymentStatus: "refunded" });
+    expect(refunded.body.booking.paymentStatus).toBe("refunded");
+  });
+
+  it("is shown the bookings on a day it has just closed", async () => {
+    const item = await addItem(admin, { quantity: 2 });
+    const member = await registerStudent(ctx, { name: "Ben Thomas" });
+    const booking = (await book(member.agent, { itemId: item.id, date: "2027-01-01", slots: ["09:00"] })).body.booking;
+    const res = await setDiscount(0, { closedDates: ["2027-01-01"] });
+    expect(res.body.affectedBookings).toContainEqual(
+      expect.objectContaining({ id: booking.id, date: "2027-01-01", customerName: "Ben Thomas" }),
+    );
+    // Saving again with the day already closed doesn't list it a second time.
+    expect((await setDiscount(0, { closedDates: ["2027-01-01"] })).body.affectedBookings).toEqual([]);
+    await setDiscount(0);
+  });
+
   it("lists bookings with filters and records payment at the accounts section", async () => {
     const item = await addItem(admin, { name: "Soldering station", quantity: 4 });
     const member = await registerMember(ctx, "visitor", { name: "Zara Khan" });

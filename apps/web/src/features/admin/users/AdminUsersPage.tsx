@@ -86,13 +86,18 @@ export default function AdminUsersPage() {
 
   const loadMore = async () => {
     if (!nextCursor) return;
+    // If the search or filters change meanwhile, this older page is dropped.
+    const id = requestId.current;
     setLoading(true);
     try {
       const page = await adminUsersAPI.list(buildQuery(nextCursor));
+      if (id !== requestId.current) return;
       setUsers((current) => [...current, ...page.users]);
       setNextCursor(page.nextCursor);
+    } catch (error) {
+      toast({ title: error instanceof Error ? error.message : "Could not load more", variant: "destructive" });
     } finally {
-      setLoading(false);
+      if (id === requestId.current) setLoading(false);
     }
   };
 

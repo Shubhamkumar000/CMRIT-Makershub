@@ -1,6 +1,7 @@
 import { ArrowLeft, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
+import { useBack } from "@/hooks/useBack";
 
 type PageHeaderProps = {
   title: string;
@@ -15,6 +16,7 @@ type PageHeaderProps = {
 // The coloured bar at the top of member pages.
 export function PageHeader({ title, subtitle, icon: Icon, backTo, actions, width = "wide" }: PageHeaderProps) {
   const navigate = useNavigate();
+  const goBack = useBack("/");
   return (
     <header className="bg-primary text-primary-foreground">
       <div
@@ -22,7 +24,7 @@ export function PageHeader({ title, subtitle, icon: Icon, backTo, actions, width
       >
         <div className="flex min-w-0 items-center gap-3">
           <button
-            onClick={() => (backTo ? navigate(backTo) : navigate(-1))}
+            onClick={() => (backTo ? navigate(backTo) : goBack())}
             className="shrink-0 rounded p-1 hover:bg-white/10"
             aria-label="Back"
           >

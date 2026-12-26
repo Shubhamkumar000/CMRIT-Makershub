@@ -65,7 +65,10 @@ export const msmeAPI = {
       `/msme/applications?${toQueryString(Object.fromEntries(Object.entries(query).map(([k, v]) => [k, v?.toString()])))}`,
     ),
   application: (id: string): Promise<{ application: MsmeApplicationView }> => apiRequest(`/msme/applications/${id}`),
-  act: (id: string, action: MsmeApplicationAction): Promise<{ application: MsmeApplicationView }> =>
+  act: (
+    id: string,
+    action: MsmeApplicationAction,
+  ): Promise<{ application: MsmeApplicationView; inviteLink: string | null }> =>
     send(`/msme/applications/${id}/actions`, "POST", action),
   businesses: (params: { q?: string; status?: string }): Promise<{ businesses: BusinessView[] }> =>
     apiRequest(`/msme/businesses?${toQueryString(params)}`),

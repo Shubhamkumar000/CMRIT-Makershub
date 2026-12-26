@@ -22,6 +22,7 @@ export const TEST_ENV: Record<string, string> = {
   // Rate limits apply in every environment; keep them out of the way except in tests that check them.
   RATE_LIMIT_MAX: "100000",
   AUTH_RATE_LIMIT_MAX: "100000",
+  EMAIL_RATE_LIMIT_MAX: "100000",
   PUBLIC_FORM_RATE_LIMIT_MAX: "100000",
   // Never reach real third-party services from tests (dotenv does not override values that are set).
   CLOUDINARY_CLOUD_NAME: "",

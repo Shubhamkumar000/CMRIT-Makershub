@@ -360,7 +360,8 @@ startupRouter.patch(
   "/:ref/connect/:id",
   authenticate,
   validateBody(connectStatusSchema),
-  on(TEAM, async (access, req, res) => {
+  // The admin too: the startups the admin listed (faculty startups) may have no team to answer.
+  on(TEAM_AND_ADMIN, async (access, req, res) => {
     res.json({ request: await feed.setConnectStatus(access, req.params.id, req.body.status) });
   }),
 );

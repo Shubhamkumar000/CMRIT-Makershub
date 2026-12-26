@@ -92,11 +92,37 @@ export async function listEventsForAdmin(query: AdminEventsQuery) {
   const filter: QueryFilter<Event> = {};
   if (query.status) filter.status = query.status;
   if (query.q) filter.$or = [{ title: containsInsensitive(query.q) }, { venue: containsInsensitive(query.q) }];
+  // Published: the home page's order (on now and upcoming soonest first, then ended most recent first).
+  // Drafts: soonest first. Archive: most recent first.
+  const at = now();
+  const order =
+    query.status === "archived"
+      ? [{ $sort: { startsAt: -1 as const } }]
+      : query.status === "draft"
+        ? [{ $sort: { startsAt: 1 as const } }]
+        : [
+            {
+              $addFields: {
+                _ended: { $lt: ["$endsAt", at] },
+                _order: {
+                  $cond: [
+                    { $lt: ["$endsAt", at] },
+                    { $subtract: [0, { $toLong: "$startsAt" }] },
+                    { $toLong: "$startsAt" },
+                  ],
+                },
+              },
+            },
+            { $sort: { _ended: 1 as const, _order: 1 as const } },
+          ];
   const [events, total, counts] = await Promise.all([
-    EventModel.find(filter)
-      .sort({ startsAt: -1 })
-      .skip((query.page - 1) * ADMIN_EVENTS_PAGE_SIZE)
-      .limit(ADMIN_EVENTS_PAGE_SIZE),
+    EventModel.aggregate([
+      { $match: filter },
+      ...order,
+      { $skip: (query.page - 1) * ADMIN_EVENTS_PAGE_SIZE },
+      { $limit: ADMIN_EVENTS_PAGE_SIZE },
+      { $project: { _ended: 0, _order: 0 } },
+    ]).then((rows) => rows.map((row) => EventModel.hydrate(row))),
     EventModel.countDocuments(filter),
     EventModel.aggregate<{ _id: EventStatus; count: number }>([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
   ]);

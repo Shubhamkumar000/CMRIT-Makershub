@@ -205,4 +205,43 @@ describe("impact on bookings", () => {
     ]);
     expect((await student.agent.get(`/api/tickets/${ticket.id}/impact`)).status).toBe(403);
   });
+
+  it("counts the bookings of machines inside a room when the room itself has a problem", async () => {
+    const lab = await addItem(admin, {
+      name: "Electronics Lab",
+      category: "Rooms",
+      bookable: false,
+      pricePerHour: null,
+    });
+    const station = await addItem(admin, { name: "Soldering station", category: "Tools", parentId: lab.id });
+    const maker = await registerStudent(ctx, { name: "Lab User" });
+    await maker.agent.post("/api/bookings").send({ itemId: station.id, date: "2026-12-28", slots: ["14:00"] });
+
+    const ticket = (await raise(student.agent, { ...issue, title: "Lab power is out", itemId: lab.id })).body.ticket;
+    const res = await admin.agent.get(`/api/tickets/${ticket.id}/impact`);
+    expect(res.body.impact.affectedItems.map((i: { name: string }) => i.name)).toEqual([
+      "Electronics Lab",
+      "Soldering station",
+    ]);
+    expect(res.body.impact.bookings).toEqual([
+      expect.objectContaining({ itemName: "Soldering station", customerName: "Lab User" }),
+    ]);
+  });
+});
+
+describe("small rules", () => {
+  it("refuses items that are hidden from reporting, and lets the admin send just a note", async () => {
+    const hidden = await addItem(admin, {
+      name: "Hidden switchboard",
+      bookable: false,
+      reportable: false,
+      pricePerHour: null,
+    });
+    expect((await raise(student.agent, { ...issue, itemId: hidden.id })).status).toBe(400);
+
+    const ticket = (await raise(student.agent, { ...issue, location: "Library" })).body.ticket;
+    const noted = await admin.agent.patch(`/api/tickets/${ticket.id}`).send({ note: "Looking into it" });
+    expect(noted.status).toBe(200);
+    expect(noted.body.ticket.comments.at(-1).body).toBe("Looking into it");
+  });
 });

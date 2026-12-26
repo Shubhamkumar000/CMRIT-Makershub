@@ -74,6 +74,13 @@ const eventRules = <T extends { startsAt?: string; endsAt?: string; registration
   if (value.startsAt && value.endsAt && new Date(value.endsAt) < new Date(value.startsAt)) {
     ctx.addIssue({ code: "custom", path: ["endsAt"], message: "The event must end after it starts" });
   }
+  if (value.registrationDeadline && value.endsAt && new Date(value.registrationDeadline) > new Date(value.endsAt)) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["registrationDeadline"],
+      message: "Registration must close before the event ends",
+    });
+  }
 };
 
 export const eventSchema = z.object(eventFields).superRefine(eventRules);
@@ -102,7 +109,9 @@ export const eventPhaseOf = (event: { startsAt: string; endsAt: string }, now = 
 export const isRegistrationOpen = (
   event: { registrationUrl: string; registrationDeadline: string; endsAt: string },
   now = Date.now(),
-) => Boolean(event.registrationUrl) && now <= new Date(event.registrationDeadline || event.endsAt).getTime();
+) =>
+  Boolean(event.registrationUrl) &&
+  now <= Math.min(new Date(event.registrationDeadline || event.endsAt).getTime(), new Date(event.endsAt).getTime());
 
 export type EventView = EventInput & {
   id: string;

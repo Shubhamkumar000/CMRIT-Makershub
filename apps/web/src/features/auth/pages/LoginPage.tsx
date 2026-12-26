@@ -23,15 +23,18 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, isLoading } = useAuth();
-  const [mode, setMode] = useState<Mode>("login");
-  const [registeredEmail, setRegisteredEmail] = useState<string | null>(null);
+  const [mode, setMode] = useState<Mode>(
+    new URLSearchParams(location.search).get("mode") === "register" ? "register" : "login",
+  );
+  const [registered, setRegistered] = useState<{ email: string; emailSent: boolean } | null>(null);
+  const [loginEmail, setLoginEmail] = useState("");
   const from = (location.state as { from?: string } | null)?.from;
 
   // Already logged in: go where they were heading, or to their dashboard.
   useEffect(() => {
     if (!isLoading && user) {
       if (isAdminUser(user)) navigate("/admin", { replace: true });
-      else if (!user.profileComplete) navigate("/complete-profile", { replace: true });
+      else if (!user.profileComplete) navigate("/complete-profile", { replace: true, state: { from } });
       else navigate(from ?? dashboardPathFor(user), { replace: true });
     }
   }, [isLoading, user, from, navigate]);
@@ -46,11 +49,13 @@ export default function LoginPage() {
           <ArrowLeft size={16} /> Back to Home
         </button>
 
-        {registeredEmail ? (
+        {registered ? (
           <RegisteredNotice
-            email={registeredEmail}
+            email={registered.email}
+            emailSent={registered.emailSent}
             onContinue={() => {
-              setRegisteredEmail(null);
+              setLoginEmail(registered.email);
+              setRegistered(null);
               setMode("login");
             }}
           />
@@ -67,7 +72,11 @@ export default function LoginPage() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              {mode === "login" ? <LoginForm /> : <RegisterForm onRegistered={setRegisteredEmail} />}
+              {mode === "login" ? (
+                <LoginForm initialEmail={loginEmail} />
+              ) : (
+                <RegisterForm onRegistered={setRegistered} />
+              )}
               <p className="text-center text-sm text-muted-foreground mt-6">
                 {mode === "login" ? "New here?" : "Already have an account?"}{" "}
                 <button
@@ -85,9 +94,9 @@ export default function LoginPage() {
   );
 }
 
-function LoginForm() {
+function LoginForm({ initialEmail }: { initialEmail: string }) {
   const { login } = useAuth();
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [unverified, setUnverified] = useState(false);
@@ -107,54 +116,63 @@ function LoginForm() {
     }
   };
 
-  const resend = async () => {
-    const { message } = await authAPI.resendVerification(email);
-    toast({ title: "Verification email", description: message });
-  };
+  const resend = () => resendVerification(email);
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <FormField id="login-email" label="Email">
-        <Input
-          id="login-email"
-          type="email"
-          autoComplete="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-        />
-      </FormField>
-      <FormField id="login-password" label="Password">
-        <PasswordInput
-          id="login-password"
-          autoComplete="current-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-        />
-      </FormField>
-      <div className="flex justify-end">
-        <button type="button" onClick={() => setForgotOpen(true)} className="text-xs text-primary hover:underline">
-          Forgot password?
-        </button>
-      </div>
-      {unverified && (
-        <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-          Your email address isn't verified yet.{" "}
-          <button type="button" onClick={resend} className="font-semibold underline">
-            Resend the verification link
+    <>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <FormField id="login-email" label="Email">
+          <Input
+            id="login-email"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
+        </FormField>
+        <FormField id="login-password" label="Password">
+          <PasswordInput
+            id="login-password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
+        </FormField>
+        <div className="flex justify-end">
+          <button type="button" onClick={() => setForgotOpen(true)} className="text-xs text-primary hover:underline">
+            Forgot password?
           </button>
         </div>
-      )}
-      <Button type="submit" className="w-full gap-2" disabled={submitting}>
-        <LogIn size={16} /> {submitting ? "Logging in..." : "Log in"}
-      </Button>
+        {unverified && (
+          <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+            Your email address isn't verified yet.{" "}
+            <button type="button" onClick={resend} className="font-semibold underline">
+              Resend the verification link
+            </button>
+          </div>
+        )}
+        <Button type="submit" className="w-full gap-2" disabled={submitting}>
+          <LogIn size={16} /> {submitting ? "Logging in..." : "Log in"}
+        </Button>
+      </form>
+      {/* Outside the form: the dialog's own form must not also submit the login. */}
       <ForgotPasswordDialog open={forgotOpen} onOpenChange={setForgotOpen} initialEmail={email} />
-    </form>
+    </>
   );
 }
 
-function RegisterForm({ onRegistered }: { onRegistered: (email: string) => void }) {
+async function resendVerification(email: string) {
+  try {
+    const { message } = await authAPI.resendVerification(email);
+    toast({ title: "Verification email", description: message });
+  } catch (error) {
+    toast({ title: error instanceof Error ? error.message : "Could not resend", variant: "destructive" });
+  }
+}
+
+function RegisterForm({ onRegistered }: { onRegistered: (result: { email: string; emailSent: boolean }) => void }) {
   const { register: createAccount } = useAuth();
   const {
     control,
@@ -173,8 +191,8 @@ function RegisterForm({ onRegistered }: { onRegistered: (email: string) => void 
 
   const onSubmit = async (values: ProfileFormValues) => {
     try {
-      await createAccount(values as RegisterInput);
-      onRegistered(values.email);
+      const result = await createAccount(values as RegisterInput);
+      onRegistered({ email: values.email, emailSent: result.verificationEmailSent });
     } catch (error) {
       if (error instanceof ApiError && error.fieldErrors.length > 0) {
         for (const field of error.fieldErrors) {
@@ -198,12 +216,18 @@ function RegisterForm({ onRegistered }: { onRegistered: (email: string) => void 
   );
 }
 
-function RegisteredNotice({ email, onContinue }: { email: string; onContinue: () => void }) {
+function RegisteredNotice({
+  email,
+  emailSent,
+  onContinue,
+}: {
+  email: string;
+  emailSent: boolean;
+  onContinue: () => void;
+}) {
   const { settings } = useAuth();
-  const resend = async () => {
-    const { message } = await authAPI.resendVerification(email);
-    toast({ title: "Verification email", description: message });
-  };
+  const resend = () => resendVerification(email);
+  const failed = settings.emailEnabled && !emailSent;
 
   return (
     <Card className="border-border shadow-xl text-center">
@@ -213,11 +237,15 @@ function RegisteredNotice({ email, onContinue }: { email: string; onContinue: ()
           {settings.emailVerificationRequired ? "Check your email" : "Account created"}
         </CardTitle>
         <CardDescription>
-          {settings.emailVerificationRequired
-            ? `We sent a verification link to ${email}. Click it, then log in.`
-            : settings.emailEnabled
-              ? `You can log in now. We also sent a link to ${email} to verify your address.`
-              : "You can log in now."}
+          {failed
+            ? settings.emailVerificationRequired
+              ? `Your account is created, but we couldn't send the verification email to ${email}. Try "Resend" in a minute; if it still doesn't arrive, contact the MakerSpace team.`
+              : `You can log in now. We couldn't send the email to verify ${email}; you can resend it later from your profile.`
+            : settings.emailVerificationRequired
+              ? `We sent a verification link to ${email}. Click it, then log in.`
+              : settings.emailEnabled
+                ? `You can log in now. We also sent a link to ${email} to verify your address.`
+                : "You can log in now."}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">

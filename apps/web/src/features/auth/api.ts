@@ -9,7 +9,9 @@ export type AuthSettings = { emailVerificationRequired: boolean; emailEnabled: b
 export const authAPI = {
   settings: (): Promise<AuthSettings> => apiRequest("/auth/settings"),
   me: (): Promise<{ user: AuthUser }> => apiRequest("/auth/me"),
-  register: (data: RegisterInput): Promise<{ message: string; emailVerificationRequired: boolean }> =>
+  register: (
+    data: RegisterInput,
+  ): Promise<{ message: string; emailVerificationRequired: boolean; verificationEmailSent: boolean }> =>
     post("/auth/register", data),
   login: (email: string, password: string): Promise<{ user: AuthUser }> => post("/auth/login", { email, password }),
   adminLogin: (username: string, password: string): Promise<{ user: AuthUser }> =>

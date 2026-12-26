@@ -10,7 +10,9 @@ export type AuthContextValue = {
   settings: AuthSettings;
   login: (email: string, password: string) => Promise<AuthUser>;
   adminLogin: (username: string, password: string) => Promise<AuthUser>;
-  register: (data: RegisterInput) => Promise<{ message: string; emailVerificationRequired: boolean }>;
+  register: (
+    data: RegisterInput,
+  ) => Promise<{ message: string; emailVerificationRequired: boolean; verificationEmailSent: boolean }>;
   logout: () => Promise<void>;
   logoutEverywhere: () => Promise<void>;
   // Replaces the cached user after a profile change.

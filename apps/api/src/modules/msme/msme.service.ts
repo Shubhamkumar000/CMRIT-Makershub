@@ -103,6 +103,7 @@ const toApplicationView = (a: MsmeApplicationDocument): MsmeApplicationView => (
   businessId: a.businessId ? String(a.businessId) : null,
   inviteSentAt: a.inviteSentAt?.toISOString() ?? null,
   inviteExpiresAt: a.inviteExpiresAt?.toISOString() ?? null,
+  inviteEmailSent: a.inviteEmailSent ?? null,
   inviteAccepted: Boolean(a.inviteAcceptedAt),
   events: a.events.map((e) => ({
     at: e.at.toISOString(),
@@ -140,7 +141,9 @@ async function toBusinessView(b: BusinessDocument, viewer: "business" | "admin")
     unreadMessages,
     onboardedAt: b.onboardedAt.toISOString(),
     createdAt: b.createdAt.toISOString(),
-    ...(viewer === "admin" ? { adminNotes: b.adminNotes ?? "" } : {}),
+    ...(viewer === "admin"
+      ? { adminNotes: b.adminNotes ?? "", applicationId: b.applicationId ? String(b.applicationId) : null }
+      : {}),
   };
 }
 
@@ -266,7 +269,8 @@ async function findApplication(id: string) {
 
 export const getApplication = async (id: string) => toApplicationView(await findApplication(id));
 
-// A new invitation link (replacing any earlier one) by email. Returns whether the email went out.
+// A new invitation link (replacing any earlier one) by email. Returns the link and whether the email went out:
+// the admin sees the link once, to share it another way if email is not working.
 async function sendInvitation(application: MsmeApplicationDocument, message: string) {
   const token = randomBytes(32).toString("hex");
   application.inviteTokenHash = sha256Hex(token);
@@ -274,7 +278,7 @@ async function sendInvitation(application: MsmeApplicationDocument, message: str
   application.inviteExpiresAt = new Date(now().getTime() + INVITE_LINK_DAYS * DAY);
   const existing = await UserModel.exists({ email: application.email });
   const url = `${config.appUrl}/business/join?token=${token}`;
-  return sendNoticeEmail({
+  const sent = await sendNoticeEmail({
     to: application.email,
     recipientName: application.contactName,
     subject: `Welcome aboard! ${application.businessName} is now a CMRIT MSME partner`,
@@ -290,6 +294,8 @@ async function sendInvitation(application: MsmeApplicationDocument, message: str
     details: [["Reference", application.reference]],
     action: { label: existing ? "Open your business dashboard" : "Set up your account", url },
   });
+  application.inviteEmailSent = sent;
+  return { sent, url };
 }
 
 // For a business that already has an account (from the older form): no link to set up, just log in.
@@ -313,6 +319,8 @@ export async function actOnApplication(admin: UserDocument, id: string, action: 
   const application = await findApplication(id);
   const at = now();
   const finished = application.status === "onboarded" || application.status === "declined";
+  // Returned once after (re)sending an invitation; only its hash is stored.
+  let inviteLink: string | null = null;
 
   switch (action.action) {
     case "note":
@@ -383,29 +391,33 @@ export async function actOnApplication(admin: UserDocument, id: string, action: 
           ? "They already have an account, so a welcome email was sent asking them to log in."
           : "They already have an account and can log in to their dashboard (email is not set up).";
       } else {
-        const sent = await sendInvitation(fresh, action.message);
-        note = sent ? "Invitation email sent." : "Email is not set up, so the invitation was not sent.";
+        const invite = await sendInvitation(fresh, action.message);
+        inviteLink = invite.url;
+        note = invite.sent
+          ? "Invitation email sent."
+          : "The invitation email could not be sent; the link was shown to the admin to share.";
       }
       fresh.events.push({ at, action: "onboarded", by: admin.name, message: action.message, note });
       await fresh.save();
-      return toApplicationView(fresh);
+      return { application: toApplicationView(fresh), inviteLink };
     }
     case "resend_invite": {
       if (application.status !== "onboarded") throw conflict("Only onboarded businesses get an invitation");
       if (application.inviteAcceptedAt) throw conflict("The invitation has already been accepted");
-      const sent = await sendInvitation(application, "");
+      const invite = await sendInvitation(application, "");
+      inviteLink = invite.url;
       application.events.push({
         at,
         action: "invite_resent",
         by: admin.name,
         message: "",
-        note: sent ? "" : "Email is not set up, so the invitation was not sent.",
+        note: invite.sent ? "" : "The invitation email could not be sent; the link was shown to the admin to share.",
       });
       break;
     }
   }
   await application.save();
-  return toApplicationView(application);
+  return { application: toApplicationView(application), inviteLink };
 }
 
 // --- Joining from the invitation -------------------------------------------------------------------------------
@@ -440,7 +452,8 @@ async function attachOwner(application: MsmeApplicationDocument, user: UserDocum
   const used = await MsmeApplicationModel.findOneAndUpdate(
     { _id: application._id, inviteAcceptedAt: null },
     {
-      $set: { inviteAcceptedAt: now(), inviteTokenHash: null },
+      // The hash is kept, so opening the link again explains that it was used (inviteAcceptedAt makes it single-use).
+      $set: { inviteAcceptedAt: now() },
       $push: { events: { at: now(), action: "joined", by: user.name, message: "", note: "" } },
     },
     { returnDocument: "after" },
@@ -611,7 +624,13 @@ export async function updateSupportRequestAsAdmin(access: BusinessAccess, id: st
   return toSupportView(request, business.businessName);
 }
 
+// A closed partnership's dashboard is read-only for the business (the admin can still write).
+const assertBusinessCanWrite = ({ business, side }: BusinessAccess) => {
+  if (side === "business" && business.status === "closed") throw forbidden("This partnership has been closed");
+};
+
 export async function commentOnSupportRequest(access: BusinessAccess, id: string, body: string) {
+  assertBusinessCanWrite(access);
   const { business, side, user } = access;
   const request = await findRequest(business, id);
   request.comments.push({ authorName: side === "admin" ? "Incubation centre" : user.name, role: side, body });
@@ -675,6 +694,7 @@ export async function listMessages(access: BusinessAccess) {
 }
 
 export async function sendMessage(access: BusinessAccess, body: string) {
+  assertBusinessCanWrite(access);
   const { business, side, user } = access;
   const message = await BusinessMessageModel.create({
     businessId: business._id,

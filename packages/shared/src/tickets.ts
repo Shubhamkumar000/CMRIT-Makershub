@@ -66,7 +66,10 @@ export const adminUpdateTicketSchema = z
     note: z.string().trim().max(2000, "Note must be at most 2000 characters"),
   })
   .partial()
-  .refine((value) => value.status !== undefined || value.assignedTo !== undefined, "Nothing to update");
+  .refine(
+    (value) => value.status !== undefined || value.assignedTo !== undefined || Boolean(value.note),
+    "Nothing to update",
+  );
 export type AdminUpdateTicketInput = z.output<typeof adminUpdateTicketSchema>;
 
 export const adminTicketsQuerySchema = z.object({
@@ -120,7 +123,7 @@ export type TicketView = TicketSummary & {
 };
 
 // Admin only. Confirmed bookings in the next hours that use the broken item or the room/item it sits in.
-// The starting point for the recommendation engine (see docs/decisions/0007).
+// The starting point for the recommendation engine (see docs/decisions/0008).
 export type TicketImpact = {
   horizonHours: number;
   affectedItems: Array<{ id: string; name: string }>;
@@ -130,6 +133,7 @@ export type TicketImpact = {
     itemId: string;
     itemName: string;
     customerName: string;
+    customerPhone: string;
     startsAt: string;
     endsAt: string;
   }>;

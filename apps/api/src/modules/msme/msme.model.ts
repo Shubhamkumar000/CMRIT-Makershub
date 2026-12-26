@@ -63,6 +63,8 @@ const msmeApplicationSchema = new Schema(
     // The invitation link (only its hash is stored).
     inviteTokenHash: { type: String, default: null },
     inviteSentAt: { type: Date, default: null },
+    // Whether the last invitation email actually went out (false: email not set up or sending failed).
+    inviteEmailSent: { type: Boolean, default: null },
     inviteExpiresAt: { type: Date, default: null },
     inviteAcceptedAt: { type: Date, default: null },
     // Account that already existed when the business applied (older onboarding), if any.

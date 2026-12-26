@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Download, ExternalLink, Loader2, PlayCircle } from "lucide-react";
 import { useEffect } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { RichText } from "@/components/common/RichText";
 import Footer from "@/components/layout/Footer";
 import Navbar from "@/components/layout/Navbar";
@@ -10,6 +10,7 @@ import { formatDate } from "@/lib/format";
 import { imageUrl } from "@/lib/media";
 import { resourcesAPI } from "../api";
 import { CATEGORY_ICONS } from "../icons";
+import { useBack } from "@/hooks/useBack";
 
 // YouTube links play inline; anything else opens in a new tab.
 const youtubeEmbed = (url: string) => {
@@ -20,7 +21,7 @@ const youtubeEmbed = (url: string) => {
 // One resource, as an article (/resources/:id).
 export default function ResourcePage() {
   const { id = "" } = useParams();
-  const navigate = useNavigate();
+  const goBack = useBack("/resources");
   const {
     data: resource,
     isLoading,
@@ -59,7 +60,7 @@ export default function ResourcePage() {
       <Navbar />
       <main className="mx-auto max-w-3xl px-4 pb-20 pt-24 sm:pt-28">
         <button
-          onClick={() => navigate(-1)}
+          onClick={goBack}
           className="mb-5 inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft size={16} /> Resources

@@ -7,6 +7,6 @@ export async function getBooking(_req: Request, res: Response) {
 }
 
 export async function updateBooking(req: Request, res: Response) {
-  const settings = await settingsService.updateBookingSettings(req.body, currentUser(req)._id);
-  res.json({ message: "Booking settings saved", settings });
+  const result = await settingsService.updateBookingSettings(req.body, currentUser(req)._id);
+  res.json({ message: "Booking settings saved", ...result });
 }

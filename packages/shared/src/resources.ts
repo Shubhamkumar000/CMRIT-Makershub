@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { requiredTrimmedString } from "./validation.js";
+import { requiredTrimmedString, pageNumber } from "./validation.js";
 
 export const RESOURCE_CATEGORIES = [
   "Government Schemes & Grants",
@@ -63,6 +63,7 @@ export const adminResourcesQuerySchema = z.object({
   status: z.enum(RESOURCE_STATUSES).optional(),
   category: z.enum(RESOURCE_CATEGORIES).optional(),
   q: z.string().trim().max(100).optional(),
+  page: pageNumber,
 });
 export type AdminResourcesQuery = z.output<typeof adminResourcesQuerySchema>;
 

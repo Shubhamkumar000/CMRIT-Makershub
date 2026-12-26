@@ -31,8 +31,12 @@ export function EmailSection({ user }: { user: AuthUser }) {
   };
 
   const resend = async () => {
-    const { message } = await authAPI.resendVerification(user.pendingEmail ?? user.email);
-    toast({ title: message });
+    try {
+      const { message } = await authAPI.resendVerification(user.pendingEmail ?? user.email);
+      toast({ title: message });
+    } catch (error) {
+      toast({ title: error instanceof Error ? error.message : "Could not resend", variant: "destructive" });
+    }
   };
 
   return (

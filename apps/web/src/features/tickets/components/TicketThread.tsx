@@ -77,8 +77,12 @@ export function TicketThread({
   const send = async () => {
     const text = body.trim();
     if (!text) return;
-    await onReply(text);
-    setBody("");
+    try {
+      await onReply(text);
+      setBody("");
+    } catch {
+      // The caller shows the error; keep the text so it can be sent again.
+    }
   };
 
   return (

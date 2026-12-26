@@ -126,7 +126,11 @@ function OverbookedDialog({
           Later
         </Button>
         <Button asChild>
-          <Link to="/admin/bookings">Review bookings</Link>
+          <Link
+            to={`/admin/bookings?item=${item.id}&from=${makerspaceDateKey(new Date(slots[0]?.startsAt ?? Date.now()))}&to=${makerspaceDateKey(new Date(slots[slots.length - 1]?.startsAt ?? Date.now()))}`}
+          >
+            Review bookings
+          </Link>
         </Button>
       </DialogFooter>
     </DialogContent>

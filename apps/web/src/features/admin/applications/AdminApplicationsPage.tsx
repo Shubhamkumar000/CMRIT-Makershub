@@ -66,7 +66,7 @@ export default function AdminApplicationsPage() {
           <FileStack /> Applications
         </h1>
         <p className="text-sm text-muted-foreground">
-          Startup and idea applications to the incubation centre. Each has an AI summary.
+          Startup and idea applications to the incubation centre. Open one to review it, meet the applicant and decide.
         </p>
       </div>
 

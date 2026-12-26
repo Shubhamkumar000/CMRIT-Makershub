@@ -13,6 +13,7 @@ beforeAll(async () => {
     EMAIL_TRANSPORT: "smtp",
     AUTH_RATE_LIMIT_MAX: "3",
     PUBLIC_FORM_RATE_LIMIT_MAX: "2",
+    EMAIL_RATE_LIMIT_MAX: "3",
     RATE_LIMIT_MAX: "1000",
   });
 });
@@ -55,12 +56,24 @@ it("marks the session cookie Secure", async () => {
   expect(String(res.headers["set-cookie"])).toMatch(/Secure/);
 });
 
-// Last: it uses up the login allowance for the rest of this file.
-it("rate-limits repeated failed logins", async () => {
-  const attempt = () => ctx.api.post("/api/auth/login").send({ email: "x@example.com", password: "wrong-password" });
+it("rate-limits repeated failed logins for one account without locking anyone else out", async () => {
+  // Logged-out page loads check the session (401) many times: these never count as failed logins.
+  for (let i = 0; i < 10; i++) expect((await ctx.api.get("/api/auth/me")).status).toBe(401);
+
+  const attempt = (email: string) => ctx.api.post("/api/auth/login").send({ email, password: "wrong-password" });
   const statuses = [];
-  for (let i = 0; i < 4; i++) statuses.push((await attempt()).status);
+  for (let i = 0; i < 4; i++) statuses.push((await attempt("x@example.com")).status);
   expect(statuses).toEqual([401, 401, 401, 429]);
+  // Someone else on the same network (same IP) can still log in.
+  expect((await attempt("someone.else@example.com")).status).toBe(401);
+  const ok = await ctx.api.post("/api/auth/login").send({ email: "prod.user@example.com", password: "Secret123" });
+  expect(ok.status).toBe(200);
+});
+
+it("limits requests that send email, per IP", async () => {
+  const ask = () => ctx.api.post("/api/auth/forgot-password").send({ email: "nobody@example.com" });
+  // The registration earlier in this file used one of the three.
+  expect([(await ask()).status, (await ask()).status, (await ask()).status]).toEqual([200, 200, 429]);
 });
 
 it("limits the public 'Connect your business' form per IP", async () => {

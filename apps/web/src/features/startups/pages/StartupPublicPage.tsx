@@ -12,7 +12,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { useEffect } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import Navbar from "@/components/layout/Navbar";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/format";
@@ -22,6 +22,7 @@ import { FounderLine } from "../feed/FeedCard";
 import { MediaCarousel } from "../feed/MediaCarousel";
 import { StartupCover } from "../feed/StartupCover";
 import { useConnect } from "../feed/useConnect";
+import { useBack } from "@/hooks/useBack";
 
 const monthLabel = (value: string) =>
   value ? new Date(`${value}-01T00:00:00`).toLocaleDateString("en-IN", { month: "long", year: "numeric" }) : "";
@@ -38,7 +39,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 // A startup's public page (/startups/:slug), opened from "Take a look" on the feed.
 export default function StartupPublicPage() {
   const { slug = "" } = useParams();
-  const navigate = useNavigate();
+  const goBack = useBack("/startups");
   const [params, setParams] = useSearchParams();
   const { data, isLoading, isError } = useQuery({
     queryKey: ["public-startup", slug],
@@ -143,7 +144,7 @@ export default function StartupPublicPage() {
       <Navbar />
       <main className="mx-auto max-w-7xl px-4 pb-16 pt-24 sm:px-6 lg:pt-28">
         <button
-          onClick={() => navigate(-1)}
+          onClick={goBack}
           className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft size={16} /> Back

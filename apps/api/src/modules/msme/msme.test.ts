@@ -95,7 +95,9 @@ describe("onboarding and joining", () => {
     });
 
     // The link works once, and the normal login works afterwards.
-    expect((await ctx.api.get(`/api/msme/join/${token}`)).status).toBe(404);
+    const reused = await ctx.api.get(`/api/msme/join/${token}`);
+    expect(reused.status).toBe(409);
+    expect(reused.body.message).toMatch(/already been used/);
     const login = await ctx.agent().post("/api/auth/login").send({ email: body.email, password: "Partner123" });
     expect(login.status).toBe(200);
   });
@@ -263,5 +265,16 @@ describe("the business dashboard", () => {
       .patch(`/api/msme/businesses/${id}`)
       .send({ employees: "51–250", businessName: "Hacked" });
     expect(edited.body.business).toMatchObject({ employees: "51–250", businessName: "Shankar Precision Works" });
+  });
+
+  it("is read-only for the business once the partnership is closed", async () => {
+    const { token } = await onboarded();
+    const owner = ctx.agent();
+    const id = (await owner.post("/api/msme/join").send({ token, name: "Ravi", password: "Partner123" })).body
+      .businessId;
+    expect((await owner.post(`/api/msme/businesses/${id}/messages`).send({ body: "Hello" })).status).toBe(201);
+    await admin.patch(`/api/msme/businesses/${id}`).send({ status: "closed" });
+    expect((await owner.post(`/api/msme/businesses/${id}/messages`).send({ body: "Still there?" })).status).toBe(403);
+    expect((await admin.post(`/api/msme/businesses/${id}/messages`).send({ body: "Closing note" })).status).toBe(201);
   });
 });

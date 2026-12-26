@@ -195,10 +195,20 @@ function IncubateDialog({
   );
 }
 
+// Plain words for history entries that don't change the status.
+const HISTORY_LABELS: Record<string, string> = {
+  submitted: "Submitted",
+  edited: "Edited by the applicant",
+  meeting: "Meeting scheduled",
+  incubated: "Incubated",
+  withdrawn: "Withdrawn by the applicant",
+};
+
 export default function AdminApplicationPage() {
   const { id = "" } = useParams();
   const queryClient = useQueryClient();
-  const [tab, setTab] = useState<Tab>("summary");
+  // Starts on the AI summary, or on the full application when AI summaries are switched off.
+  const [chosenTab, setTab] = useState<Tab | null>(null);
   const [highlight, setHighlight] = useState<Set<string>>(new Set());
   const [dialog, setDialog] = useState<"status" | "meeting" | "incubate" | null>(null);
   const [note, setNote] = useState("");
@@ -240,6 +250,8 @@ export default function AdminApplicationPage() {
   const { application, meetings } = query.data;
   const open = !isFinalApplicationStatus(application.status);
   const applicant = application.applicant!;
+  const tab: Tab =
+    chosenTab ?? (!application.summary || application.summary.status === "disabled" ? "answers" : "summary");
 
   const showSources = (keys: string[]) => {
     setHighlight(new Set(keys));
@@ -394,8 +406,11 @@ export default function AdminApplicationPage() {
                         ? "Internal note"
                         : e.status
                           ? APPLICATION_STATUS_LABELS[e.status]
-                          : e.action}
-                      <span className="font-normal text-muted-foreground"> · {e.by}</span>
+                          : (HISTORY_LABELS[e.action] ?? e.action)}
+                      <span className="font-normal text-muted-foreground">
+                        {" "}
+                        · {e.by === "admin" ? "Incubation centre" : e.by}
+                      </span>
                     </p>
                     {e.message && <p className="mt-0.5 whitespace-pre-wrap text-muted-foreground">“{e.message}”</p>}
                     {e.internalNote && (

@@ -41,7 +41,8 @@ const searchFilter = (search: string): QueryFilter<User>[] =>
     });
 
 const buildFilter = (query: AdminUsersQuery): QueryFilter<User> => {
-  const conditions: QueryFilter<User>[] = [];
+  // Member accounts only: the admin account is managed through the server configuration.
+  const conditions: QueryFilter<User>[] = [{ accountType: { $ne: "admin" } }, { role: { $ne: "admin" } }];
   if (query.search) conditions.push(...searchFilter(query.search));
   if (query.accountType) conditions.push({ accountType: query.accountType });
   if (query.role) conditions.push({ roles: query.role });
@@ -49,7 +50,7 @@ const buildFilter = (query: AdminUsersQuery): QueryFilter<User> => {
     conditions.push(query.verified === "true" ? { emailVerified: true } : { emailVerified: { $ne: true } });
   if (query.status)
     conditions.push(query.status === "blocked" ? { status: "blocked" } : { status: { $ne: "blocked" } });
-  return conditions.length > 0 ? { $and: conditions } : {};
+  return { $and: conditions };
 };
 
 // Newest accounts first, one page at a time.

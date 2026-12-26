@@ -224,7 +224,10 @@ export function BudgetSection() {
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState<BudgetEntryView | null>(null);
   const [open, setOpen] = useState(false);
-  const { data, isLoading } = useQuery({ queryKey: ["budget", ref], queryFn: () => startupsAPI.budget(ref) });
+  const { data, isLoading, isError, error } = useQuery({
+    queryKey: ["budget", ref],
+    queryFn: () => startupsAPI.budget(ref),
+  });
   const remove = useMutation({
     mutationFn: (id: string) => startupsAPI.deleteBudgetEntry(ref, id),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["budget", ref] }),
@@ -255,6 +258,8 @@ export function BudgetSection() {
       />
       {isLoading ? (
         <Loading />
+      ) : isError || !summary ? (
+        <Empty>{errorMessage(error, "The budget couldn't be loaded.")}</Empty>
       ) : (
         <>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">

@@ -1,7 +1,7 @@
 import { EVENT_MODE_LABELS, isRegistrationOpen } from "@makershub/shared";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, CalendarDays, ExternalLink, Loader2, MapPin, Phone, Trophy, Users, UserCheck } from "lucide-react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { RichText } from "@/components/common/RichText";
 import Footer from "@/components/layout/Footer";
 import Navbar from "@/components/layout/Navbar";
@@ -11,11 +11,12 @@ import { cn } from "@/lib/utils";
 import { MediaCarousel } from "@/features/startups/feed/MediaCarousel";
 import { eventsAPI } from "../api";
 import { eventWhen, phaseBadge } from "../time";
+import { useBack } from "@/hooks/useBack";
 
 // An event's page (/events/:slug): everything about it, and the registration form link. Open to everyone.
 export default function EventPage() {
   const { slug = "" } = useParams();
-  const navigate = useNavigate();
+  const goBack = useBack("/#events");
   const { data, isLoading, isError } = useQuery({
     queryKey: ["event", slug],
     queryFn: () => eventsAPI.get(slug),
@@ -99,20 +100,26 @@ export default function EventPage() {
       <Navbar />
       <main className="mx-auto max-w-7xl px-4 pb-16 pt-24 sm:px-6 lg:pt-28">
         <button
-          onClick={() => navigate(-1)}
+          onClick={goBack}
           className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft size={16} /> Back
         </button>
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-8">
           <div className="space-y-6">
-            {pictures.length > 0 && (
+            {pictures.length > 0 ? (
               <MediaCarousel
                 media={pictures}
                 label={`${event.title} poster and photos`}
                 rounded
                 className="aspect-[4/3] w-full shadow-xl sm:aspect-video"
               />
+            ) : (
+              // No poster yet: the same branded block the event card uses.
+              <div className="flex aspect-[4/3] w-full flex-col justify-end rounded-2xl bg-gradient-to-br from-primary to-[#0b3b4a] p-6 text-white shadow-xl sm:aspect-video">
+                <p className="text-xs font-bold uppercase tracking-wider text-white/70">{event.type}</p>
+                <p className="text-2xl font-bold sm:text-3xl">{event.title}</p>
+              </div>
             )}
             <div className="lg:hidden">{registerBox}</div>
             {event.results && (

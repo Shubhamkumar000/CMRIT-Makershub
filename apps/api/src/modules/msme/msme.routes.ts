@@ -77,7 +77,7 @@ msmeRouter.post(
   ...admin,
   validateBody(msmeApplicationActionSchema),
   async (req: Request<Params>, res) => {
-    res.json({ application: await msme.actOnApplication(currentUser(req), req.params.id, req.body) });
+    res.json(await msme.actOnApplication(currentUser(req), req.params.id, req.body));
   },
 );
 msmeRouter.get("/businesses", ...admin, async (req, res) => {

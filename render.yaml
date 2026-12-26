@@ -17,8 +17,8 @@ services:
         value: production
       - key: MONGODB_URI
         sync: false
-      - key: JWT_SECRET
-        sync: false
+      - key: TRUST_PROXY_HOPS
+        value: "2"
       - key: ADMIN_USERNAME
         sync: false
       - key: ADMIN_EMAIL

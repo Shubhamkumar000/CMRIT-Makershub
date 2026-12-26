@@ -138,6 +138,15 @@ export async function moderateFeed(access: StartupAccess, input: FeedModerationI
 
 // --- The public feed ----------------------------------------------------------------------------------------------
 
+// A name without titles, dots and case, to match a listed founder with the account they joined with.
+const personKey = (name: string) =>
+  name
+    .toLowerCase()
+    .replace(/\b(dr|mr|mrs|ms|prof|er)\b\.?/g, " ")
+    .replace(/[^a-z\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
 async function foundersOf(startups: StartupDocument[]) {
   const members = await StartupMemberModel.find({
     startupId: { $in: startups.map((s) => s._id) },
@@ -148,19 +157,6 @@ async function foundersOf(startups: StartupDocument[]) {
   );
   const userById = new Map(users.map((u) => [String(u._id), u]));
   const result = new Map<string, FeedFounder[]>();
-  // Startups the admin added: their listed founders until founders join with accounts.
-  for (const startup of startups) {
-    if (!startup.founderId && startup.listedFounders?.length) {
-      result.set(
-        String(startup._id),
-        startup.listedFounders.map((f) => ({
-          name: f.name,
-          tag: listedFounderTag(f as ListedFounder),
-          kind: f.kind as FounderKind,
-        })),
-      );
-    }
-  }
   for (const member of members) {
     const user = userById.get(String(member.userId));
     if (!user) continue;
@@ -170,6 +166,23 @@ async function foundersOf(startups: StartupDocument[]) {
     if (member.role === "founder") list.unshift(founder);
     else list.push(founder);
     result.set(String(member.startupId), list);
+  }
+  // Startups the admin added: their listed founders stay on the card until each one joins with an account
+  // ("Mrs. Preeti Jacob" listed and "Preeti Jacob" joined are the same person).
+  for (const startup of startups) {
+    if (!startup.listedFounders?.length) continue;
+    const list = result.get(String(startup._id)) ?? [];
+    const joined = list.map((f) => personKey(f.name));
+    for (const listed of startup.listedFounders) {
+      const key = personKey(listed.name);
+      if (joined.some((name) => name === key || name.includes(key) || key.includes(name))) continue;
+      list.push({
+        name: listed.name,
+        tag: listedFounderTag(listed as ListedFounder),
+        kind: listed.kind as FounderKind,
+      });
+    }
+    result.set(String(startup._id), list);
   }
   return result;
 }
@@ -310,12 +323,14 @@ export async function sendConnectRequest(user: UserDocument, slug: string, input
   });
 
   const interest = [wantsToJoin && "wants to join", wantsToMentor && "wants to mentor"].filter(Boolean).join(" and ");
-  await notifyTeam(startup._id, {
-    type: "connect_request",
+  const notice = {
+    type: "connect_request" as const,
     title: `New message for ${startup.profile.name} from ${contact.name}`,
     body: interest ? `${contact.name} ${interest}.` : message.slice(0, 140),
-    link: dashboardLink(startup, "connect"),
-  });
+  };
+  // The founder's team and the incubation centre both get it (a startup the admin listed may have no team yet).
+  await notifyTeam(startup._id, { ...notice, link: dashboardLink(startup, "connect") });
+  await notifications.notifyAdmins({ ...notice, link: adminStartupLink(startup, "connect") });
 }
 
 export async function listConnectRequests({ startup }: StartupAccess, status?: ConnectStatus) {

@@ -69,18 +69,26 @@ import StartupPublicPage from "@/features/startups/pages/StartupPublicPage";
 import StartupsDirectoryPage from "@/features/startups/pages/StartupsDirectoryPage";
 import ReportIssue from "@/features/tickets/pages/ReportIssue";
 import TicketPage from "@/features/tickets/pages/TicketPage";
-import { RequireAdmin, RequireAuth, RequireMember } from "./guards";
+import { RedirectAdmin, RequireAdmin, RequireAuth, RequireMember } from "./guards";
 import NotFound from "./NotFound";
+import { PageTitle } from "./PageTitle";
+import { ApiError } from "@/lib/http";
 
 const queryClient = new QueryClient({
   defaultOptions: {
-    // Errors are shown by the page; one retry covers a cold start of the free API host.
-    queries: { retry: 1, staleTime: 15_000 },
+    // Errors are shown by the page. One retry covers a cold start of the free API host; answers like "not found"
+    // or "not allowed" (4xx) are final, so the page shows them at once.
+    queries: {
+      retry: (failures, error) => failures < 1 && !(error instanceof ApiError && error.status < 500),
+      staleTime: 15_000,
+    },
   },
 });
 
 const member = (page: ReactNode) => <RequireMember>{page}</RequireMember>;
 const signedIn = (page: ReactNode) => <RequireAuth>{page}</RequireAuth>;
+// Pages for members only that the admin account has no use for: the admin is sent to /admin.
+const notAdmin = (page: ReactNode) => <RedirectAdmin>{page}</RedirectAdmin>;
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -90,11 +98,12 @@ const App = () => (
         <Sonner />
         <BrowserRouter>
           <PendingInvitesPrompt />
+          <PageTitle />
           <Routes>
             {/* Public */}
             <Route path="/" element={<HomePage />} />
-            <Route path="/book" element={<BookPage />} />
-            <Route path="/apply" element={<ApplyChooserPage />} />
+            <Route path="/book" element={notAdmin(<BookPage />)} />
+            <Route path="/apply" element={notAdmin(<ApplyChooserPage />)} />
             <Route path="/startups" element={<StartupsDirectoryPage />} />
             <Route path="/startups/feed" element={<FeedPage />} />
             <Route path="/startups/:slug" element={<StartupPublicPage />} />
@@ -109,7 +118,7 @@ const App = () => (
             <Route path="/login" element={<LoginPage />} />
             <Route path="/verify-email" element={<VerifyEmailPage />} />
             <Route path="/complete-profile" element={signedIn(<CompleteProfilePage />)} />
-            <Route path="/profile" element={signedIn(<ProfilePage />)} />
+            <Route path="/profile" element={signedIn(notAdmin(<ProfilePage />))} />
 
             {/* Members: students, faculty and visitors */}
             <Route path="/dashboard" element={member(<DashboardPage />)} />
@@ -132,7 +141,7 @@ const App = () => (
               <Route path="connect" element={<ConnectSection />} />
               <Route path="settings" element={<SettingsSection />} />
             </Route>
-            <Route path="/business" element={signedIn(<MyBusinessRedirect />)} />
+            <Route path="/business" element={signedIn(notAdmin(<MyBusinessRedirect />))} />
             <Route path="/business/:id" element={signedIn(<BusinessLayout />)}>
               <Route index element={<BusinessOverview />} />
               <Route path="requests" element={<BusinessRequests />} />
@@ -177,6 +186,14 @@ const App = () => (
             <Route path="/student/login" element={<Navigate to="/login" replace />} />
             <Route path="/student/dashboard" element={<Navigate to="/dashboard" replace />} />
             <Route path="/student/report" element={<Navigate to="/report" replace />} />
+            {/* Addresses people type or bookmark */}
+            <Route path="/register" element={<Navigate to="/login?mode=register" replace />} />
+            <Route path="/signup" element={<Navigate to="/login?mode=register" replace />} />
+            <Route path="/forgot-password" element={<Navigate to="/login" replace />} />
+            <Route path="/reset-password" element={<Navigate to="/login" replace />} />
+            <Route path="/about" element={<Navigate to="/#about" replace />} />
+            <Route path="/contact" element={<Navigate to="/#contact" replace />} />
+            <Route path="/events" element={<Navigate to="/#events" replace />} />
             <Route path="/hardware" element={<Navigate to="/book" replace />} />
             <Route path="/book/3d-printing" element={<Navigate to="/book" replace />} />
             <Route path="/book/laser-printing" element={<Navigate to="/book" replace />} />

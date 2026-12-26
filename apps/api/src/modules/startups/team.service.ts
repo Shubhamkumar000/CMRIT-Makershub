@@ -17,6 +17,7 @@ import * as notifications from "../notifications/notification.service.js";
 import { isAdmin, UserModel, type UserDocument } from "../users/user.model.js";
 import { assertActive, dashboardLink, notifyTeam, ownsEmail, type StartupAccess } from "./startup.access.js";
 import { StartupInviteModel, StartupMemberModel, StartupModel } from "./startup.model.js";
+import { refreshSearchText } from "./startup.service.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -241,6 +242,14 @@ export async function respondToInvite(user: UserDocument, inviteId: string, acce
         { $set: { founderId: user._id }, $inc: { __v: 1 } },
       )
     ).modifiedCount === 1;
+  if (becomesFounder) {
+    // The founder's name becomes searchable in the admin's list.
+    const updated = await StartupModel.findById(startup._id);
+    if (updated) {
+      await refreshSearchText(updated);
+      await updated.save();
+    }
+  }
   if (!alreadyMember) {
     await StartupMemberModel.create({
       startupId: startup._id,

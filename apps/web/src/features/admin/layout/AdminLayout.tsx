@@ -15,7 +15,8 @@ import {
   Wrench,
   type LucideIcon,
 } from "lucide-react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { useEffect, useRef } from "react";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { NotificationBell } from "@/features/notifications/components/NotificationBell";
 import { cn } from "@/lib/utils";
@@ -61,7 +62,15 @@ const GROUPS: NavGroup[] = [
 // The admin area: a grouped sidebar on wide screens, a scrolling bar on phones.
 export default function AdminLayout() {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const { logout } = useAuth();
+  // Phones: keep the current section visible in the scrolling bar.
+  const mobileNav = useRef<HTMLElement>(null);
+  useEffect(() => {
+    mobileNav.current
+      ?.querySelector<HTMLElement>('[aria-current="page"]')
+      ?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [pathname]);
   const handleLogout = async () => {
     await logout();
     navigate("/admin/login");
@@ -102,19 +111,22 @@ export default function AdminLayout() {
             >
               <Home size={20} />
             </button>
-            <span className="text-lg font-bold">MakerSpace admin</span>
+            <span className="whitespace-nowrap text-lg font-bold">
+              <span className="hidden sm:inline">MakerSpace </span>admin
+            </span>
           </div>
           <div className="flex items-center gap-2">
             <NotificationBell className="text-white hover:bg-white/10" />
             <button
               onClick={handleLogout}
-              className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm hover:bg-white/10"
+              className="flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm hover:bg-white/10"
+              aria-label="Log out"
             >
-              <LogOut size={16} /> Log out
+              <LogOut size={16} /> <span className="hidden sm:inline">Log out</span>
             </button>
           </div>
         </div>
-        <nav className="flex gap-1 overflow-x-auto px-3 pb-2 lg:hidden" aria-label="Admin sections">
+        <nav ref={mobileNav} className="flex gap-1 overflow-x-auto px-3 pb-2 lg:hidden" aria-label="Admin sections">
           {GROUPS.flatMap((g) => g.items).map((item) => link(item, true))}
         </nav>
       </header>

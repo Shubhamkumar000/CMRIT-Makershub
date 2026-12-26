@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { ArrowLeft, Lock, ShieldAlert, KeyRound, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,6 +10,10 @@ import { useAuth } from "@/features/auth/hooks/useAuth";
 
 const AdminLogin = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  // Back to the admin page they opened, e.g. /admin/users.
+  const from = (location.state as { from?: string } | null)?.from;
+  const target = from?.startsWith("/admin") ? from : "/admin";
   const { user, adminLogin } = useAuth();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -18,15 +22,15 @@ const AdminLogin = () => {
   const [isForgotOpen, setIsForgotOpen] = useState(false);
 
   useEffect(() => {
-    if (user?.accountType === "admin") navigate("/admin", { replace: true });
-  }, [user, navigate]);
+    if (user?.accountType === "admin") navigate(target, { replace: true });
+  }, [user, navigate, target]);
 
   const handleLogin = async () => {
     if (isSubmitting) return;
     setIsSubmitting(true);
     try {
       await adminLogin(username, password);
-      navigate("/admin");
+      navigate(target, { replace: true });
     } catch (error) {
       toast({ title: error instanceof Error ? error.message : "Login failed", variant: "destructive" });
     } finally {
@@ -50,9 +54,15 @@ const AdminLogin = () => {
             </div>
           </div>
           <h1 className="text-2xl font-bold text-center text-foreground">Admin Login</h1>
-          <p className="text-sm text-center text-muted-foreground">Access the booking management dashboard</p>
+          <p className="text-sm text-center text-muted-foreground">For the MakerSpace and incubation centre team</p>
 
-          <div className="space-y-4">
+          <form
+            className="space-y-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void handleLogin();
+            }}
+          >
             <div>
               <Label htmlFor="username">Username</Label>
               <Input
@@ -82,7 +92,6 @@ const AdminLogin = () => {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="pr-10"
-                  onKeyDown={(e) => e.key === "Enter" && handleLogin()}
                 />
                 <button
                   type="button"
@@ -94,16 +103,15 @@ const AdminLogin = () => {
                 </button>
               </div>
             </div>
-          </div>
-
-          <Button
-            onClick={handleLogin}
-            size="lg"
-            className="w-full text-lg py-6 rounded-xl font-semibold"
-            disabled={isSubmitting}
-          >
-            {isSubmitting ? "Logging in..." : "Login"}
-          </Button>
+            <Button
+              type="submit"
+              size="lg"
+              className="w-full text-lg py-6 rounded-xl font-semibold"
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? "Logging in..." : "Login"}
+            </Button>
+          </form>
         </div>
       </div>
 

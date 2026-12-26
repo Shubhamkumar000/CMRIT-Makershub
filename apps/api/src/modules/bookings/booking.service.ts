@@ -332,6 +332,10 @@ export async function listBookingsForAdmin(query: AdminBookingsQuery) {
 }
 
 export async function updatePayment(id: string, input: UpdatePaymentInput) {
+  // A cancelled booking can't be paid for; money already taken is recorded as refunded.
+  if (input.paymentStatus === "paid" && (await BookingModel.exists({ _id: id, status: "cancelled" }))) {
+    throw conflict("This booking is cancelled. Record the payment as refunded instead.");
+  }
   const booking = await BookingModel.findByIdAndUpdate(
     id,
     { $set: { paymentStatus: input.paymentStatus, paymentReference: input.paymentReference ?? "" } },
@@ -363,12 +367,22 @@ export async function getDayAvailability(
     ]),
     viewer
       ? SlotClaimModel.find({ userId: viewer._id, slotStart: { $in: instants } })
-          .select("slotStart")
+          .select("slotStart itemId")
           .lean()
       : Promise.resolve([]),
   ]);
   const booked = new Map(counts.map((row) => [row._id.getTime(), row.count]));
-  const held = new Set(mine.map((claim) => claim.slotStart.getTime()));
+  const held = new Map(mine.map((claim) => [claim.slotStart.getTime(), claim.itemId]));
+  const otherIds = mine.filter((claim) => !claim.itemId.equals(item._id)).map((claim) => claim.itemId);
+  const otherNames = new Map(
+    otherIds.length
+      ? (
+          await InventoryModel.find({ _id: { $in: otherIds } })
+            .select("name")
+            .lean()
+        ).map((other) => [String(other._id), other.name])
+      : [],
+  );
 
   return {
     itemId: String(item._id),
@@ -385,6 +399,11 @@ export async function getDayAvailability(
         free: Math.max(0, capacity - taken),
         open: !closed && bookingWindowError(slot.startsAt, at) === null,
         mine: held.has(slot.startsAt.getTime()),
+        mineElsewhere: (() => {
+          const heldItem = held.get(slot.startsAt.getTime());
+          if (!heldItem || heldItem.equals(item._id)) return null;
+          return otherNames.get(String(heldItem)) ?? "another item";
+        })(),
       };
     }),
   };

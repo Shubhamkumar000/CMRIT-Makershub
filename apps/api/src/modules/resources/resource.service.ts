@@ -46,13 +46,22 @@ export async function listResourcesForAdmin(query: AdminResourcesQuery) {
     const regex = containsInsensitive(query.q);
     conditions.push({ $or: [{ title: regex }, { shortDescription: regex }, { tags: { $in: [regex] } }] });
   }
-  const [resources, counts] = await Promise.all([
-    ResourceModel.find(conditions.length ? { $and: conditions } : {})
+  const filter = conditions.length ? { $and: conditions } : {};
+  const [resources, total, counts] = await Promise.all([
+    ResourceModel.find(filter)
       .sort({ updatedAt: -1 })
-      .limit(ADMIN_RESOURCES_PAGE_SIZE * 4),
+      .skip((query.page - 1) * ADMIN_RESOURCES_PAGE_SIZE)
+      .limit(ADMIN_RESOURCES_PAGE_SIZE),
+    ResourceModel.countDocuments(filter),
     ResourceModel.aggregate<{ _id: string; count: number }>([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
   ]);
-  return { resources, statusCounts: Object.fromEntries(counts.map((c) => [c._id, c.count])) };
+  return {
+    resources,
+    total,
+    page: query.page,
+    pageSize: ADMIN_RESOURCES_PAGE_SIZE,
+    statusCounts: Object.fromEntries(counts.map((c) => [c._id, c.count])),
+  };
 }
 
 // Drafts are visible only to admins.

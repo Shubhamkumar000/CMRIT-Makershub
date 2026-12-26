@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, CalendarClock, LayoutDashboard, LogOut, Plus, Rocket } from "lucide-react";
+import { ArrowRight, Building2, CalendarClock, LayoutDashboard, LogOut, Plus, Rocket, UserRound } from "lucide-react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/hooks/useAuth";
+import { isMsmeOwner } from "@/features/auth/user-helpers";
 import { MyBookings } from "@/features/bookings/components/MyBookings";
 import { NotificationBell } from "@/features/notifications/components/NotificationBell";
 import { MyApplications } from "@/features/applications/components/MyApplications";
@@ -76,6 +77,15 @@ export default function DashboardPage() {
             >
               <Plus size={16} /> Report issue
             </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              className={headerButton}
+              onClick={() => navigate("/profile")}
+              aria-label="My profile"
+            >
+              <UserRound size={16} />
+            </Button>
             <Button size="sm" variant="outline" className={headerButton} onClick={handleLogout} aria-label="Log out">
               <LogOut size={16} />
             </Button>
@@ -86,6 +96,23 @@ export default function DashboardPage() {
         <p className="mb-6 text-muted-foreground">
           Welcome back, <span className="font-semibold text-foreground">{user?.name}</span>.
         </p>
+        {isMsmeOwner(user) && (
+          <Link
+            to="/business"
+            className="mb-8 flex items-center gap-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-950 transition hover:shadow-md"
+          >
+            <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-600 text-white">
+              <Building2 size={22} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-bold">Your business</span>
+              <span className="text-sm text-emerald-900/80">Support requests, meetings and messages</span>
+            </span>
+            <span className="flex items-center gap-1 text-sm font-semibold">
+              Business dashboard <ArrowRight size={16} />
+            </span>
+          </Link>
+        )}
         {(myStartups.data?.startups.length ?? 0) > 0 && (
           <section className="mb-8 space-y-2">
             <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Your startups</h2>

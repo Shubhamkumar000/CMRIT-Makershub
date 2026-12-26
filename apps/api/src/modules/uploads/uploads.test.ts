@@ -35,7 +35,7 @@ describe("POST /api/uploads/event-image", () => {
       .post("/api/uploads/event-image")
       .attach("image", Buffer.from("hello"), { filename: "a.txt", contentType: "text/plain" });
     expect(res.status).toBe(400);
-    expect(res.body.message).toBe("Only image files are allowed");
+    expect(res.body.message).toBe("Upload a JPG, PNG, WebP or GIF image");
   });
 });
 

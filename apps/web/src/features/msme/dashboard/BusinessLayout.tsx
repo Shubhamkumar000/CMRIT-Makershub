@@ -1,7 +1,9 @@
 import { BUSINESS_STATUS_LABELS, type BusinessView } from "@makershub/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Building2, Home, Loader2 } from "lucide-react";
-import { Navigate, NavLink, Outlet, useNavigate, useParams } from "react-router-dom";
+import { Building2, Home, Loader2, LogOut } from "lucide-react";
+import { Link, Navigate, NavLink, Outlet, useNavigate, useParams } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { useAuth } from "@/features/auth/hooks/useAuth";
 import { NotificationBell } from "@/features/notifications/components/NotificationBell";
 import { errorMessage } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -34,6 +36,7 @@ export function MyBusinessRedirect() {
 export default function BusinessLayout() {
   const { id = "" } = useParams();
   const navigate = useNavigate();
+  const { logout } = useAuth();
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey: ["business", id], queryFn: () => msmeAPI.get(id) });
   if (query.isLoading) {
@@ -48,6 +51,9 @@ export default function BusinessLayout() {
       <div className="flex min-h-screen flex-col items-center justify-center gap-3 p-6 text-center">
         <p className="text-lg font-semibold">This business dashboard isn't available</p>
         <p className="text-muted-foreground">{errorMessage(query.error)}</p>
+        <Button asChild variant="outline">
+          <Link to="/">Back to the home page</Link>
+        </Button>
       </div>
     );
   }
@@ -102,7 +108,16 @@ export default function BusinessLayout() {
               </div>
               <div className="min-w-0">
                 <p className="truncate font-bold leading-tight">{business.businessName}</p>
-                <span className="mt-1 inline-block rounded-full bg-emerald-400/20 px-2 py-0.5 text-[11px] font-semibold text-emerald-100">
+                <span
+                  className={cn(
+                    "mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold",
+                    business.status === "active"
+                      ? "bg-emerald-400/20 text-emerald-100"
+                      : business.status === "paused"
+                        ? "bg-amber-400/25 text-amber-100"
+                        : "bg-white/15 text-white/80",
+                  )}
+                >
                   {BUSINESS_STATUS_LABELS[business.status]}
                 </span>
               </div>
@@ -111,6 +126,14 @@ export default function BusinessLayout() {
               <NotificationBell className="text-white hover:bg-white/10" />
               <button onClick={() => navigate("/")} className="rounded-lg p-2 hover:bg-white/10" aria-label="Home">
                 <Home size={19} />
+              </button>
+              <button
+                onClick={() => void logout().then(() => navigate("/"))}
+                className="rounded-lg p-2 hover:bg-white/10"
+                aria-label="Log out"
+                title="Log out"
+              >
+                <LogOut size={19} />
               </button>
             </div>
           </div>

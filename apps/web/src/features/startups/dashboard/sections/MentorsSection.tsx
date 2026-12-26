@@ -233,7 +233,10 @@ export function MentorsSection() {
           {matches.isLoading ? (
             <Loading />
           ) : (matches.data?.matches.length ?? 0) === 0 ? (
-            <Empty>No mentors are listed yet. The incubation centre adds faculty mentors here.</Empty>
+            <Empty>
+              No close match yet. Fill in your profile's "about", problem and solution for better suggestions, or look
+              through all the mentors below.
+            </Empty>
           ) : (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
               {matches.data!.matches.map((m) => (

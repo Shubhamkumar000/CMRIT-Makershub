@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Menu, X, LogIn, Search, ChevronDown, User as UserIcon } from "lucide-react";
+import { Menu, X, LogIn, ChevronDown, User as UserIcon } from "lucide-react";
 import cmritLogo from "@/assets/cmrit-logo.png";
 import { NotificationBell } from "@/features/notifications/components/NotificationBell";
 import { useAuth } from "@/features/auth/hooks/useAuth";
@@ -15,6 +15,23 @@ const Navbar = () => {
   const [mobileLoginOpen, setMobileLoginOpen] = useState(false);
   const [startupMenuOpen, setStartupMenuOpen] = useState(false);
   const [mobileStartupOpen, setMobileStartupOpen] = useState(false);
+  // Clicking anywhere outside the open desktop dropdown closes it (Escape too).
+  const menusRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!loginMenuOpen && !startupMenuOpen) return;
+    const close = (event: Event) => {
+      if (event instanceof KeyboardEvent && event.key !== "Escape") return;
+      if (event instanceof MouseEvent && menusRef.current?.contains(event.target as Node)) return;
+      setLoginMenuOpen(false);
+      setStartupMenuOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [loginMenuOpen, startupMenuOpen]);
   const navigate = useNavigate();
   // Founders, team members and mentors get a link to each startup dashboard they can open.
   const myStartups = useQuery({
@@ -61,7 +78,7 @@ const Navbar = () => {
     { label: "Our Services", href: "#services" },
     { label: "MSME - HI", href: "/msme-hi" },
     { label: "Resources", href: "/resources" },
-    { label: "Events", href: "#events", hasDropdown: true },
+    { label: "Events", href: "#events" },
     { label: "Contact Us", href: "#contact" },
   ];
 
@@ -114,7 +131,7 @@ const Navbar = () => {
           </span>
         </button>
 
-        <div className="hidden min-w-0 flex-1 items-center min-[1440px]:flex">
+        <div ref={menusRef} className="hidden min-w-0 flex-1 items-center min-[1440px]:flex">
           <div className="flex w-full items-center justify-between gap-5 xl:gap-7">
             {links.map((item) => (
               <button
@@ -123,13 +140,15 @@ const Navbar = () => {
                 className="flex shrink-0 items-center gap-1 whitespace-nowrap text-[14px] font-semibold text-[#1b4353]/90 transition-colors hover:text-primary xl:text-[15px]"
               >
                 {item.label}
-                {item.hasDropdown ? <ChevronDown size={16} /> : null}
               </button>
             ))}
 
             <div className="relative shrink-0">
               <button
-                onClick={() => setStartupMenuOpen((prev) => !prev)}
+                onClick={() => {
+                  setLoginMenuOpen(false);
+                  setStartupMenuOpen((prev) => !prev);
+                }}
                 className="flex items-center gap-1 whitespace-nowrap text-[14px] font-semibold text-[#1b4353]/90 transition-colors hover:text-primary xl:text-[15px]"
                 aria-label="Startups menu"
               >
@@ -165,7 +184,10 @@ const Navbar = () => {
               {user ? (
                 <>
                   <button
-                    onClick={() => setLoginMenuOpen((prev) => !prev)}
+                    onClick={() => {
+                      setStartupMenuOpen(false);
+                      setLoginMenuOpen((prev) => !prev);
+                    }}
                     className="flex items-center gap-1.5 whitespace-nowrap text-[14px] font-semibold text-[#1b4353]/90 transition-colors hover:text-primary xl:text-[15px]"
                     aria-label="Profile menu"
                   >
@@ -201,7 +223,10 @@ const Navbar = () => {
               ) : (
                 <>
                   <button
-                    onClick={() => setLoginMenuOpen((prev) => !prev)}
+                    onClick={() => {
+                      setStartupMenuOpen(false);
+                      setLoginMenuOpen((prev) => !prev);
+                    }}
                     className="flex items-center gap-1.5 whitespace-nowrap text-[14px] font-semibold text-[#1b4353]/90 transition-colors hover:text-primary xl:text-[15px]"
                     aria-label="Login menu"
                   >
@@ -228,10 +253,6 @@ const Navbar = () => {
                 </>
               )}
             </div>
-
-            <button aria-label="Search" className="shrink-0 text-[#1b4353]/90 transition-colors hover:text-primary">
-              <Search size={22} />
-            </button>
           </div>
         </div>
 
@@ -259,7 +280,6 @@ const Navbar = () => {
               className="flex w-full items-center justify-between py-3 text-sm font-medium text-[#1b4353]/90 hover:text-primary"
             >
               <span>{item.label}</span>
-              {item.hasDropdown ? <ChevronDown size={16} /> : null}
             </button>
           ))}
 
@@ -363,13 +383,6 @@ const Navbar = () => {
               )}
             </>
           )}
-
-          <button
-            className="flex w-full items-center gap-1.5 py-3 text-sm font-medium text-[#1b4353]/90 hover:text-primary"
-            aria-label="Search"
-          >
-            <Search size={16} /> Search
-          </button>
         </div>
       )}
     </nav>

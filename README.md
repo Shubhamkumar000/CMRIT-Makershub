@@ -45,7 +45,7 @@ npm run seed --workspace @makershub/api       # optional: sample admin, events a
 npm run dev                                   # API on :5000 and web app on :8080
 ```
 
-`apps/api/.env` needs at least `MONGODB_URI`, `JWT_SECRET` (generate with `openssl rand -base64 48`) and `ADMIN_PASSWORD` (12+ characters). The API refuses to start and says what is wrong if any of them is missing or weak. The web app calls the API at `/api` on its own origin; in development Vite forwards that to `http://localhost:5000` (override with `VITE_DEV_API_TARGET`).
+`apps/api/.env` needs at least `MONGODB_URI` and `ADMIN_PASSWORD` (12+ characters). The API refuses to start and says what is wrong if any of them is missing or weak. The web app calls the API at `/api` on its own origin; in development Vite forwards that to `http://localhost:5000` (override with `VITE_DEV_API_TARGET`).
 
 Users register at `/login` as **Student** or **Faculty** (with a `@cmrit.ac.in` email) or **Others** (visitors). Without SMTP settings, emails are skipped and logged, and accounts work unverified.
 

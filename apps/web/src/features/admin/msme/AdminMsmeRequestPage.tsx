@@ -27,6 +27,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { msmeAPI } from "@/features/msme/api";
+import { InviteLinkBox } from "./InviteLinkBox";
 import { errorMessage, formatDate, formatDateTime } from "@/lib/format";
 
 export default function AdminMsmeRequestPage() {
@@ -39,9 +40,11 @@ export default function AdminMsmeRequestPage() {
   const [dialog, setDialog] = useState<"onboard" | "decline" | null>(null);
   const [message, setMessage] = useState("");
   const [note, setNote] = useState("");
+  const [inviteLink, setInviteLink] = useState<string | null>(null);
   const act = useMutation({
     mutationFn: (action: MsmeApplicationAction) => msmeAPI.act(id, action),
-    onSuccess: ({ application }) => {
+    onSuccess: ({ application, inviteLink: link }) => {
+      if (link) setInviteLink(link);
       queryClient.setQueryData(["admin", "msme-app", id], { application });
       void queryClient.invalidateQueries({ queryKey: ["admin", "msme-apps"] });
       setDialog(null);
@@ -151,10 +154,23 @@ export default function AdminMsmeRequestPage() {
                     <MessagesSquare size={16} /> Mark as in discussion
                   </Button>
                 )}
-                <Button className="w-full bg-emerald-600 hover:bg-emerald-700" onClick={() => setDialog("onboard")}>
+                <Button
+                  className="w-full bg-emerald-600 hover:bg-emerald-700"
+                  onClick={() => {
+                    act.reset();
+                    setDialog("onboard");
+                  }}
+                >
                   <Rocket size={16} /> Onboard as partner
                 </Button>
-                <Button variant="ghost" className="w-full text-destructive" onClick={() => setDialog("decline")}>
+                <Button
+                  variant="ghost"
+                  className="w-full text-destructive"
+                  onClick={() => {
+                    act.reset();
+                    setDialog("decline");
+                  }}
+                >
                   <XCircle size={16} /> Decline
                 </Button>
               </>
@@ -165,9 +181,12 @@ export default function AdminMsmeRequestPage() {
                 </p>
                 <p className="text-sm text-muted-foreground">
                   {a.inviteAccepted
-                    ? "They have set up their account."
-                    : `Invitation sent ${a.inviteSentAt ? formatDateTime(a.inviteSentAt) : ""}; valid until ${a.inviteExpiresAt ? formatDate(a.inviteExpiresAt) : ""}.`}
+                    ? "Their business account is set up."
+                    : a.inviteEmailSent === false
+                      ? `The invitation email could not be sent (email may not be set up yet). Link created ${a.inviteSentAt ? formatDateTime(a.inviteSentAt) : ""}; valid until ${a.inviteExpiresAt ? formatDate(a.inviteExpiresAt) : ""}.`
+                      : `Invitation emailed ${a.inviteSentAt ? formatDateTime(a.inviteSentAt) : ""}; valid until ${a.inviteExpiresAt ? formatDate(a.inviteExpiresAt) : ""}.`}
                 </p>
+                {!a.inviteAccepted && inviteLink && <InviteLinkBox link={inviteLink} emailSent={a.inviteEmailSent} />}
                 {!a.inviteAccepted && (
                   <Button
                     variant="outline"
@@ -175,7 +194,10 @@ export default function AdminMsmeRequestPage() {
                     onClick={() => act.mutate({ action: "resend_invite" })}
                     disabled={act.isPending}
                   >
-                    <Send size={16} /> Send the invitation again
+                    <Send size={16} />{" "}
+                    {a.inviteEmailSent === false && !inviteLink
+                      ? "Get a new link to share"
+                      : "Send the invitation again"}
                   </Button>
                 )}
                 {a.businessId && (
@@ -231,7 +253,13 @@ export default function AdminMsmeRequestPage() {
         </aside>
       </div>
 
-      <Dialog open={dialog !== null} onOpenChange={(o) => !o && setDialog(null)}>
+      <Dialog
+        open={dialog !== null}
+        onOpenChange={(o) => {
+          if (!o) setDialog(null);
+          act.reset();
+        }}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
@@ -260,6 +288,7 @@ export default function AdminMsmeRequestPage() {
               placeholder="Internal reason (only admins see this)"
             />
           )}
+          {act.isError && <p className="text-sm text-destructive">{errorMessage(act.error)}</p>}
           <DialogFooter>
             <Button variant="ghost" onClick={() => setDialog(null)}>
               Cancel
@@ -271,7 +300,7 @@ export default function AdminMsmeRequestPage() {
                 act.mutate(dialog === "onboard" ? { action: "onboard", message } : { action: "decline", message, note })
               }
             >
-              {dialog === "onboard" ? "Onboard and send invitation" : "Decline"}
+              {act.isPending ? "Working…" : dialog === "onboard" ? "Onboard and send invitation" : "Decline"}
             </Button>
           </DialogFooter>
         </DialogContent>

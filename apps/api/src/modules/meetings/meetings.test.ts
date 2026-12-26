@@ -41,6 +41,38 @@ async function startupWithMentor() {
   return { founder, member, faculty, startup };
 }
 
+describe("meeting rules", () => {
+  it("refuses a time in the past, and stops someone who left the team adding to old meetings", async () => {
+    const { founder, member, startup } = await startupWithMentor();
+    const candidates = (await founder.agent.get(`/api/startups/${startup.slug}/meetings/candidates`)).body.candidates;
+    const memberKey = candidates.find((c: { role: string }) => c.role === "member").key;
+    const past = await founder.agent.post(`/api/startups/${startup.slug}/meetings`).send({
+      title: "Old sync",
+      scheduledAt: "2020-01-01T10:00:00+05:30",
+      link: "https://zoom.us/j/1",
+      participants: [memberKey],
+    });
+    expect(past.status).toBe(400);
+    expect(past.body.message).toMatch(/future/);
+
+    const meeting = (
+      await founder.agent.post(`/api/startups/${startup.slug}/meetings`).send({
+        title: "Team sync",
+        scheduledAt: "2027-01-04T16:00:00+05:30",
+        link: "https://zoom.us/j/2",
+        participants: [memberKey],
+      })
+    ).body.meeting;
+    expect((await member.agent.post(`/api/meetings/${meeting.id}/notes`).send({ body: "Ready" })).status).toBe(201);
+
+    const userId = (await ctx.db.collection("users").findOne({ email: member.email }))!._id;
+    await founder.agent.delete(`/api/startups/${startup.slug}/team/members/${userId}`);
+    // Still readable, no longer writable.
+    expect((await member.agent.get(`/api/meetings/${meeting.id}`)).status).toBe(200);
+    expect((await member.agent.post(`/api/meetings/${meeting.id}/notes`).send({ body: "Me again" })).status).toBe(403);
+  });
+});
+
 describe("startup meetings", () => {
   it("sends the link to the chosen people, and keeps notes tagged by role for them and the admin", async () => {
     const { founder, member, faculty, startup } = await startupWithMentor();

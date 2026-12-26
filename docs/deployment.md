@@ -8,7 +8,7 @@
 | API | Render (free tier): `cmrit-makershub.onrender.com` | `main` | `render.yaml` (reference) |
 | Database | MongoDB Atlas: cluster `cluster0`, database `cmrit-makerspace` | n/a | n/a |
 | Files | Cloudinary | n/a | n/a |
-| Email | SMTP (password-reset codes) | n/a | n/a |
+| Email | SMTP (verification links, password codes, invitations, meeting and MSME emails) | n/a | n/a |
 
 Pushing to `main` deploys both apps, so everything reaches `main` through a reviewed pull request with green CI.
 
@@ -43,9 +43,8 @@ The API validates these at startup and **refuses to start** with a clear message
 
 | Variable | Required | Notes |
 | --- | --- | --- |
-| `NODE_ENV` | yes | `production` on Render. Enables rate limiting and the CORS allow-list. |
+| `NODE_ENV` | yes | `production` on Render. Turns on the CORS allow-list and secure cookies (rate limits are always on). |
 | `MONGODB_URI` | yes | Atlas connection string |
-| `JWT_SECRET` | yes | 32+ characters; `openssl rand -base64 48` |
 | `ADMIN_PASSWORD` | yes | 12+ characters; the published old default is rejected |
 | `ADMIN_USERNAME`, `ADMIN_EMAIL` | no | Default `admin` / `admin@cmrit.ac.in` |
 | `CORS_ORIGINS` | in production | Comma-separated, e.g. `https://cmrit-makershub.vercel.app`. Also the allow-list for data-changing requests. |
@@ -53,8 +52,14 @@ The API validates these at startup and **refuses to start** with a clear message
 | `REQUIRE_EMAIL_VERIFICATION` | no | `true` blocks login until the emailed link is clicked. Default `false`. The API refuses to start with `true` unless SMTP is set up. |
 | `SESSION_TTL_DAYS` | no | Days a session stays valid without use. Default 30. |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | for uploads | Uploads return an error until all three are set |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | for email | `EMAIL_USER` / `EMAIL_PASS` / `EMAIL_FROM` are still accepted |
-| `RATE_LIMIT_WINDOW_MS`, `RATE_LIMIT_MAX`, `AUTH_RATE_LIMIT_MAX` | no | Defaults: 15 minutes, 300 requests, 30 failed auth attempts |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | for email | `SMTP_FROM` must be the real sending mailbox. `EMAIL_USER` / `EMAIL_PASS` / `EMAIL_FROM` are still accepted |
+| `SMTP_SECURE` | no | `true` for TLS from the start; automatic on port 465 |
+| `ANTHROPIC_API_KEY` | no | Turns on AI application summaries and mentor suggestions. Without it the platform works without them |
+| `AI_MODEL` | no | Default `claude-opus-5-5` |
+| `JOB_WORKER` | no | `on` (default) runs background jobs (AI summaries) in the API process; `off` stops them |
+| `TRUST_PROXY_HOPS` | **yes on Render: `2`** | How many proxies add `X-Forwarded-For`. In production Vercel forwards `/api/*` to Render, so it is `2`; with the default `1` every visitor looks like a Vercel server and they all share one rate limit |
+| `RATE_LIMIT_WINDOW_MS`, `RATE_LIMIT_MAX`, `AUTH_RATE_LIMIT_MAX` | no | Defaults: 15 minutes, 2000 requests per IP (a campus shares one IP), 30 failed logins per IP and email address |
+| `EMAIL_RATE_LIMIT_MAX` | no | Register / forgot password / resend verification requests per IP per window. Default 60. Each account also gets at most one such email a minute |
 | `PUBLIC_FORM_RATE_LIMIT_MAX` | no | "Connect your business" submissions per IP per hour. Default 5 |
 | `DNS_SERVERS` | no | e.g. `8.8.8.8,1.1.1.1`. The old backend hard-coded these; only set it if the database host does not resolve. |
 | `LOG_LEVEL` | no | Default `info` in production |
@@ -76,7 +81,7 @@ The API validates these at startup and **refuses to start** with a clear message
 Phase 1 moved the backend from `backend/` to `apps/api/` and converted it to TypeScript. The existing Render service still points at `backend/`, so merging Phase 1 without updating it will fail the deploy (the old version keeps running, but nothing new deploys). Do this together:
 
 1. In Render → service → **Settings**, set Root Directory, Build Command, Start Command and Health Check Path as in the table above. Don't trigger a deploy yet.
-2. In Render → **Environment**, confirm the required variables above are set. `ADMIN_PASSWORD`, a strong `JWT_SECRET` and `CORS_ORIGINS` are now mandatory.
+2. In Render → **Environment**, confirm the required variables above are set. `ADMIN_PASSWORD` and `CORS_ORIGINS` are mandatory. (`JWT_SECRET` is no longer used and can be deleted.)
 3. Merge the Phase 1 pull request. Render deploys automatically.
 4. Watch the deploy logs for `API listening`, then check `/api/health`, log in as a student and as the admin on the live site, and open the admin dashboard.
 5. If anything fails: roll back as described above and restore the old settings (Root Directory `backend`, its previous build/start commands).
@@ -87,7 +92,7 @@ Phase 2 replaces token logins with session cookies and introduces account types.
 
 1. **Back up the database** (Atlas → cluster → Backup, or `mongodump`).
 2. **Run the migration as a dry run** against production from a developer machine. It changes nothing; it prints how many accounts it would update and how many will be asked to complete their profile:
-   `MONGODB_URI=<production URI> JWT_SECRET=<any 32+ chars> ADMIN_PASSWORD=<any 12+ chars> npm run migrate:001 --workspace @makershub/api`
+   `MONGODB_URI=<production URI> ADMIN_PASSWORD=<any 12+ chars> npm run migrate:001 --workspace @makershub/api`
 3. If the numbers look right, run it again with `-- --apply`. It's safe to repeat, and it keeps the old `role` field, so the previous version keeps working if you need to roll back.
 4. On Render, add `APP_URL=https://cmrit-makershub.vercel.app` (required now). Leave `REQUIRE_EMAIL_VERIFICATION` unset until email is confirmed working.
 5. Merge the pull request. After both deploys finish, check:
@@ -101,7 +106,7 @@ Phase 3 changes how bookings, tickets, inventory and notifications are stored. M
 
 1. **Back up the database.**
 2. **Dry run** from a developer machine (changes nothing). It lists every inventory item with the hourly price it will get, and how many bookings, tickets and notifications it will convert:
-   `MONGODB_URI=<production URI> JWT_SECRET=<any 32+ chars> ADMIN_PASSWORD=<any 12+ chars> npm run migrate:002 --workspace @makershub/api`
+   `MONGODB_URI=<production URI> ADMIN_PASSWORD=<any 12+ chars> npm run migrate:002 --workspace @makershub/api`
 3. Merge the pull request. As soon as the Render deploy is live, run the same command with `-- --apply`. It's safe to repeat.
 4. In the admin area:
    - **Inventory**: check every item's price per hour (old flat fees became hourly prices). Add the 3D printers, laser cutters and rooms that used to be fixed pages, and anything members should be able to report (chairs, Wi-Fi, AC).
@@ -118,7 +123,7 @@ Old bookings stay visible as history (no time slot, not cancellable). The databa
 
 1. **Back up the database.**
 2. **Dry run** migration 003 from a developer machine (changes nothing). It lists every older application, the stage it will get, and which will become startups:
-   `MONGODB_URI=<production URI> JWT_SECRET=<any 32+ chars> ADMIN_PASSWORD=<any 12+ chars> npm run migrate:003 --workspace @makershub/api`
+   `MONGODB_URI=<production URI> ADMIN_PASSWORD=<any 12+ chars> npm run migrate:003 --workspace @makershub/api`
    Lines starting with `!` are startups that were incubated or published but sent without an account: they stay applications, with a note for the admin.
 3. Merge the pull request. As soon as the Render deploy is live, run the same command with `-- --apply`. It's safe to repeat.
 4. **AI summaries (optional but recommended):** on Render add `ANTHROPIC_API_KEY` (from the Anthropic Console). `AI_MODEL` defaults to `claude-opus-5-5`. Without a key everything works and the admin sees "AI summaries are not switched on".
@@ -136,7 +141,7 @@ Videos use Cloudinary storage and bandwidth. Keep an eye on usage in the Cloudin
 
 1. **Back up the database.**
 2. **Dry run** migration 004 (changes nothing). It lists every event with its new start time (events whose free-text date can't be read become drafts), every MSME record and what it becomes, and the five faculty startups it will add to the feed:
-   `MONGODB_URI=<production URI> JWT_SECRET=<any 32+ chars> ADMIN_PASSWORD=<any 12+ chars> npm run migrate:004 --workspace @makershub/api`
+   `MONGODB_URI=<production URI> ADMIN_PASSWORD=<any 12+ chars> npm run migrate:004 --workspace @makershub/api`
 3. Merge the pull request. As soon as the Render deploy is live, run the same command with `-- --apply`. It's safe to repeat. Until it has run, onboarding a new MSME partner can fail (an index from the older MSME model is removed by the migration).
 4. In the admin area:
    - **Events:** check every event's dates (open drafts and fix their dates), add posters and Google Form links, and archive old events.
@@ -160,7 +165,6 @@ Rotate a secret immediately if it might have been exposed (committed, pasted in 
 | Secret | Where to rotate | Effect |
 | --- | --- | --- |
 | Database password | Atlas → Security → Database Access → edit user → new password; update `MONGODB_URI` on Render | The API reconnects on restart |
-| `JWT_SECRET` | Generate a new value; update on Render | Everyone is logged out once |
 | `ADMIN_PASSWORD` | Update on Render | The stored admin hash re-syncs at the next admin login |
 | Cloudinary key | Cloudinary → Settings → API Keys → generate; update on Render; then delete the old key | None |
 | SMTP password | Your mail provider; update on Render | None |

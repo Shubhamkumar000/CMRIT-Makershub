@@ -109,6 +109,32 @@ describe("matching", () => {
   });
 });
 
+describe("archiving a mentor", () => {
+  it("ends their mentorships and closes open requests to them, with notices", async () => {
+    const mentor = await addMentor({ capacity: 3 });
+    const note = "We are building IoT compost bins and need help with low-power sensors.";
+    const first = await incubatedStartup(ctx, admin);
+    const second = await incubatedStartup(ctx, admin);
+    const accepted = await first.founder.agent
+      .post(`/api/startups/${first.startup.slug}/mentorships`)
+      .send({ mentorId: mentor.id, note });
+    await second.founder.agent
+      .post(`/api/startups/${second.startup.slug}/mentorships`)
+      .send({ mentorId: mentor.id, note });
+    const faculty = await registerMember(ctx, "faculty", { email: mentor.email, name: mentor.name });
+    await faculty.agent
+      .post(`/api/mentors/me/mentorships/${accepted.body.mentorship.id}/respond`)
+      .send({ accept: true });
+
+    await admin.agent.patch(`/api/mentors/${mentor.id}`).send({ archived: true });
+    const states = async (slug: string, agent: typeof first.founder.agent) =>
+      (await agent.get(`/api/startups/${slug}/mentorships`)).body.mentorships.map((m: { state: string }) => m.state);
+    expect(await states(first.startup.slug, first.founder.agent)).toEqual(["ended"]);
+    expect(await states(second.startup.slug, second.founder.agent)).toEqual(["declined"]);
+    expect((await faculty.agent.get(`/api/startups/${first.startup.slug}`)).status).toBe(404);
+  });
+});
+
 describe("requests", () => {
   it("emails the mentor, who accepts from their own account and then sees the startup", async () => {
     const mentor = await addMentor();

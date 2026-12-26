@@ -1,11 +1,12 @@
 import { BUSINESS_STATUSES, BUSINESS_STATUS_LABELS, type BusinessStatus, type BusinessView } from "@makershub/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Save } from "lucide-react";
+import { ArrowLeft, Save, Send } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { msmeAPI } from "@/features/msme/api";
+import { InviteLinkBox } from "./InviteLinkBox";
 import { BusinessContext, useBusiness } from "@/features/msme/dashboard/context";
 import { BUSINESS_SECTIONS } from "@/features/msme/dashboard/nav";
 import {
@@ -16,6 +17,7 @@ import {
   BusinessRequests,
 } from "@/features/msme/dashboard/sections";
 import { Panel, SectionHeader } from "@/features/startups/dashboard/sections/common";
+import { toast } from "@/hooks/use-toast";
 import { errorMessage } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -106,11 +108,7 @@ export default function AdminBusinessPage() {
         >
           <ArrowLeft size={16} /> Partners
         </Link>
-        {!business.ownerJoined && (
-          <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
-            {business.contactName} hasn't accepted the invitation yet. You can resend it from the original request.
-          </p>
-        )}
+        {!business.ownerJoined && <PendingInvite business={business} />}
         <nav className="flex gap-1 overflow-x-auto rounded-xl border bg-card p-1">
           {tabs.map((t) => (
             <button
@@ -131,5 +129,43 @@ export default function AdminBusinessPage() {
         <Panel_ />
       </div>
     </BusinessContext.Provider>
+  );
+}
+
+// The owner hasn't set up their account yet: send the invitation again from here (or share the link yourself).
+function PendingInvite({ business }: { business: BusinessView }) {
+  const [link, setLink] = useState<{ url: string; emailSent: boolean | null } | null>(null);
+  const resend = useMutation({
+    mutationFn: () => msmeAPI.act(business.applicationId!, { action: "resend_invite" }),
+    onSuccess: ({ application, inviteLink }) => {
+      if (inviteLink) setLink({ url: inviteLink, emailSent: application.inviteEmailSent });
+      toast({
+        title: application.inviteEmailSent ? "Invitation sent again" : "New link created",
+        description: application.inviteEmailSent ? undefined : "Email isn't working, so share the link yourself.",
+      });
+    },
+    onError: (error) => toast({ title: "Could not send", description: errorMessage(error), variant: "destructive" }),
+  });
+  return (
+    <div className="space-y-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
+      <p>{business.contactName} hasn't set up their business account yet.</p>
+      {business.applicationId && (
+        <div className="flex flex-wrap gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            className="gap-1.5 bg-white"
+            disabled={resend.isPending}
+            onClick={() => resend.mutate()}
+          >
+            <Send size={14} /> {resend.isPending ? "Sending…" : "Send the invitation again"}
+          </Button>
+          <Button size="sm" variant="ghost" asChild>
+            <Link to={`/admin/msme/requests/${business.applicationId}`}>Open the original request</Link>
+          </Button>
+        </div>
+      )}
+      {link && <InviteLinkBox link={link.url} emailSent={link.emailSent} />}
+    </div>
   );
 }

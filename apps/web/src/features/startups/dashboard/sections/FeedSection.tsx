@@ -126,7 +126,7 @@ function MediaManager({ media, onChange }: { media: MediaItem[]; onChange: (medi
                 First slide
               </span>
             )}
-            <div className="absolute inset-0 flex items-center justify-center gap-1 bg-black/50 opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100">
+            <div className="absolute inset-0 flex items-center justify-center gap-1 bg-black/50 transition md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
               <button
                 type="button"
                 onClick={() => move(i, i - 1)}
@@ -191,7 +191,7 @@ function MediaManager({ media, onChange }: { media: MediaItem[]; onChange: (medi
       {error && <p className="text-sm font-medium text-destructive">{error}</p>}
       <p className="text-xs text-muted-foreground">
         Up to {MAX_STARTUP_MEDIA} photos and videos. Start with a short video (under 2 minutes) of you explaining your
-        startup. Hover a tile to reorder or remove it.
+        startup. Use the buttons on a tile to move or remove it.
       </p>
       <input ref={videoInput} type="file" accept="video/*" hidden onChange={(e) => addVideo(e.target.files?.[0])} />
       <input
@@ -452,8 +452,12 @@ export function FeedSection() {
   return (
     <div className="pb-20">
       <SectionHeader
-        title="Your startup on our feed"
-        description="How your startup appears on the public feed and its own page. We started it from your application; make it yours."
+        title={role === "admin" ? "On the feed" : "Your startup on our feed"}
+        description={
+          role === "admin"
+            ? "How this startup appears on the public feed and its own page. The team edits it and sends it to you for approval."
+            : "How your startup appears on the public feed and its own page. We started it from your application; make it yours."
+        }
       />
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-6">

@@ -3,6 +3,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Building2, Inbox, PackageCheck, Search } from "lucide-react";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { Pager } from "@/components/common/Pager";
 import { Input } from "@/components/ui/input";
 import { msmeAPI } from "@/features/msme/api";
 import { RequestStatus } from "@/features/msme/dashboard/sections";
@@ -18,21 +19,43 @@ const STATUS_STYLE: Record<MsmeApplicationStatus, string> = {
   declined: "bg-muted text-muted-foreground",
 };
 
+const REQUEST_FILTERS = ["open", "new", "in_discussion", "onboarded", "declined", "all"] as const;
+type RequestFilter = (typeof REQUEST_FILTERS)[number];
+
+// Filters live in the URL (?tab=requests&status=new&page=2): the overview links straight to them, and going back
+// from a request keeps them.
+function useListParams<T extends string>(allowed: readonly T[], fallback: T) {
+  const [params, setParams] = useSearchParams();
+  const raw = params.get("status") ?? fallback;
+  const status = (allowed as readonly string[]).includes(raw) ? (raw as T) : fallback;
+  const page = Math.max(1, Number(params.get("page")) || 1);
+  const set = (next: { status?: T; page?: number }) => {
+    const merged = new URLSearchParams(params);
+    if (next.status !== undefined) {
+      merged.set("status", next.status);
+      merged.delete("page");
+    }
+    if (next.page !== undefined) merged.set("page", String(next.page));
+    setParams(merged, { replace: true });
+  };
+  return { status, page, set };
+}
+
 function Requests({ q }: { q: string }) {
-  const [filter, setFilter] = useState<MsmeApplicationStatus | "open" | "all">("open");
+  const { status: filter, page, set } = useListParams<RequestFilter>(REQUEST_FILTERS, "open");
   const { data, isLoading } = useQuery({
-    queryKey: ["admin", "msme-apps", filter, q],
-    queryFn: () => msmeAPI.applications({ status: filter === "all" ? undefined : filter, q: q || undefined, page: 1 }),
+    queryKey: ["admin", "msme-apps", filter, q, page],
+    queryFn: () => msmeAPI.applications({ status: filter === "all" ? undefined : filter, q: q || undefined, page }),
     placeholderData: keepPreviousData,
   });
   const counts = data?.statusCounts ?? {};
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-1.5">
-        {(["open", "new", "in_discussion", "onboarded", "declined", "all"] as const).map((s) => (
+        {REQUEST_FILTERS.map((s) => (
           <button
             key={s}
-            onClick={() => setFilter(s)}
+            onClick={() => set({ status: s })}
             className={cn(
               "rounded-full border px-3 py-1.5 text-sm font-medium",
               filter === s ? "border-primary bg-primary text-primary-foreground" : "bg-card",
@@ -61,7 +84,7 @@ function Requests({ q }: { q: string }) {
             <Link
               key={a.id}
               to={`/admin/msme/requests/${a.id}`}
-              className="flex items-start gap-4 rounded-2xl border bg-card p-4 shadow-sm transition hover:border-primary/40 hover:shadow-md"
+              className="flex min-w-0 items-start gap-4 rounded-2xl border bg-card p-4 shadow-sm transition hover:border-primary/40 hover:shadow-md"
             >
               <span className="rounded-xl bg-primary/10 p-2.5 text-primary">
                 <Building2 size={20} />
@@ -85,12 +108,16 @@ function Requests({ q }: { q: string }) {
           ))}
         </div>
       )}
+      {data && <Pager page={page} total={data.total} pageSize={data.pageSize} onPage={(p) => set({ page: p })} />}
     </div>
   );
 }
 
+const PARTNER_FILTERS = ["active", "paused", "closed", "all"] as const;
+
 function Partners({ q }: { q: string }) {
-  const [status, setStatus] = useState("active");
+  const { status: filter, set } = useListParams(PARTNER_FILTERS, "active");
+  const status = filter === "all" ? "" : filter;
   const { data, isLoading } = useQuery({
     queryKey: ["admin", "businesses", status, q],
     queryFn: () => msmeAPI.businesses({ status: status || undefined, q: q || undefined }),
@@ -102,7 +129,7 @@ function Partners({ q }: { q: string }) {
         {["active", "paused", "closed", ""].map((s) => (
           <button
             key={s || "all"}
-            onClick={() => setStatus(s)}
+            onClick={() => set({ status: (s || "all") as (typeof PARTNER_FILTERS)[number] })}
             className={cn(
               "rounded-full border px-3 py-1.5 text-sm font-medium",
               status === s ? "border-primary bg-primary text-primary-foreground" : "bg-card",
@@ -124,7 +151,7 @@ function Partners({ q }: { q: string }) {
             <Link
               key={b.id}
               to={`/admin/msme/businesses/${b.id}`}
-              className="flex flex-col rounded-2xl border bg-card p-4 shadow-sm transition hover:shadow-lg"
+              className="flex min-w-0 flex-col rounded-2xl border bg-card p-4 shadow-sm transition hover:shadow-lg"
             >
               <p className="truncate font-bold">{b.businessName}</p>
               <p className="truncate text-sm text-muted-foreground">
@@ -156,8 +183,11 @@ function Partners({ q }: { q: string }) {
   );
 }
 
+const SUPPORT_FILTERS = ["open", "requested", "completed", "all"] as const;
+
 function SupportQueue() {
-  const [status, setStatus] = useState("open");
+  const { status: filter, set } = useListParams(SUPPORT_FILTERS, "open");
+  const status = filter === "all" ? "" : filter;
   const { data, isLoading } = useQuery({
     queryKey: ["admin", "support", status],
     queryFn: () => msmeAPI.allRequests(status || undefined),
@@ -173,7 +203,7 @@ function SupportQueue() {
         ].map(([s, label]) => (
           <button
             key={s || "all"}
-            onClick={() => setStatus(s!)}
+            onClick={() => set({ status: (s || "all") as (typeof SUPPORT_FILTERS)[number] })}
             className={cn(
               "rounded-full border px-3 py-1.5 text-sm font-medium",
               status === s ? "border-primary bg-primary text-primary-foreground" : "bg-card",
@@ -243,6 +273,7 @@ export default function AdminMsmePage() {
             <button
               key={t.id}
               onClick={() => setParams({ tab: t.id }, { replace: true })}
+              aria-pressed={tab === t.id}
               className={cn(
                 "flex shrink-0 items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-sm font-semibold",
                 tab === t.id ? "bg-card shadow-sm" : "text-muted-foreground",
