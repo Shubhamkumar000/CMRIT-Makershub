@@ -1,0 +1,16 @@
+{
+  "status": "ERROR",
+  "error": {
+    "code": "INVALID_BOOKING_TIME",
+    "message": "booking: booking.end_time must be after booking.start_time.",
+    "details": [
+      {
+        "loc": [
+          "booking"
+        ],
+        "type": "invalid_booking_time",
+        "msg": "booking.end_time must be after booking.start_time."
+      }
+    ]
+  }
+}

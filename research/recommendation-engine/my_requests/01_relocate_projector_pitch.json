@@ -1,0 +1,51 @@
+{
+  "ticket": {
+    "ticket_id": "MY-T1",
+    "category": "PROJECTOR",
+    "subcategory": "DISPLAY_FAILURE",
+    "severity": 3,
+    "priority": 2,
+    "description": "Projector is not displaying",
+    "room_id": "ROOM_A",
+    "created_at": "2026-09-24T09:00:00",
+    "status": "OPEN"
+  },
+  "booking": {
+    "booking_id": "MY-B1",
+    "room_id": "ROOM_A",
+    "start_time": "2026-09-24T14:00:00",
+    "end_time": "2026-09-24T16:00:00",
+    "event_type": "INVESTOR_PITCH",
+    "attendees": 40,
+    "required_equipment": ["PROJECTOR", "WHITEBOARD"]
+  },
+  "facilities": [
+    {
+      "room_id": "ROOM_A",
+      "capacity": 50,
+      "floor": 1,
+      "equipment": ["PROJECTOR", "WHITEBOARD"]
+    },
+    {
+      "room_id": "ROOM_B",
+      "capacity": 60,
+      "floor": 2,
+      "equipment": ["PROJECTOR", "WHITEBOARD"],
+      "status": "ACTIVE",
+      "available": true
+    },
+    {
+      "room_id": "ROOM_C",
+      "capacity": 30,
+      "floor": 1,
+      "equipment": ["PROJECTOR", "WHITEBOARD"],
+      "status": "ACTIVE",
+      "available": true
+    }
+  ],
+  "operational_context": {
+    "open_ticket_count": 4,
+    "technicians_available": 2,
+    "evaluation_time": "2026-09-24T10:00:00"
+  }
+}

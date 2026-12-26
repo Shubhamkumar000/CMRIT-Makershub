@@ -1,0 +1,30 @@
+{
+  "ticket": {
+    "ticket_id": "S04",
+    "category": "HVAC",
+    "subcategory": "NO_COOLING",
+    "severity": 4,
+    "priority": 2,
+    "description": "AC not cooling, room very hot",
+    "room_id": "ROOM_H",
+    "created_at": "2026-09-24T12:00:00"
+  },
+  "booking": {
+    "booking_id": "B04",
+    "room_id": "ROOM_H",
+    "start_time": "2026-09-24T13:00:00",
+    "end_time": "2026-09-24T15:00:00",
+    "event_type": "WORKSHOP",
+    "attendees": 90,
+    "required_equipment": ["PROJECTOR", "MICROPHONE"]
+  },
+  "facilities": [
+    {"room_id": "ROOM_H", "capacity": 100, "floor": 0, "equipment": ["PROJECTOR", "MICROPHONE"]},
+    {"room_id": "ROOM_B", "capacity": 60, "floor": 2, "equipment": ["PROJECTOR", "MICROPHONE"]}
+  ],
+  "operational_context": {
+    "open_ticket_count": 9,
+    "technicians_available": 1,
+    "evaluation_time": "2026-09-24T12:15:00"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "ticket": {
+    "ticket_id": "S06",
+    "category": null,
+    "severity": 3,
+    "priority": 2,
+    "description": "Wireless network keeps dropping",
+    "room_id": "ROOM_G",
+    "created_at": "2026-09-24T09:15:00"
+  },
+  "booking": {
+    "booking_id": "B06",
+    "room_id": "ROOM_G",
+    "start_time": "2026-09-24T12:00:00",
+    "end_time": "2026-09-24T13:00:00",
+    "event_type": "TEAM_MEETING",
+    "attendees": 8,
+    "required_equipment": ["VIDEO_CONFERENCE"]
+  },
+  "facilities": [
+    {"room_id": "ROOM_G", "capacity": 12, "floor": 2, "equipment": ["DISPLAY_SCREEN", "VIDEO_CONFERENCE"]},
+    {"room_id": "ROOM_B", "capacity": 60, "floor": 2, "equipment": ["PROJECTOR", "VIDEO_CONFERENCE", "WHITEBOARD"]},
+    {"room_id": "ROOM_J", "capacity": 8, "floor": 1, "equipment": ["DISPLAY_SCREEN"]}
+  ],
+  "operational_context": {
+    "open_ticket_count": 5,
+    "technicians_available": 2,
+    "evaluation_time": "2026-09-24T10:00:00"
+  }
+}

@@ -1,0 +1,476 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "recommendation-engine/recommendation_response.schema.json",
+  "$defs": {
+    "ActionType": {
+      "enum": [
+        "REPAIR",
+        "RELOCATE",
+        "RESCHEDULE",
+        "PROCEED_DEGRADED"
+      ],
+      "title": "ActionType",
+      "type": "string"
+    },
+    "CandidateRoomsSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "feasible": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Feasible",
+          "type": "array"
+        },
+        "rejected": {
+          "items": {
+            "$ref": "#/$defs/RejectedRoom"
+          },
+          "title": "Rejected",
+          "type": "array"
+        }
+      },
+      "required": [
+        "feasible",
+        "rejected"
+      ],
+      "title": "CandidateRoomsSummary",
+      "type": "object"
+    },
+    "CategorySource": {
+      "enum": [
+        "PROVIDED",
+        "CLASSIFIER",
+        "UNKNOWN"
+      ],
+      "title": "CategorySource",
+      "type": "string"
+    },
+    "ImportanceSource": {
+      "enum": [
+        "PROVIDED",
+        "EVENT_TYPE_MAPPING"
+      ],
+      "title": "ImportanceSource",
+      "type": "string"
+    },
+    "InfeasibleAction": {
+      "additionalProperties": false,
+      "description": "An action that was considered and excluded, with the reason.",
+      "properties": {
+        "action": {
+          "$ref": "#/$defs/ActionType"
+        },
+        "room_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Room Id"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "action",
+        "reason"
+      ],
+      "title": "InfeasibleAction",
+      "type": "object"
+    },
+    "RecommendationStatus": {
+      "enum": [
+        "SUCCESS",
+        "NO_ALTERNATIVE_ROOM",
+        "REPAIR_RESOLVED"
+      ],
+      "title": "RecommendationStatus",
+      "type": "string"
+    },
+    "RejectedRoom": {
+      "additionalProperties": false,
+      "description": "A room excluded by a hard constraint, with every reason that applied.",
+      "properties": {
+        "room_id": {
+          "title": "Room Id",
+          "type": "string"
+        },
+        "reasons": {
+          "items": {
+            "$ref": "#/$defs/RejectionReason"
+          },
+          "title": "Reasons",
+          "type": "array"
+        },
+        "details": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Details",
+          "type": "array"
+        }
+      },
+      "required": [
+        "room_id",
+        "reasons"
+      ],
+      "title": "RejectedRoom",
+      "type": "object"
+    },
+    "RejectionReason": {
+      "enum": [
+        "AFFECTED_ROOM",
+        "INACTIVE",
+        "UNAVAILABLE",
+        "BUSY_DURING_BOOKING",
+        "INSUFFICIENT_CAPACITY",
+        "MISSING_EQUIPMENT"
+      ],
+      "title": "RejectionReason",
+      "type": "string"
+    },
+    "RepairTimePrediction": {
+      "additionalProperties": false,
+      "description": "Repair-time uncertainty for one ticket, summarised for the decision layer.",
+      "properties": {
+        "model_requested": {
+          "title": "Model Requested",
+          "type": "string"
+        },
+        "model_used": {
+          "title": "Model Used",
+          "type": "string"
+        },
+        "fallback_used": {
+          "title": "Fallback Used",
+          "type": "boolean"
+        },
+        "fallback_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fallback Reason"
+        },
+        "calibrated": {
+          "description": "True if conformal calibration (M4) was applied.",
+          "title": "Calibrated",
+          "type": "boolean"
+        },
+        "quantiles": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "description": "Repair-time quantiles in hours, e.g. q50.",
+          "title": "Quantiles",
+          "type": "object"
+        },
+        "median_hours": {
+          "minimum": 0,
+          "title": "Median Hours",
+          "type": "number"
+        },
+        "lower_bound_hours": {
+          "minimum": 0,
+          "title": "Lower Bound Hours",
+          "type": "number"
+        },
+        "upper_bound_hours": {
+          "minimum": 0,
+          "title": "Upper Bound Hours",
+          "type": "number"
+        },
+        "interval_level": {
+          "description": "Nominal coverage of [lower, upper].",
+          "exclusiveMaximum": 1,
+          "exclusiveMinimum": 0,
+          "title": "Interval Level",
+          "type": "number"
+        },
+        "probability_ready": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Probability Ready",
+          "type": "number"
+        },
+        "hours_until_booking": {
+          "description": "Negative if the booking has already started.",
+          "title": "Hours Until Booking",
+          "type": "number"
+        },
+        "elapsed_repair_hours": {
+          "description": "Hours since ticket creation.",
+          "minimum": 0,
+          "title": "Elapsed Repair Hours",
+          "type": "number"
+        },
+        "conditioned_on_elapsed": {
+          "title": "Conditioned On Elapsed",
+          "type": "boolean"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "model_requested",
+        "model_used",
+        "fallback_used",
+        "calibrated",
+        "quantiles",
+        "median_hours",
+        "lower_bound_hours",
+        "upper_bound_hours",
+        "interval_level",
+        "probability_ready",
+        "hours_until_booking",
+        "elapsed_repair_hours",
+        "conditioned_on_elapsed"
+      ],
+      "title": "RepairTimePrediction",
+      "type": "object"
+    },
+    "ScoredAction": {
+      "additionalProperties": false,
+      "description": "One feasible action with its expected disruption cost.",
+      "properties": {
+        "rank": {
+          "minimum": 1,
+          "title": "Rank",
+          "type": "integer"
+        },
+        "action": {
+          "$ref": "#/$defs/ActionType"
+        },
+        "room_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Target room (RELOCATE only).",
+          "title": "Room Id"
+        },
+        "expected_cost": {
+          "minimum": 0,
+          "title": "Expected Cost",
+          "type": "number"
+        },
+        "cost_breakdown": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "description": "Named terms of the cost formula, for auditability.",
+          "title": "Cost Breakdown",
+          "type": "object"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "rank",
+        "action",
+        "expected_cost",
+        "reason"
+      ],
+      "title": "ScoredAction",
+      "type": "object"
+    },
+    "TicketCategoryInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "category_used": {
+          "title": "Category Used",
+          "type": "string"
+        },
+        "category_source": {
+          "$ref": "#/$defs/CategorySource"
+        },
+        "classifier_confidence": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Classifier Confidence"
+        }
+      },
+      "required": [
+        "category_used",
+        "category_source"
+      ],
+      "title": "TicketCategoryInfo",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Stable, integration-facing recommendation. The engine never executes the action.",
+  "properties": {
+    "recommendation_id": {
+      "title": "Recommendation Id",
+      "type": "string"
+    },
+    "status": {
+      "$ref": "#/$defs/RecommendationStatus"
+    },
+    "requires_human_approval": {
+      "const": true,
+      "default": true,
+      "title": "Requires Human Approval",
+      "type": "boolean"
+    },
+    "engine_version": {
+      "title": "Engine Version",
+      "type": "string"
+    },
+    "config_version": {
+      "title": "Config Version",
+      "type": "string"
+    },
+    "config_fingerprint": {
+      "title": "Config Fingerprint",
+      "type": "string"
+    },
+    "evaluated_at": {
+      "description": "Logical time the recommendation refers to.",
+      "format": "date-time",
+      "title": "Evaluated At",
+      "type": "string"
+    },
+    "generated_at": {
+      "description": "Wall-clock time the response was produced.",
+      "format": "date-time",
+      "title": "Generated At",
+      "type": "string"
+    },
+    "ticket_id": {
+      "title": "Ticket Id",
+      "type": "string"
+    },
+    "booking_id": {
+      "title": "Booking Id",
+      "type": "string"
+    },
+    "affected_room_id": {
+      "title": "Affected Room Id",
+      "type": "string"
+    },
+    "recommended_action": {
+      "$ref": "#/$defs/ScoredAction"
+    },
+    "alternatives": {
+      "description": "All feasible actions ranked by expected cost (rank 1 = recommended).",
+      "items": {
+        "$ref": "#/$defs/ScoredAction"
+      },
+      "title": "Alternatives",
+      "type": "array"
+    },
+    "infeasible_actions": {
+      "items": {
+        "$ref": "#/$defs/InfeasibleAction"
+      },
+      "title": "Infeasible Actions",
+      "type": "array"
+    },
+    "repair_prediction": {
+      "$ref": "#/$defs/RepairTimePrediction"
+    },
+    "break_even_probability": {
+      "anyOf": [
+        {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Readiness probability above which waiting for the repair would be cheapest.",
+      "title": "Break Even Probability"
+    },
+    "candidate_rooms": {
+      "$ref": "#/$defs/CandidateRoomsSummary"
+    },
+    "ticket_category": {
+      "$ref": "#/$defs/TicketCategoryInfo"
+    },
+    "booking_importance": {
+      "minimum": 1,
+      "title": "Booking Importance",
+      "type": "integer"
+    },
+    "importance_source": {
+      "$ref": "#/$defs/ImportanceSource"
+    },
+    "explanation": {
+      "title": "Explanation",
+      "type": "string"
+    },
+    "warnings": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+    },
+    "next_reevaluation_at": {
+      "format": "date-time",
+      "title": "Next Reevaluation At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "recommendation_id",
+    "status",
+    "engine_version",
+    "config_version",
+    "config_fingerprint",
+    "evaluated_at",
+    "generated_at",
+    "ticket_id",
+    "booking_id",
+    "affected_room_id",
+    "recommended_action",
+    "alternatives",
+    "repair_prediction",
+    "candidate_rooms",
+    "ticket_category",
+    "booking_importance",
+    "importance_source",
+    "explanation",
+    "next_reevaluation_at"
+  ],
+  "title": "RecommendationResponse",
+  "type": "object"
+}

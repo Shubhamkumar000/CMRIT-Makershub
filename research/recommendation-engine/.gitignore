@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Tooling caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Local environment
+.env
+
+# Generated artifacts (reproduced by scripts/train_models.py)
+models/*
+!models/.gitkeep
+results/
+
+# Data: only data/sample/ (synthetic, committed) is versioned
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+
+# OS
+.DS_Store

@@ -1,0 +1,13 @@
+{
+  "booking_id": "B001",
+  "room_id": "ROOM_A",
+  "start_time": "2026-09-24T14:00:00",
+  "end_time": "2026-09-24T16:00:00",
+  "event_type": "INVESTOR_PITCH",
+  "attendees": 40,
+  "required_equipment": [
+    "PROJECTOR",
+    "WHITEBOARD"
+  ],
+  "importance": 4
+}
