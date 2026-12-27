@@ -1,3 +1,4 @@
+import { ScrollManager } from "@/components/layout/ScrollManager";
 import { MotionProvider, RouteFade } from "@/components/motion";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
@@ -100,6 +101,7 @@ const App = () => (
         <Sonner />
         <BrowserRouter>
           <MotionProvider>
+            <ScrollManager />
             <PendingInvitesPrompt />
             <PageTitle />
             <RouteFade>

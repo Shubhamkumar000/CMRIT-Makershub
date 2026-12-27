@@ -1,7 +1,6 @@
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowRight, CalendarClock, ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { CountUp } from "@/components/motion";
 import { EASE } from "@/components/motion/tokens";
 import campusBg from "@/assets/campus-bg.jpg";
@@ -23,7 +22,6 @@ const stats = [
 const headline = ["Where", "bold", "ideas", "become"];
 
 const HeroSection = () => {
-  const navigate = useNavigate();
   const [current, setCurrent] = useState(0);
 
   useEffect(() => {
@@ -92,28 +90,6 @@ const HeroSection = () => {
           A hands-on innovation hub for building, prototyping and launching. Mentorship, labs and machines, and a
           community that helps students, faculty and founders turn ideas into companies.
         </motion.p>
-
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, ease: EASE, delay: 0.75 }}
-          className="mt-9 flex flex-wrap items-center gap-3"
-        >
-          <button
-            onClick={() => navigate("/apply")}
-            className="group inline-flex items-center gap-2 rounded-full bg-primary px-7 py-3.5 text-sm font-bold text-white shadow-lg shadow-primary/25 transition-all duration-200 hover:-translate-y-0.5 hover:bg-primary/90 active:translate-y-0 sm:text-base"
-          >
-            Apply for incubation
-            <ArrowRight size={18} className="transition-transform duration-200 group-hover:translate-x-1" />
-          </button>
-          <button
-            onClick={() => navigate("/book")}
-            className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white/90 px-7 py-3.5 text-sm font-bold text-ink shadow-sm backdrop-blur transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 sm:text-base"
-          >
-            <CalendarClock size={18} className="text-primary" />
-            Book the makerspace
-          </button>
-        </motion.div>
       </div>
 
       {/* Key figures on a frosted strip, counting up as the page opens. */}
