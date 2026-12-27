@@ -196,7 +196,7 @@ export default function AdminOverviewPage() {
                 <CountUp value={String(s.value)} className="block font-display text-3xl font-extrabold" />
                 <span className="text-sm text-muted-foreground">{s.label}</span>
               </span>
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-white">
+              <span className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-white sm:flex">
                 <s.icon size={19} />
               </span>
             </Link>

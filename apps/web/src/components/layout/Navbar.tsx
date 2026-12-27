@@ -45,7 +45,7 @@ const Navbar = () => {
     };
   }, [loginMenuOpen, startupMenuOpen]);
   const navigate = useNavigate();
-  // On the home page the bar starts see-through over the hero photo and turns solid once the page scrolls.
+  // On pages with a dark hero the bar starts see-through over the hero photo and turns solid once the page scrolls.
   const { pathname } = useLocation();
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
@@ -54,7 +54,9 @@ const Navbar = () => {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
-  const overHero = pathname === "/" && !scrolled && !open;
+  // Pages that open with a dark hero under the bar.
+  const darkHero = pathname === "/" || pathname === "/msme-hi" || pathname === "/resources";
+  const overHero = darkHero && !scrolled && !open;
   // Founders, team members and mentors get a link to each startup dashboard they can open.
   const myStartups = useQuery({
     queryKey: ["startups", "mine"],
