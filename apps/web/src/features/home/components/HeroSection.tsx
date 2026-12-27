@@ -1,7 +1,6 @@
 import { AnimatePresence, motion } from "motion/react";
 import { ChevronDown } from "lucide-react";
 import { useEffect, useState } from "react";
-import { CountUp } from "@/components/motion";
 import { EASE } from "@/components/motion/tokens";
 import campusBg from "@/assets/campus-bg.jpg";
 import slide1 from "@/assets/slide-1.jpg";
@@ -11,13 +10,6 @@ import slide4 from "@/assets/slide-4.png";
 
 const slides = [campusBg, slide1, slide2, slide3, slide4];
 const SLIDE_MS = 6000;
-
-const stats = [
-  { value: "56+", label: "Startups incubated" },
-  { value: "2019", label: "Ecosystem began" },
-  { value: "DPIIT", label: "Recognised ventures" },
-  { value: "MSME", label: "Host Institute" },
-];
 
 const headline = ["Where", "bold", "ideas", "become"];
 
@@ -92,28 +84,14 @@ const HeroSection = () => {
         </motion.p>
       </div>
 
-      {/* Key figures on a frosted strip, counting up as the page opens. */}
+      {/* Bottom row: a cue to scroll on, and the photo indicators. */}
       <motion.div
-        initial={{ opacity: 0, y: 24 }}
+        initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.8, ease: EASE, delay: 0.9 }}
+        transition={{ duration: 0.8, ease: EASE, delay: 0.8 }}
         className="mx-auto w-full max-w-[1400px] px-5 pb-8 sm:px-8 lg:px-12"
       >
-        <div className="grid grid-cols-2 overflow-hidden rounded-2xl border border-white/70 bg-white/85 shadow-soft backdrop-blur-md lg:grid-cols-4 lg:divide-x lg:divide-slate-200">
-          {stats.map((stat, i) => (
-            <div
-              key={stat.label}
-              className={`px-5 py-5 sm:px-7 sm:py-6 ${i < 2 ? "border-b border-slate-200 lg:border-b-0" : ""} ${i % 2 === 0 ? "border-r border-slate-200 lg:border-r-0" : ""}`}
-            >
-              <CountUp value={stat.value} className="block font-display text-3xl font-extrabold text-ink sm:text-4xl" />
-              <span className="mt-1 block text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
-                {stat.label}
-              </span>
-            </div>
-          ))}
-        </div>
-
-        <div className="relative mt-6 flex items-center justify-between">
+        <div className="relative flex items-center justify-between">
           <button
             onClick={() => document.getElementById("about")?.scrollIntoView({ behavior: "smooth" })}
             className="group inline-flex items-center gap-2 rounded-full bg-white/80 py-1 pl-1 pr-4 text-sm font-semibold text-ink shadow-sm backdrop-blur transition-colors hover:bg-white"
