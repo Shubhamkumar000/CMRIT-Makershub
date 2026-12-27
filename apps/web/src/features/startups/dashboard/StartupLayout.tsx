@@ -11,9 +11,9 @@ import { StartupContext } from "./context";
 import { SECTIONS, type Section } from "./sections";
 
 const statusTone: Record<string, string> = {
-  incubating: "bg-white text-primary",
+  incubating: "bg-accent text-primary",
   graduated: "bg-amber-300 text-amber-950",
-  discontinued: "bg-white/20 text-white",
+  discontinued: "bg-slate-100 text-slate-600",
 };
 
 // The startup dashboard for the team and its mentors: /startup/:slug/*.
@@ -70,12 +70,13 @@ export default function StartupLayout() {
                 ? "bg-primary text-primary-foreground"
                 : "bg-card text-muted-foreground"
               : isActive
-                ? "bg-white font-semibold text-primary shadow-sm"
-                : "text-white/85 hover:bg-white/10 hover:text-white",
+                ? "bg-accent font-semibold text-ink"
+                : "text-slate-700 hover:bg-slate-100 hover:text-ink",
           )
         }
       >
-        <section.icon size={17} />
+        {/* Icons only in the side menu: the colour icons share gradient ids, and a hidden copy would blank them. */}
+        {!mobile && <section.icon className="shrink-0 text-[20px]" />}
         <span className="truncate">{section.label}</span>
         {badge ? (
           <span className="ml-auto rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold leading-none text-amber-950">
@@ -90,7 +91,7 @@ export default function StartupLayout() {
     <StartupContext.Provider value={contextValue}>
       <div className="min-h-screen bg-slate-50 lg:grid lg:grid-cols-[264px_minmax(0,1fr)]">
         {/* Sidebar (desktop) / header (mobile) */}
-        <aside className="bg-primary text-white lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto">
+        <aside className="border-b border-slate-200 bg-white text-ink lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto lg:border-b-0 lg:border-r">
           <div className="flex items-center justify-between gap-3 px-4 pt-4 lg:block lg:px-5 lg:pt-6">
             <div className="flex min-w-0 items-center gap-3">
               {startup.logo ? (
@@ -100,7 +101,7 @@ export default function StartupLayout() {
                   className="h-11 w-11 shrink-0 rounded-xl bg-white object-cover"
                 />
               ) : (
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/15 text-lg font-extrabold">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary text-lg font-extrabold text-white">
                   {startup.name.slice(0, 1).toUpperCase()}
                 </div>
               )}
@@ -118,10 +119,10 @@ export default function StartupLayout() {
               </div>
             </div>
             <div className="flex items-center gap-1 lg:mt-4">
-              <NotificationBell className="text-white hover:bg-white/10" />
+              <NotificationBell className="text-slate-600 hover:bg-slate-100" />
               <button
                 onClick={() => navigate("/dashboard")}
-                className="rounded-lg p-2 hover:bg-white/10"
+                className="rounded-lg p-2 text-slate-600 hover:bg-slate-100"
                 aria-label="My dashboard"
               >
                 <Home size={19} />
@@ -131,7 +132,7 @@ export default function StartupLayout() {
           <nav className="hidden space-y-0.5 px-3 py-5 lg:block" aria-label="Startup sections">
             {sections.map((s) => navLink(s))}
           </nav>
-          <p className="hidden px-5 pb-6 text-xs text-white/70 lg:block">CMRIT Incubation Centre</p>
+          <p className="hidden px-5 pb-6 text-xs text-slate-500 lg:block">CMRIT Incubation Centre</p>
           <div className="h-4 lg:hidden" />
         </aside>
 

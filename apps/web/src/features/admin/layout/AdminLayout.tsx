@@ -1,21 +1,20 @@
 import {
-  BookOpen,
-  Building2,
-  CalendarClock,
-  CalendarRange,
-  FileStack,
-  GraduationCap,
-  Home,
-  LayoutDashboard,
-  LogOut,
-  Package,
-  Rocket,
-  Settings,
-  Users,
-  Wrench,
-  type LucideIcon,
-  Sparkles,
-} from "lucide-react";
+  AppsColor,
+  BuildingStoreColor,
+  CalendarClockColor,
+  CalendarColor,
+  DocumentTextColor,
+  LibraryColor,
+  LightbulbCheckmarkColor,
+  LightbulbFilamentColor,
+  PeopleChatColor,
+  PeopleTeamColor,
+  SettingsColor,
+  ToolboxColor,
+  WrenchColor,
+} from "@fluentui/react-icons";
+import { Home, LogOut } from "lucide-react";
+import type { NavIcon } from "@/components/nav-icon";
 import { useEffect, useRef } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -24,41 +23,41 @@ import { recommendationsAPI } from "@/features/recommendations/api";
 import { NotificationBell } from "@/features/notifications/components/NotificationBell";
 import { cn } from "@/lib/utils";
 
-type NavItem = { to: string; label: string; icon: LucideIcon; end?: boolean; badge?: "decisions" };
+type NavItem = { to: string; label: string; icon: NavIcon; end?: boolean; badge?: "decisions" };
 type NavGroup = { title: string; items: NavItem[] };
 
 const GROUPS: NavGroup[] = [
-  { title: "", items: [{ to: "/admin", label: "Overview", icon: LayoutDashboard, end: true }] },
+  { title: "", items: [{ to: "/admin", label: "Overview", icon: AppsColor, end: true }] },
   {
     title: "Incubation",
     items: [
-      { to: "/admin/applications", label: "Applications", icon: FileStack },
-      { to: "/admin/startups", label: "Startups", icon: Rocket },
-      { to: "/admin/mentors", label: "Mentors", icon: GraduationCap },
+      { to: "/admin/applications", label: "Applications", icon: DocumentTextColor },
+      { to: "/admin/startups", label: "Startups", icon: LightbulbFilamentColor },
+      { to: "/admin/mentors", label: "Mentors", icon: PeopleChatColor },
     ],
   },
   {
     title: "Community",
     items: [
-      { to: "/admin/events", label: "Events", icon: CalendarRange },
-      { to: "/admin/resources", label: "Resources", icon: BookOpen },
-      { to: "/admin/msme", label: "MSME partners", icon: Building2 },
+      { to: "/admin/events", label: "Events", icon: CalendarColor },
+      { to: "/admin/resources", label: "Resources", icon: LibraryColor },
+      { to: "/admin/msme", label: "MSME partners", icon: BuildingStoreColor },
     ],
   },
   {
     title: "Lab",
     items: [
-      { to: "/admin/bookings", label: "Bookings", icon: CalendarClock },
-      { to: "/admin/tickets", label: "Tickets", icon: Wrench },
-      { to: "/admin/decisions", label: "Decisions", icon: Sparkles, badge: "decisions" },
-      { to: "/admin/inventory", label: "Inventory", icon: Package },
+      { to: "/admin/bookings", label: "Bookings", icon: CalendarClockColor },
+      { to: "/admin/tickets", label: "Tickets", icon: WrenchColor },
+      { to: "/admin/decisions", label: "Decisions", icon: LightbulbCheckmarkColor, badge: "decisions" },
+      { to: "/admin/inventory", label: "Inventory", icon: ToolboxColor },
     ],
   },
   {
     title: "Platform",
     items: [
-      { to: "/admin/users", label: "Users", icon: Users },
-      { to: "/admin/settings", label: "Settings", icon: Settings },
+      { to: "/admin/users", label: "Users", icon: PeopleTeamColor },
+      { to: "/admin/settings", label: "Settings", icon: SettingsColor },
     ],
   },
 ];
@@ -100,12 +99,13 @@ export default function AdminLayout() {
               ? "bg-white/20 text-white"
               : "text-white/80 hover:bg-white/10"
             : isActive
-              ? "bg-primary text-white shadow-sm shadow-primary/25"
-              : "text-slate-600 hover:translate-x-0.5 hover:bg-slate-100 hover:text-slate-900",
+              ? "bg-accent font-semibold text-ink"
+              : "text-slate-700 hover:bg-slate-100 hover:text-ink",
         )
       }
     >
-      <item.icon size={17} />
+      {/* Icons only in the side menu: the colour icons share gradient ids, and a hidden copy would blank them. */}
+      {!mobile && <item.icon className="shrink-0 text-[20px]" />}
       {item.label}
       {item.badge === "decisions" && decisionsNeeded > 0 && (
         <span className="ml-auto rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold leading-none text-amber-950">
