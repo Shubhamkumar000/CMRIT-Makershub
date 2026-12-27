@@ -8,6 +8,7 @@ import SectorsMarquee from "@/features/home/components/SectorsMarquee";
 import OfferSection from "@/features/home/components/OfferSection";
 import EventsSection from "@/features/events/components/EventsSection";
 import Footer from "@/components/layout/Footer";
+import { CampusBackdrop } from "@/components/layout/CampusBackdrop";
 import { FeedLauncher } from "@/features/startups/feed/FeedLauncher";
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
@@ -30,7 +31,8 @@ const HomePage = () => {
   }, [hash]);
 
   return (
-    <div className="relative min-h-screen bg-white">
+    <div className="relative min-h-screen">
+      <CampusBackdrop />
       <Navbar />
       <HeroSection />
       <SectorsMarquee />
@@ -40,6 +42,7 @@ const HomePage = () => {
       <SchoolsSection />
       <EventsSection />
       <IdeaJumpInCtaSection />
+      <div className="h-8" />
       <Footer />
       <FeedLauncher />
     </div>

@@ -4,8 +4,8 @@
 
 @layer base {
   :root {
-    --background: 200 20% 97%;
-    --foreground: 210 24% 14%;
+    --background: 210 30% 97%;
+    --foreground: 216 45% 16%;
 
     --card: 0 0% 100%;
     --card-foreground: 210 24% 14%;
@@ -13,29 +13,30 @@
     --popover: 0 0% 100%;
     --popover-foreground: 210 24% 14%;
 
-    --primary: 191 92% 38%;
+    --primary: 207 68% 42%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 82 73% 41%;
+    --secondary: 80 58% 42%;
     --secondary-foreground: 210 24% 12%;
 
-    --muted: 200 18% 91%;
+    --muted: 210 25% 92%;
     --muted-foreground: 210 10% 38%;
 
-    --accent: 190 54% 92%;
-    --accent-foreground: 191 85% 24%;
+    --accent: 207 70% 94%;
+    --accent-foreground: 210 70% 28%;
 
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
 
-    --border: 200 14% 83%;
-    --input: 200 14% 83%;
-    --ring: 191 92% 38%;
+    --border: 210 20% 85%;
+    --input: 210 20% 85%;
+    --ring: 207 68% 42%;
 
     --radius: 0.75rem;
 
-    --ink: 222 47% 9%;
-    --ink-soft: 214 42% 16%;
+    /* CMRIT navy, from the logo lettering: footer and strong text. */
+    --ink: 216 55% 20%;
+    --ink-soft: 214 45% 28%;
 
     --sidebar-background: 0 0% 98%;
     --sidebar-foreground: 240 5.3% 26.1%;
@@ -141,29 +142,14 @@
 }
 
 @layer utilities {
-  /* Fine engineering-paper grid, used behind dark hero areas. */
-  .bg-grid {
-    background-image:
-      linear-gradient(to right, rgb(255 255 255 / 0.06) 1px, transparent 1px),
-      linear-gradient(to bottom, rgb(255 255 255 / 0.06) 1px, transparent 1px);
-    background-size: 56px 56px;
-  }
-  .bg-grid-dark {
-    background-image:
-      linear-gradient(to right, hsl(var(--foreground) / 0.05) 1px, transparent 1px),
-      linear-gradient(to bottom, hsl(var(--foreground) / 0.05) 1px, transparent 1px);
-    background-size: 48px 48px;
-  }
   .mask-fade-y {
     mask-image: linear-gradient(to bottom, transparent, black 15%, black 85%, transparent);
   }
   .mask-fade-x {
     mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
   }
-  .text-gradient {
-    @apply bg-gradient-to-r from-[#22d3ee] via-[#67e8f9] to-[#a3e635] bg-clip-text text-transparent;
-  }
-  .glass {
-    @apply border border-white/15 bg-white/10 backdrop-blur-xl;
+  /* Frosted light panel that lets the campus photo show through. */
+  .frost {
+    @apply border border-white/70 bg-white/80 backdrop-blur-md;
   }
 }

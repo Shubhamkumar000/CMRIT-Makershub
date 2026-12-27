@@ -94,7 +94,7 @@ export default function FeedPage() {
   }, [activeIndex, startups.length, scrollToIndex]);
 
   return (
-    <div className="h-[100dvh] overflow-hidden bg-black lg:bg-gradient-to-br lg:from-slate-950 lg:via-[#0a2e3a] lg:to-[#0b3b4a]">
+    <div className="h-[100dvh] overflow-hidden bg-black lg:bg-gradient-to-br lg:from-slate-950 lg:via-[#0a2e3a] lg:to-[#163a6b]">
       {/* Desktop header */}
       <header className="hidden h-16 items-center justify-between gap-6 border-b border-white/10 px-8 text-white lg:flex xl:px-12">
         <div className="flex items-center gap-4">

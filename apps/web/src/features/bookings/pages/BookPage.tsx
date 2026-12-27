@@ -52,10 +52,8 @@ function ItemCard({ item, discount }: { item: CatalogItem; discount: number }) {
           />
         </div>
       ) : (
-        <div className="relative flex h-40 items-center justify-center overflow-hidden bg-gradient-to-br from-[#0e7490] via-[#0b4a5e] to-ink">
-          <div className="bg-grid absolute inset-0 opacity-60" />
-          <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-cyan-400/30 blur-2xl" />
-          <span className="relative flex h-16 w-16 items-center justify-center rounded-2xl bg-white/10 text-cyan-200 ring-1 ring-white/20 backdrop-blur transition-transform duration-500 group-hover:scale-110">
+        <div className="flex h-40 items-center justify-center bg-accent">
+          <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white text-primary shadow-sm ring-1 ring-primary/10 transition-transform duration-500 group-hover:scale-110">
             <Icon size={30} />
           </span>
         </div>

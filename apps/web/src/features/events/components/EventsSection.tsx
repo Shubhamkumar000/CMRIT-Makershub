@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import { imageUrl } from "@/lib/media";
 import { cn } from "@/lib/utils";
 import { SectionHeading, Stagger, StaggerItem } from "@/components/motion";
+import { Panel } from "@/components/layout/Panel";
 import { eventsAPI } from "../api";
 import { eventDay, eventWhen, phaseBadge } from "../time";
 
@@ -18,8 +19,8 @@ export default function EventsSection() {
     track.current?.scrollBy({ left: dir * (track.current.clientWidth * 0.8), behavior: "smooth" });
 
   return (
-    <section id="events" className="relative scroll-mt-20 bg-slate-50 py-24 lg:py-32">
-      <div className="mx-auto w-full max-w-[1400px] px-5 sm:px-8 lg:px-12">
+    <Panel id="events">
+      <div>
         <div className="flex flex-wrap items-end justify-between gap-4">
           <SectionHeading
             eyebrow="Events & hackathons"
@@ -71,9 +72,9 @@ export default function EventsSection() {
                 >
                   <Link
                     to={`/events/${event.slug}`}
-                    className="group flex w-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-soft transition-all duration-300 hover:-translate-y-1 hover:border-primary/30 hover:shadow-lift"
+                    className="group flex w-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-primary/30 hover:shadow-lift"
                   >
-                    <div className="relative aspect-[4/3] overflow-hidden bg-gradient-to-br from-[#0e7490] via-[#0b4a5e] to-ink">
+                    <div className="relative aspect-[4/3] overflow-hidden bg-accent">
                       {event.posterUrl ? (
                         <img
                           src={imageUrl(event.posterUrl, 800)}
@@ -82,9 +83,9 @@ export default function EventsSection() {
                           className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                         />
                       ) : (
-                        <div className="relative flex h-full items-center justify-center p-6 text-center">
-                          <div className="bg-grid absolute inset-0 opacity-70" />
-                          <span className="relative font-display text-2xl font-extrabold text-white transition-transform duration-500 group-hover:scale-105">
+                        <div className="relative flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
+                          <CalendarDays size={30} className="text-primary/70" />
+                          <span className="relative font-display text-2xl font-extrabold text-ink transition-transform duration-500 group-hover:scale-105">
                             {event.title}
                           </span>
                         </div>
@@ -127,6 +128,6 @@ export default function EventsSection() {
           </Stagger>
         )}
       </div>
-    </section>
+    </Panel>
   );
 }

@@ -100,7 +100,7 @@ export default function AdminLayout() {
               ? "bg-white/20 text-white"
               : "text-white/80 hover:bg-white/10"
             : isActive
-              ? "bg-gradient-to-r from-primary to-cyan-500 text-white shadow-md shadow-primary/25"
+              ? "bg-primary text-white shadow-sm shadow-primary/25"
               : "text-slate-600 hover:translate-x-0.5 hover:bg-slate-100 hover:text-slate-900",
         )
       }
@@ -117,7 +117,7 @@ export default function AdminLayout() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <header className="sticky top-0 z-30 bg-gradient-to-r from-ink via-[#0b3a4c] to-[#0e7490] text-white shadow-[0_8px_30px_-12px_rgb(15_23_42/0.4)]">
+      <header className="sticky top-0 z-30 bg-primary text-white shadow-sm">
         <div className="flex items-center justify-between gap-4 px-4 py-2.5 lg:px-6">
           <div className="flex items-center gap-3">
             <button

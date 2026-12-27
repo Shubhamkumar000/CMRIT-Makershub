@@ -117,16 +117,16 @@ export function SectionHeading({
         <p
           className={cn(
             "inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em]",
-            tone === "dark" ? "text-cyan-300" : "text-primary",
+            tone === "dark" ? "text-sky-300" : "text-primary",
           )}
         >
-          <span className={cn("h-px w-6", tone === "dark" ? "bg-cyan-300/70" : "bg-primary/60")} />
+          <span className={cn("h-px w-6", tone === "dark" ? "bg-sky-300/70" : "bg-primary/60")} />
           {eyebrow}
         </p>
       )}
       <h2
         className={cn(
-          "mt-3 text-3xl font-extrabold leading-[1.1] sm:text-4xl lg:text-[2.75rem]",
+          "mt-3 text-3xl font-extrabold leading-[1.18] sm:text-4xl lg:text-[2.75rem]",
           tone === "dark" ? "text-white" : "text-foreground",
         )}
       >

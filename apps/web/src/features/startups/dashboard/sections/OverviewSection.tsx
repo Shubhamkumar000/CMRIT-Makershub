@@ -59,7 +59,7 @@ export function OverviewSection() {
 
   return (
     <div className="space-y-6">
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary via-cyan-600 to-[#0b3b4a] p-6 text-white shadow-lg sm:p-8">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary via-sky-600 to-[#163a6b] p-6 text-white shadow-lg sm:p-8">
         <div className="absolute -right-10 -top-10 h-48 w-48 rounded-full bg-white/10 blur-2xl" />
         <p className="text-sm font-semibold uppercase tracking-wider text-white/75">
           {role === "mentor" ? "You are mentoring" : role === "admin" ? "Startup" : "Welcome back"}

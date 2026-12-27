@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { ChevronLeft, ChevronRight, Expand, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { SectionHeading, Stagger, StaggerItem } from "@/components/motion";
+import { Panel } from "@/components/layout/Panel";
 import cmrit1 from "@/assets/cmrit1.jpeg";
 import cmrit2 from "@/assets/cmrit2.jpeg";
 import cmrit3 from "@/assets/cmrit3.jpeg";
@@ -40,8 +41,8 @@ const SchoolsSection = () => {
   }, [active, step]);
 
   return (
-    <section id="gallery" className="relative bg-white py-24 lg:py-32">
-      <div className="mx-auto max-w-[1400px] px-5 sm:px-8 lg:px-12">
+    <Panel id="gallery">
+      <div>
         <SectionHeading
           eyebrow="Inside the centre"
           title="Spaces built for making, meeting and momentum"
@@ -61,7 +62,7 @@ const SchoolsSection = () => {
                   loading="lazy"
                   className="absolute inset-0 h-full w-full object-cover transition-transform duration-[900ms] ease-out group-hover:scale-110"
                 />
-                <span className="absolute inset-0 bg-gradient-to-t from-ink/75 via-ink/0 to-transparent opacity-80 transition-opacity duration-500 group-hover:opacity-100" />
+                <span className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/0 to-transparent opacity-80 transition-opacity duration-500 group-hover:opacity-100" />
                 <span className="absolute bottom-4 left-4 right-4 flex items-center justify-between text-white">
                   <span className="font-display text-lg font-bold">{image.caption}</span>
                   <span className="flex h-9 w-9 translate-y-2 items-center justify-center rounded-full bg-white/15 opacity-0 backdrop-blur transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">
@@ -77,7 +78,7 @@ const SchoolsSection = () => {
       <AnimatePresence>
         {active !== null && (
           <motion.div
-            className="fixed inset-0 z-[70] flex items-center justify-center bg-ink/90 p-4 backdrop-blur-sm"
+            className="fixed inset-0 z-[70] flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -133,7 +134,7 @@ const SchoolsSection = () => {
           </motion.div>
         )}
       </AnimatePresence>
-    </section>
+    </Panel>
   );
 };
 

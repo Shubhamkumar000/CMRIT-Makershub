@@ -4,6 +4,7 @@ import { ArrowRight, BookOpen, Loader2, PlayCircle, Search, Star } from "lucide-
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import Footer from "@/components/layout/Footer";
+import { CampusBackdrop } from "@/components/layout/CampusBackdrop";
 import Navbar from "@/components/layout/Navbar";
 import { Input } from "@/components/ui/input";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
@@ -25,18 +26,16 @@ export default function ResourcesPage() {
   const resources = data ?? [];
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="relative min-h-screen">
+      <CampusBackdrop />
       <Navbar />
-      <header className="relative overflow-hidden bg-ink pb-20 pt-36 text-white">
-        <div className="bg-grid pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_center,black,transparent_75%)]" />
-        <div className="pointer-events-none absolute -left-24 top-10 h-80 w-80 animate-float-slow rounded-full bg-cyan-500/25 blur-[100px]" />
-        <div className="pointer-events-none absolute -right-24 bottom-0 h-72 w-72 animate-float-slower rounded-full bg-lime-400/15 blur-[100px]" />
-        <div className="relative mx-auto max-w-5xl px-4 text-center">
-          <p className="glass inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider text-cyan-200">
+      <header className="pb-16 pt-36">
+        <div className="mx-auto max-w-5xl px-4 text-center">
+          <p className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-white/85 px-3 py-1 text-xs font-bold uppercase tracking-wider text-primary shadow-sm backdrop-blur">
             <BookOpen size={14} /> Resources
           </p>
-          <h1 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-5xl">Everything you need to build</h1>
-          <p className="mx-auto mt-3 max-w-2xl text-white/85 sm:text-lg">
+          <h1 className="mt-4 text-3xl font-extrabold text-ink sm:text-5xl">Everything you need to build</h1>
+          <p className="mx-auto mt-3 max-w-2xl font-medium text-slate-700 sm:text-lg">
             Government schemes, how-to guides, templates and learning material from the CMRIT Incubation Centre.
           </p>
           <div className="relative mx-auto mt-8 max-w-xl">
@@ -45,13 +44,13 @@ export default function ResourcesPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search resources"
-              className="h-12 rounded-full border-0 bg-white pl-11 text-base text-slate-900 shadow-xl"
+              className="h-12 rounded-full border-slate-200 bg-white pl-11 text-base text-slate-900 shadow-lg"
             />
           </div>
         </div>
       </header>
-      <main className="mx-auto -mt-6 max-w-7xl px-4 pb-20 sm:px-6">
-        <div className="flex gap-2 overflow-x-auto rounded-2xl border bg-card p-2 shadow-sm [scrollbar-width:none]">
+      <main className="mx-auto max-w-7xl px-4 pb-20 sm:px-6">
+        <div className="flex gap-2 overflow-x-auto rounded-2xl border border-white/70 bg-white/90 p-2 shadow-soft backdrop-blur-md [scrollbar-width:none]">
           {["", ...RESOURCE_CATEGORIES].map((c) => {
             const Icon = c ? (CATEGORY_ICONS[c] ?? BookOpen) : Star;
             return (
@@ -92,7 +91,7 @@ export default function ResourcesPage() {
                       className="aspect-[16/9] w-full object-cover"
                     />
                   ) : (
-                    <div className="flex aspect-[16/9] items-center justify-center bg-gradient-to-br from-primary/15 to-cyan-500/10">
+                    <div className="flex aspect-[16/9] items-center justify-center bg-gradient-to-br from-primary/15 to-sky-500/10">
                       <Icon size={44} className="text-primary/70" />
                     </div>
                   )}
