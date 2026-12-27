@@ -9,6 +9,7 @@ import Navbar from "@/components/layout/Navbar";
 import { Input } from "@/components/ui/input";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { imageUrl } from "@/lib/media";
+import { resourcePhoto } from "@/lib/photos";
 import { cn } from "@/lib/utils";
 import { resourcesAPI } from "../api";
 import { CATEGORY_ICONS } from "../icons";
@@ -91,9 +92,12 @@ export default function ResourcesPage() {
                       className="aspect-[16/9] w-full object-cover"
                     />
                   ) : (
-                    <div className="flex aspect-[16/9] items-center justify-center bg-accent">
-                      <Icon size={44} className="text-primary/70" />
-                    </div>
+                    <img
+                      src={resourcePhoto(r.category)}
+                      alt=""
+                      loading="lazy"
+                      className="aspect-[16/9] w-full object-cover"
+                    />
                   )}
                   <div className="flex flex-1 flex-col p-5">
                     <div className="flex items-center gap-2 text-xs font-semibold text-primary">

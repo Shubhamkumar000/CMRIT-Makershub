@@ -1,54 +1,45 @@
 import { useNavigate } from "react-router-dom";
-import {
-  ArrowRight,
-  Landmark,
-  Microscope,
-  Laptop,
-  GraduationCap,
-  Users,
-  CircleDollarSign,
-  Share2,
-  Scale,
-} from "lucide-react";
+import { ArrowRight, Landmark } from "lucide-react";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import { CampusBackdrop } from "@/components/layout/CampusBackdrop";
+import { photos } from "@/lib/photos";
 import { Panel } from "@/components/layout/Panel";
 import { Reveal, SectionHeading, Stagger, StaggerItem } from "@/components/motion";
 
 const supportCategories = [
   {
-    icon: Microscope,
+    photo: photos.printing3d,
     title: "Product Prototyping",
     desc: "Access labs, equipment and technical expertise for developing and testing prototypes.",
   },
   {
-    icon: Laptop,
+    photo: photos.computers,
     title: "Technology Support",
     desc: "Get assistance with software development, AI/ML, IoT and other technical requirements.",
   },
   {
-    icon: GraduationCap,
+    photo: photos.coworkers,
     title: "Student Talent",
     desc: "Connect MSMEs with CMRIT students for internships, projects and technical assistance.",
   },
   {
-    icon: Users,
+    photo: photos.mentoring,
     title: "Mentorship",
     desc: "Connect entrepreneurs with faculty and industry mentors.",
   },
   {
-    icon: CircleDollarSign,
+    photo: photos.startupTeam,
     title: "Funding & Government Schemes",
     desc: "Provide guidance about relevant government schemes, grants and funding opportunities.",
   },
   {
-    icon: Share2,
+    photo: photos.factory,
     title: "Industry Connections",
     desc: "Help MSMEs connect with industry experts, partners and potential collaborators.",
   },
   {
-    icon: Scale,
+    photo: photos.resources,
     title: "IP & Compliance Guidance",
     desc: "Provide guidance related to intellectual property and relevant business compliance.",
   },
@@ -108,16 +99,20 @@ const MsmeHi = () => {
         />
         <Stagger className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {supportCategories.map((item) => {
-            const Icon = item.icon;
             return (
               <StaggerItem key={item.title}>
-                <div className="group flex h-full flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-primary/30 hover:shadow-lift">
-                  <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/15 transition-all duration-300 group-hover:bg-primary group-hover:text-white">
-                    <Icon size={22} />
-                  </span>
-                  <div className="space-y-1.5">
+                <div className="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-primary/30 hover:shadow-lift">
+                  <div className="h-32 overflow-hidden bg-slate-100">
+                    <img
+                      src={item.photo}
+                      alt=""
+                      loading="lazy"
+                      className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                    />
+                  </div>
+                  <div className="space-y-1.5 p-5">
                     <h3 className="text-lg font-bold leading-snug text-ink">{item.title}</h3>
-                    <p className="text-sm leading-relaxed text-slate-600">{item.desc}</p>
+                    <p className="text-sm leading-relaxed text-slate-700">{item.desc}</p>
                   </div>
                 </div>
               </StaggerItem>

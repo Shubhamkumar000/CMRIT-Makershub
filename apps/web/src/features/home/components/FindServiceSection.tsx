@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { SectionHeading, Stagger, StaggerItem } from "@/components/motion";
 import { inventoryAPI } from "@/features/inventory/api";
 import { Panel } from "@/components/layout/Panel";
-import { categoryIcon } from "@/features/inventory/category-icon";
+import { categoryPhoto } from "@/lib/photos";
 
 const MAX_CATEGORIES = 7;
 
@@ -34,18 +34,22 @@ const FindServiceSection = () => {
         <div>
           <Stagger className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {categories.map((category) => {
-              const Icon = categoryIcon(category);
               const count = countIn(category);
               return (
                 <StaggerItem key={category}>
                   <button
                     onClick={() => navigate(`/book?category=${encodeURIComponent(category)}`)}
-                    className="group flex h-full w-full flex-col items-start gap-4 rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lift"
+                    className="group flex h-full w-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-left shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lift"
                   >
-                    <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-white">
-                      <Icon size={20} />
+                    <span className="block h-24 w-full overflow-hidden bg-slate-100">
+                      <img
+                        src={categoryPhoto(category)}
+                        alt=""
+                        loading="lazy"
+                        className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                      />
                     </span>
-                    <span>
+                    <span className="block px-4 py-3">
                       <span className="block font-semibold text-ink">{category}</span>
                       <span className="text-xs text-slate-500">
                         {count} {count === 1 ? "item" : "items"}
@@ -57,7 +61,7 @@ const FindServiceSection = () => {
             })}
             {items.isLoading &&
               [0, 1, 2, 3, 4, 5].map((i) => (
-                <div key={i} className="h-[120px] animate-pulse rounded-2xl bg-slate-100" />
+                <div key={i} className="h-[150px] animate-pulse rounded-2xl bg-slate-100" />
               ))}
           </Stagger>
           <button

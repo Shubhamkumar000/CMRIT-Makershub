@@ -25,7 +25,7 @@ const columns = [
 ];
 
 const Footer = () => (
-  <footer id="contact" className="relative overflow-hidden bg-ink text-slate-300">
+  <footer id="contact" className="relative overflow-hidden bg-[hsl(216_55%_20%)] text-slate-300">
     <div className="relative mx-auto grid max-w-[1400px] gap-12 px-5 pb-12 pt-20 sm:px-8 md:grid-cols-[1.4fr_1fr_1fr_1.2fr] lg:px-12">
       <div>
         <Link to="/" className="flex items-center gap-3">
