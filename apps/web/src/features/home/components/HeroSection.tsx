@@ -22,8 +22,8 @@ const HeroSection = () => {
   }, [current]);
 
   return (
-    <section id="home" className="relative bg-white pt-[72px]">
-      <div className="relative flex min-h-[560px] flex-col lg:block lg:h-[min(80svh,720px)]">
+    <section id="home" className="relative bg-white pt-[72px] lg:flex lg:flex-1 lg:flex-col">
+      <div className="relative flex min-h-[560px] flex-col lg:block lg:min-h-0 lg:flex-1">
         {/* Photos: top of the screen on phones, the right two-thirds on laptops. */}
         <div className="relative h-[46svh] min-h-[280px] overflow-hidden lg:absolute lg:inset-0 lg:h-auto">
           <AnimatePresence initial={false}>
