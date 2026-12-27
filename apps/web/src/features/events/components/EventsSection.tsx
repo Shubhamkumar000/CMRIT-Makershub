@@ -3,6 +3,7 @@ import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, MapPin } from "luc
 import { useRef } from "react";
 import { Link } from "react-router-dom";
 import { imageUrl } from "@/lib/media";
+import { eventPhoto } from "@/lib/photos";
 import { cn } from "@/lib/utils";
 import { SectionHeading, Stagger, StaggerItem } from "@/components/motion";
 import { Panel } from "@/components/layout/Panel";
@@ -83,12 +84,12 @@ export default function EventsSection() {
                           className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                         />
                       ) : (
-                        <div className="relative flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
-                          <CalendarDays size={30} className="text-primary/70" />
-                          <span className="relative font-display text-2xl font-extrabold text-ink transition-transform duration-500 group-hover:scale-105">
-                            {event.title}
-                          </span>
-                        </div>
+                        <img
+                          src={eventPhoto(event.type)}
+                          alt=""
+                          loading="lazy"
+                          className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                        />
                       )}
                       <span
                         className={cn(

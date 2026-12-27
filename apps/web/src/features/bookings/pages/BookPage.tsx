@@ -9,9 +9,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { inventoryAPI } from "@/features/inventory/api";
-import { categoryIcon } from "@/features/inventory/category-icon";
 import { settingsAPI } from "@/features/settings/api";
 import { formatRupees } from "@/lib/format";
+import { categoryPhoto } from "@/lib/photos";
 import { cn } from "@/lib/utils";
 
 const ALL = "All";
@@ -39,25 +39,17 @@ function Availability({ item }: { item: CatalogItem }) {
 
 function ItemCard({ item, discount }: { item: CatalogItem; discount: number }) {
   const navigate = useNavigate();
-  const Icon = categoryIcon(item.category, item.name);
   return (
     <article className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-card shadow-soft transition-all duration-300 hover:-translate-y-1 hover:border-primary/30 hover:shadow-lift">
-      {item.image ? (
-        <div className="h-40 overflow-hidden">
-          <img
-            src={item.image}
-            alt=""
-            className="h-40 w-full object-cover transition-transform duration-700 group-hover:scale-105"
-            loading="lazy"
-          />
-        </div>
-      ) : (
-        <div className="flex h-40 items-center justify-center bg-accent">
-          <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white text-primary shadow-sm ring-1 ring-primary/10 transition-transform duration-500 group-hover:scale-110">
-            <Icon size={30} />
-          </span>
-        </div>
-      )}
+      {/* The item's own photo, or a real photo of that kind of equipment until the admin adds one. */}
+      <div className="h-40 overflow-hidden bg-slate-100">
+        <img
+          src={item.image || categoryPhoto(item.category, item.name)}
+          alt=""
+          className="h-40 w-full object-cover transition-transform duration-700 group-hover:scale-105"
+          loading="lazy"
+        />
+      </div>
       <div className="flex flex-1 flex-col gap-2 p-5">
         <div className="flex items-start justify-between gap-2">
           <h3 className="font-semibold leading-snug text-foreground">{item.name}</h3>

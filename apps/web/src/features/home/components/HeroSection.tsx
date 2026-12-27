@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "motion/react";
-import { ChevronDown } from "lucide-react";
+import { MapPin } from "lucide-react";
 import { useEffect, useState } from "react";
 import { EASE } from "@/components/motion/tokens";
 import campusBg from "@/assets/campus-bg.jpg";
@@ -11,8 +11,8 @@ import slide4 from "@/assets/slide-4.png";
 const slides = [campusBg, slide1, slide2, slide3, slide4];
 const SLIDE_MS = 6000;
 
-const headline = ["Where", "bold", "ideas", "become"];
-
+// White text area on the left, the campus photos at full clarity on the right (fading into the white),
+// and a compact, high-contrast title block at the bottom left.
 const HeroSection = () => {
   const [current, setCurrent] = useState(0);
 
@@ -22,110 +22,73 @@ const HeroSection = () => {
   }, [current]);
 
   return (
-    <section id="home" className="relative isolate flex min-h-[100svh] flex-col overflow-hidden">
-      {/* Campus photos, slowly zooming while they cross-fade. */}
-      <AnimatePresence initial={false}>
-        <motion.img
-          key={current}
-          src={slides[current]}
-          alt=""
-          className="absolute inset-0 -z-20 h-full w-full object-cover"
-          initial={{ opacity: 0, scale: 1.08 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ opacity: { duration: 1.4 }, scale: { duration: SLIDE_MS / 1000 + 1.4, ease: "linear" } }}
-        />
-      </AnimatePresence>
-      {/* A light wash on the text side only, so the photos stay clearly visible. */}
-      <div className="absolute inset-0 -z-10 bg-gradient-to-r from-white/90 via-white/65 to-white/5" />
-      <div className="absolute inset-x-0 bottom-0 -z-10 h-40 bg-gradient-to-t from-[hsl(210_40%_97%/0.7)] to-transparent" />
-
-      <div className="mx-auto flex w-full max-w-[1400px] flex-1 flex-col justify-center px-5 pb-10 pt-32 sm:px-8 lg:px-12">
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, ease: EASE }}
-          className="inline-flex w-fit items-center gap-2.5 rounded-full border border-primary/20 bg-white/85 px-4 py-1.5 text-xs font-semibold text-ink shadow-sm backdrop-blur sm:text-sm"
-        >
-          <span className="h-2 w-2 rounded-full bg-secondary" />
-          CMRIT Incubation Centre &amp; Makerspace · Bengaluru
-        </motion.div>
-
-        <h1 className="mt-7 max-w-4xl font-display text-[2.6rem] font-extrabold leading-[1.05] text-ink sm:text-6xl lg:text-7xl">
-          {headline.map((word, i) => (
-            <motion.span
-              key={word}
-              className="mr-[0.25em] inline-block"
-              initial={{ opacity: 0, y: 28 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, ease: EASE, delay: 0.15 + i * 0.07 }}
-            >
-              {word}
-            </motion.span>
-          ))}
-          <motion.span
-            className="inline-block text-primary"
-            initial={{ opacity: 0, y: 28 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, ease: EASE, delay: 0.45 }}
-          >
-            real ventures.
-          </motion.span>
-        </h1>
-
-        <motion.p
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, ease: EASE, delay: 0.6 }}
-          className="mt-6 max-w-xl text-base font-medium leading-relaxed text-slate-700 sm:text-lg"
-        >
-          A hands-on innovation hub for building, prototyping and launching. Mentorship, labs and machines, and a
-          community that helps students, faculty and founders turn ideas into companies.
-        </motion.p>
-      </div>
-
-      {/* Bottom row: a cue to scroll on, and the photo indicators. */}
-      <motion.div
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.8, ease: EASE, delay: 0.8 }}
-        className="mx-auto w-full max-w-[1400px] px-5 pb-8 sm:px-8 lg:px-12"
-      >
-        <div className="relative flex items-center justify-between">
-          <button
-            onClick={() => document.getElementById("about")?.scrollIntoView({ behavior: "smooth" })}
-            className="group inline-flex items-center gap-2 rounded-full bg-white/80 py-1 pl-1 pr-4 text-sm font-semibold text-ink shadow-sm backdrop-blur transition-colors hover:bg-white"
-          >
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary">
-              <ChevronDown size={16} className="animate-bounce" />
-            </span>
-            Explore the centre
-          </button>
-          <div
-            className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-2 sm:flex"
-            aria-label="Choose photo"
-          >
+    <section id="home" className="relative bg-white pt-[72px]">
+      <div className="relative flex min-h-[560px] flex-col lg:block lg:h-[min(80svh,720px)]">
+        {/* Photos: top of the screen on phones, the right two-thirds on laptops. */}
+        <div className="relative h-[46svh] min-h-[280px] overflow-hidden lg:absolute lg:inset-y-0 lg:right-0 lg:h-auto lg:w-[68%] lg:[mask-image:linear-gradient(to_right,transparent,black_28%)]">
+          <AnimatePresence initial={false}>
+            <motion.img
+              key={current}
+              src={slides[current]}
+              alt=""
+              className="absolute inset-0 h-full w-full object-cover"
+              initial={{ opacity: 0, scale: 1.06 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ opacity: { duration: 1.2 }, scale: { duration: SLIDE_MS / 1000 + 1.2, ease: "linear" } }}
+            />
+          </AnimatePresence>
+          {/* Phones: fade the photo's bottom edge into the white text area. */}
+          <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-white to-transparent lg:hidden" />
+          <div className="absolute bottom-5 right-5 flex items-center gap-1.5" aria-label="Choose photo">
             {slides.map((_, i) => (
               <button
                 key={i}
                 onClick={() => setCurrent(i)}
                 aria-label={`Show photo ${i + 1}`}
-                className="relative h-1.5 w-8 overflow-hidden rounded-full bg-white/70 shadow-sm sm:w-10"
-              >
-                {i === current && (
-                  <motion.span
-                    key={current}
-                    className="absolute inset-y-0 left-0 bg-primary"
-                    initial={{ width: "0%" }}
-                    animate={{ width: "100%" }}
-                    transition={{ duration: SLIDE_MS / 1000, ease: "linear" }}
-                  />
-                )}
-              </button>
+                className={`h-1.5 rounded-full shadow transition-all duration-300 ${i === current ? "w-6 bg-white" : "w-1.5 bg-white/60 hover:bg-white"}`}
+              />
             ))}
           </div>
         </div>
-      </motion.div>
+
+        {/* Title block, bottom left. */}
+        <div className="relative px-5 pb-10 pt-6 sm:px-8 lg:absolute lg:bottom-0 lg:left-[max(0px,calc((100vw-1480px)/2))] lg:max-w-[560px] lg:px-12 lg:pb-14">
+          <motion.p
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, ease: EASE }}
+            className="text-sm font-semibold text-primary"
+          >
+            CMRIT Incubation Centre &amp; Makerspace
+          </motion.p>
+          <motion.h1
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7, ease: EASE, delay: 0.08 }}
+            className="mt-3 font-display text-[2rem] font-extrabold leading-[1.1] text-slate-950 sm:text-4xl lg:text-[2.6rem]"
+          >
+            Where bold ideas become real ventures.
+          </motion.h1>
+          <motion.p
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7, ease: EASE, delay: 0.16 }}
+            className="mt-4 max-w-md text-[15px] leading-relaxed text-slate-700"
+          >
+            A hands-on innovation hub for building, prototyping and launching. Mentorship, labs and machines, and a
+            community that helps students, faculty and founders turn ideas into companies.
+          </motion.p>
+          <motion.p
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.7, delay: 0.3 }}
+            className="mt-6 flex items-center gap-1.5 text-sm text-slate-600"
+          >
+            <MapPin size={15} className="text-slate-500" /> CMR Institute of Technology, Bengaluru
+          </motion.p>
+        </div>
+      </div>
     </section>
   );
 };

@@ -5,7 +5,7 @@
 @layer base {
   :root {
     --background: 210 30% 97%;
-    --foreground: 216 45% 16%;
+    --foreground: 222 35% 11%;
 
     --card: 0 0% 100%;
     --card-foreground: 210 24% 14%;
@@ -20,7 +20,7 @@
     --secondary-foreground: 210 24% 12%;
 
     --muted: 210 25% 92%;
-    --muted-foreground: 210 10% 38%;
+    --muted-foreground: 215 16% 32%;
 
     --accent: 207 70% 94%;
     --accent-foreground: 210 70% 28%;
@@ -35,8 +35,8 @@
     --radius: 0.75rem;
 
     /* CMRIT navy, from the logo lettering: footer and strong text. */
-    --ink: 216 55% 20%;
-    --ink-soft: 214 45% 28%;
+    --ink: 222 40% 11%;
+    --ink-soft: 216 30% 24%;
 
     --sidebar-background: 0 0% 98%;
     --sidebar-foreground: 240 5.3% 26.1%;

@@ -23,7 +23,7 @@ export function Panel({
         className={cn(
           "mx-auto max-w-[1400px] rounded-[1.75rem] border border-white/70 p-6 shadow-soft backdrop-blur-md",
           compact ? "sm:p-8 lg:p-10" : "sm:p-10 lg:p-14",
-          tint ? "bg-[hsl(207_70%_95%/0.9)]" : "bg-white/85",
+          tint ? "bg-[hsl(207_70%_96%/0.97)]" : "bg-white/95",
           className,
         )}
       >

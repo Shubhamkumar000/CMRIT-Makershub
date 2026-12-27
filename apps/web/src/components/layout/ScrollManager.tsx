@@ -20,7 +20,10 @@ export function ScrollManager() {
   const location = useLocation();
   const navigationType = useNavigationType();
   const positions = useRef<Record<string, number>>(readPositions());
-  const currentKey = useRef(location.key);
+  // A freshly loaded page always has the history key "default", so the address is part of the key: otherwise one
+  // page's position would be restored on another after a reload.
+  const positionKey = `${location.key}|${location.pathname}${location.search}`;
+  const currentKey = useRef(positionKey);
 
   useEffect(() => {
     window.history.scrollRestoration = "manual";
@@ -40,14 +43,15 @@ export function ScrollManager() {
   }, []);
 
   useLayoutEffect(() => {
-    currentKey.current = location.key;
+    const key = positionKey;
+    currentKey.current = key;
     const started = performance.now();
     let frame = 0;
     const jump = (top: number) => window.scrollTo({ top, behavior: "instant" });
 
-    if (navigationType === "POP" && positions.current[location.key] !== undefined) {
+    if (navigationType === "POP" && positions.current[key] !== undefined) {
       // Wait until the page is tall enough (its data may still be loading), then restore.
-      const target = positions.current[location.key]!;
+      const target = positions.current[key]!;
       const restore = () => {
         const reachable = document.documentElement.scrollHeight - window.innerHeight >= target;
         if (reachable || performance.now() - started > RETRY_MS) jump(target);
@@ -66,7 +70,7 @@ export function ScrollManager() {
       jump(0);
     }
     return () => cancelAnimationFrame(frame);
-  }, [location.key, location.hash, navigationType]);
+  }, [positionKey, location.hash, navigationType]);
 
   return null;
 }

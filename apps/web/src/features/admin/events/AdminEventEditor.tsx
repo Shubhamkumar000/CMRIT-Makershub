@@ -37,6 +37,7 @@ import { eventWhen, phaseBadge } from "@/features/events/time";
 import { uploadsAPI } from "@/features/uploads/api";
 import { errorMessage } from "@/lib/format";
 import { imageUrl } from "@/lib/media";
+import { eventPhoto } from "@/lib/photos";
 import { cn } from "@/lib/utils";
 
 type Form = Omit<EventInput, "startsAt" | "endsAt" | "registrationDeadline" | "expectedAttendance"> & {
@@ -535,14 +536,12 @@ export default function AdminEventEditor() {
         <aside className="space-y-3 xl:sticky xl:top-36 xl:self-start">
           <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Card preview</p>
           <div className="overflow-hidden rounded-3xl border bg-card shadow-lg">
-            <div className="relative aspect-[4/3] bg-primary">
-              {form.posterUrl ? (
-                <img src={imageUrl(form.posterUrl, 600)} alt="" className="h-full w-full object-cover" />
-              ) : (
-                <div className="flex h-full items-center justify-center p-4 text-center text-xl font-extrabold text-white/90">
-                  {form.title || "Event name"}
-                </div>
-              )}
+            <div className="relative aspect-[4/3] bg-slate-100">
+              <img
+                src={form.posterUrl ? imageUrl(form.posterUrl, 600) : eventPhoto(form.type)}
+                alt=""
+                className="h-full w-full object-cover"
+              />
               <span
                 className={cn(
                   "absolute left-3 top-3 rounded-full px-2.5 py-0.5 text-[11px] font-bold",
