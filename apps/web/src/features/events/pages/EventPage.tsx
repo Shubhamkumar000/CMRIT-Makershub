@@ -6,10 +6,10 @@ import { RichText } from "@/components/common/RichText";
 import Footer from "@/components/layout/Footer";
 import Navbar from "@/components/layout/Navbar";
 import { Button } from "@/components/ui/button";
-import { eventPhoto } from "@/lib/photos";
 import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { MediaCarousel } from "@/features/startups/feed/MediaCarousel";
+import { EventPoster } from "../components/EventPoster";
 import { eventsAPI } from "../api";
 import { eventWhen, phaseBadge } from "../time";
 import { useBack } from "@/hooks/useBack";
@@ -117,14 +117,8 @@ export default function EventPage() {
               />
             ) : (
               // No poster yet: the same branded block the event card uses.
-              <div className="relative flex aspect-[4/3] w-full flex-col justify-end overflow-hidden rounded-2xl p-6 shadow-soft sm:aspect-video sm:p-10">
-                <img src={eventPhoto(event.type)} alt="" className="absolute inset-0 h-full w-full object-cover" />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-                <p className="relative text-xs font-bold uppercase tracking-[0.2em] text-white/85">{event.type}</p>
-                <p className="relative mt-2 max-w-2xl font-display text-3xl font-extrabold leading-tight text-white sm:text-5xl">
-                  {event.title}
-                </p>
-                {event.summary && <p className="relative mt-3 max-w-xl text-white/85">{event.summary}</p>}
+              <div className="aspect-[4/3] w-full overflow-hidden rounded-2xl shadow-soft sm:aspect-[16/10]">
+                <EventPoster event={event} />
               </div>
             )}
             <div className="lg:hidden">{registerBox}</div>

@@ -3,11 +3,11 @@ import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, MapPin } from "luc
 import { useRef } from "react";
 import { Link } from "react-router-dom";
 import { imageUrl } from "@/lib/media";
-import { eventPhoto } from "@/lib/photos";
 import { cn } from "@/lib/utils";
 import { SectionHeading, Stagger, StaggerItem } from "@/components/motion";
 import { Panel } from "@/components/layout/Panel";
 import { eventsAPI } from "../api";
+import { EventPoster } from "./EventPoster";
 import { eventDay, eventWhen, phaseBadge } from "../time";
 
 // The home page's events: published events, soonest first, then those that have ended (until the admin archives
@@ -84,25 +84,24 @@ export default function EventsSection() {
                           className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                         />
                       ) : (
-                        <img
-                          src={eventPhoto(event.type)}
-                          alt=""
-                          loading="lazy"
-                          className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                        />
+                        <EventPoster event={event} className="transition duration-500 group-hover:scale-[1.03]" />
                       )}
+                      {/* A generated poster already shows the date and has the logo top left: keep the corners clear. */}
                       <span
                         className={cn(
-                          "absolute left-4 top-4 rounded-full px-3 py-1 text-xs font-bold shadow",
+                          "absolute top-4 rounded-full px-3 py-1 text-xs font-bold shadow",
+                          event.posterUrl ? "left-4" : "right-4",
                           badge.className,
                         )}
                       >
                         {badge.label}
                       </span>
-                      <div className="absolute right-4 top-4 flex h-14 w-14 flex-col items-center justify-center rounded-2xl bg-white/95 text-slate-900 shadow">
-                        <span className="text-xl font-extrabold leading-none">{day}</span>
-                        <span className="text-[11px] font-bold uppercase">{month}</span>
-                      </div>
+                      {event.posterUrl && (
+                        <div className="absolute right-4 top-4 flex h-14 w-14 flex-col items-center justify-center rounded-2xl bg-white/95 text-slate-900 shadow">
+                          <span className="text-xl font-extrabold leading-none">{day}</span>
+                          <span className="text-[11px] font-bold uppercase">{month}</span>
+                        </div>
+                      )}
                     </div>
                     <div className="flex flex-1 flex-col p-5">
                       <p className="text-xs font-bold uppercase tracking-wider text-primary">{event.type}</p>

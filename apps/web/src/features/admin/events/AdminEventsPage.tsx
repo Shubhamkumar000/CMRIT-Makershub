@@ -10,7 +10,7 @@ import { eventsAPI } from "@/features/events/api";
 import { eventWhen, phaseBadge } from "@/features/events/time";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { imageUrl } from "@/lib/media";
-import { eventPhoto } from "@/lib/photos";
+import { EventPoster } from "@/features/events/components/EventPoster";
 import { cn } from "@/lib/utils";
 
 const TABS: { id: EventStatus; label: string }[] = [
@@ -98,11 +98,11 @@ export default function AdminEventsPage() {
                 className="group overflow-hidden rounded-2xl border bg-card shadow-sm transition hover:shadow-lg"
               >
                 <div className="relative aspect-[16/9] bg-slate-100">
-                  <img
-                    src={event.posterUrl ? imageUrl(event.posterUrl, 600) : eventPhoto(event.type)}
-                    alt=""
-                    className="h-full w-full object-cover"
-                  />
+                  {event.posterUrl ? (
+                    <img src={imageUrl(event.posterUrl, 600)} alt="" className="h-full w-full object-cover" />
+                  ) : (
+                    <EventPoster event={event} />
+                  )}
                   <span
                     className={cn(
                       "absolute left-3 top-3 rounded-full px-2.5 py-0.5 text-[11px] font-bold",
