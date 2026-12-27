@@ -52,7 +52,7 @@ export default function StartupsDirectoryPage() {
                   className="group overflow-hidden rounded-2xl border bg-card shadow-sm transition hover:-translate-y-0.5 hover:shadow-xl"
                 >
                   <div className="relative aspect-[4/3] overflow-hidden bg-slate-900">
-                    {!cover && <StartupCover name={startup.name} tagline={startup.tagline} logo={startup.logo} />}
+                    {!cover && <StartupCover name={startup.name} logo={startup.logo} compact />}
                     {cover && (
                       <img
                         src={cover.kind === "video" ? posterUrl(cover.url, cover.posterUrl) : imageUrl(cover.url, 640)}
