@@ -1,32 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import {
-  ArrowRight,
-  Clock,
-  Cog,
-  Cpu,
-  DoorOpen,
-  Monitor,
-  Printer,
-  ScanLine,
-  Wrench,
-  type LucideIcon,
-} from "lucide-react";
+import { ArrowRight, Clock } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { SectionHeading, Stagger, StaggerItem } from "@/components/motion";
 import { inventoryAPI } from "@/features/inventory/api";
+import { categoryIcon } from "@/features/inventory/category-icon";
 
 const MAX_CATEGORIES = 7;
-
-// A fitting icon for a category name; categories are typed by the admin, so match loosely.
-const ICONS: Array<[RegExp, LucideIcon]> = [
-  [/print/i, Printer],
-  [/laser|cut/i, ScanLine],
-  [/cnc|mill|lathe/i, Cog],
-  [/electr|pcb|solder/i, Cpu],
-  [/comput|pc|design/i, Monitor],
-  [/room|space|hall/i, DoorOpen],
-];
-const iconFor = (category: string) => ICONS.find(([pattern]) => pattern.test(category))?.[1] ?? Wrench;
 
 // Bookable categories come from the inventory, so new kinds of equipment show up here on their own.
 const FindServiceSection = () => {
@@ -57,7 +36,7 @@ const FindServiceSection = () => {
         <div>
           <Stagger className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {categories.map((category) => {
-              const Icon = iconFor(category);
+              const Icon = categoryIcon(category);
               const count = countIn(category);
               return (
                 <StaggerItem key={category}>

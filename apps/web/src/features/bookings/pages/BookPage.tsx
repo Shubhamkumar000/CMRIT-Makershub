@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { inventoryAPI } from "@/features/inventory/api";
+import { categoryIcon } from "@/features/inventory/category-icon";
 import { settingsAPI } from "@/features/settings/api";
 import { formatRupees } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -38,13 +39,25 @@ function Availability({ item }: { item: CatalogItem }) {
 
 function ItemCard({ item, discount }: { item: CatalogItem; discount: number }) {
   const navigate = useNavigate();
+  const Icon = categoryIcon(item.category, item.name);
   return (
-    <article className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-shadow hover:shadow-md">
+    <article className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-card shadow-soft transition-all duration-300 hover:-translate-y-1 hover:border-primary/30 hover:shadow-lift">
       {item.image ? (
-        <img src={item.image} alt="" className="h-40 w-full object-cover" loading="lazy" />
+        <div className="h-40 overflow-hidden">
+          <img
+            src={item.image}
+            alt=""
+            className="h-40 w-full object-cover transition-transform duration-700 group-hover:scale-105"
+            loading="lazy"
+          />
+        </div>
       ) : (
-        <div className="flex h-40 items-center justify-center bg-gradient-to-br from-primary/10 to-primary/5">
-          <Package size={40} className="text-primary/40" />
+        <div className="relative flex h-40 items-center justify-center overflow-hidden bg-gradient-to-br from-[#0e7490] via-[#0b4a5e] to-ink">
+          <div className="bg-grid absolute inset-0 opacity-60" />
+          <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-cyan-400/30 blur-2xl" />
+          <span className="relative flex h-16 w-16 items-center justify-center rounded-2xl bg-white/10 text-cyan-200 ring-1 ring-white/20 backdrop-blur transition-transform duration-500 group-hover:scale-110">
+            <Icon size={30} />
+          </span>
         </div>
       )}
       <div className="flex flex-1 flex-col gap-2 p-5">
