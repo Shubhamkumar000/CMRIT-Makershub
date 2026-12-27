@@ -1,5 +1,5 @@
 import { PASSWORD_RULES_MESSAGE, registerSchema, type RegisterInput } from "@makershub/shared";
-import { ArrowLeft, LogIn, MailCheck, UserPlus } from "lucide-react";
+import { LogIn, MailCheck, UserPlus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -10,6 +10,7 @@ import { toast } from "@/hooks/use-toast";
 import { zodResolver } from "@/lib/form";
 import { ApiError } from "@/lib/http";
 import { authAPI } from "../api";
+import { AuthShell } from "../components/AuthShell";
 import { ForgotPasswordDialog } from "../components/ForgotPasswordDialog";
 import { FormField } from "../components/FormField";
 import { PasswordInput } from "../components/PasswordInput";
@@ -40,57 +41,42 @@ export default function LoginPage() {
   }, [isLoading, user, from, navigate]);
 
   return (
-    <div className="min-h-screen bg-background py-12 px-4">
-      <div className="max-w-lg mx-auto">
-        <button
-          onClick={() => navigate("/")}
-          className="flex items-center gap-2 text-muted-foreground hover:text-foreground mb-6 text-sm"
-        >
-          <ArrowLeft size={16} /> Back to Home
-        </button>
-
-        {registered ? (
-          <RegisteredNotice
-            email={registered.email}
-            emailSent={registered.emailSent}
-            onContinue={() => {
-              setLoginEmail(registered.email);
-              setRegistered(null);
-              setMode("login");
-            }}
-          />
-        ) : (
-          <Card className="border-border shadow-xl">
-            <CardHeader>
-              <CardTitle className="text-2xl font-bold">
-                {mode === "login" ? "Log in" : "Create your account"}
-              </CardTitle>
-              <CardDescription>
-                {mode === "login"
-                  ? "Book equipment, report issues and track your applications."
-                  : "Students and faculty register with their @cmrit.ac.in email."}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {mode === "login" ? (
-                <LoginForm initialEmail={loginEmail} />
-              ) : (
-                <RegisterForm onRegistered={setRegistered} />
-              )}
-              <p className="text-center text-sm text-muted-foreground mt-6">
-                {mode === "login" ? "New here?" : "Already have an account?"}{" "}
-                <button
-                  onClick={() => setMode(mode === "login" ? "register" : "login")}
-                  className="text-primary font-medium hover:underline"
-                >
-                  {mode === "login" ? "Create an account" : "Log in"}
-                </button>
-              </p>
-            </CardContent>
-          </Card>
-        )}
-      </div>
-    </div>
+    <AuthShell wide={mode === "register"}>
+      {registered ? (
+        <RegisteredNotice
+          email={registered.email}
+          emailSent={registered.emailSent}
+          onContinue={() => {
+            setLoginEmail(registered.email);
+            setRegistered(null);
+            setMode("login");
+          }}
+        />
+      ) : (
+        <Card className="shadow-lift">
+          <CardHeader>
+            <CardTitle className="text-2xl font-bold">{mode === "login" ? "Log in" : "Create your account"}</CardTitle>
+            <CardDescription>
+              {mode === "login"
+                ? "Book equipment, report issues and track your applications."
+                : "Students and faculty register with their @cmrit.ac.in email."}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {mode === "login" ? <LoginForm initialEmail={loginEmail} /> : <RegisterForm onRegistered={setRegistered} />}
+            <p className="text-center text-sm text-muted-foreground mt-6">
+              {mode === "login" ? "New here?" : "Already have an account?"}{" "}
+              <button
+                onClick={() => setMode(mode === "login" ? "register" : "login")}
+                className="text-primary font-medium hover:underline"
+              >
+                {mode === "login" ? "Create an account" : "Log in"}
+              </button>
+            </p>
+          </CardContent>
+        </Card>
+      )}
+    </AuthShell>
   );
 }
 

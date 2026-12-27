@@ -116,9 +116,15 @@ export default function EventPage() {
               />
             ) : (
               // No poster yet: the same branded block the event card uses.
-              <div className="flex aspect-[4/3] w-full flex-col justify-end rounded-2xl bg-gradient-to-br from-primary to-[#0b3b4a] p-6 text-white shadow-xl sm:aspect-video">
-                <p className="text-xs font-bold uppercase tracking-wider text-white/70">{event.type}</p>
-                <p className="text-2xl font-bold sm:text-3xl">{event.title}</p>
+              <div className="relative flex aspect-[4/3] w-full flex-col justify-end overflow-hidden rounded-2xl bg-gradient-to-br from-[#0e7490] via-[#0b4a5e] to-ink p-6 text-white shadow-lift sm:aspect-video sm:p-10">
+                <div className="bg-grid absolute inset-0 opacity-70 [mask-image:radial-gradient(ellipse_at_top_right,black,transparent_75%)]" />
+                <div className="pointer-events-none absolute -right-16 -top-16 h-72 w-72 animate-float-slow rounded-full bg-cyan-400/30 blur-3xl" />
+                <div className="pointer-events-none absolute -bottom-20 left-10 h-60 w-60 animate-float-slower rounded-full bg-lime-400/15 blur-3xl" />
+                <p className="relative text-xs font-bold uppercase tracking-[0.2em] text-cyan-200">{event.type}</p>
+                <p className="relative mt-2 max-w-2xl font-display text-3xl font-extrabold leading-tight sm:text-5xl">
+                  {event.title}
+                </p>
+                {event.summary && <p className="relative mt-3 max-w-xl text-white/75">{event.summary}</p>}
               </div>
             )}
             <div className="lg:hidden">{registerBox}</div>

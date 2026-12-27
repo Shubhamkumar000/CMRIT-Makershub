@@ -94,14 +94,14 @@ export default function AdminLayout() {
       end={item.end}
       className={({ isActive }) =>
         cn(
-          "flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+          "flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-all duration-200",
           mobile
             ? isActive
               ? "bg-white/20 text-white"
               : "text-white/80 hover:bg-white/10"
             : isActive
-              ? "bg-primary text-primary-foreground shadow-sm"
-              : "text-muted-foreground hover:bg-muted hover:text-foreground",
+              ? "bg-gradient-to-r from-primary to-cyan-500 text-white shadow-md shadow-primary/25"
+              : "text-slate-600 hover:translate-x-0.5 hover:bg-slate-100 hover:text-slate-900",
         )
       }
     >
@@ -116,8 +116,8 @@ export default function AdminLayout() {
   );
 
   return (
-    <div className="min-h-screen bg-muted/30">
-      <header className="sticky top-0 z-30 bg-primary text-primary-foreground shadow">
+    <div className="min-h-screen bg-slate-50">
+      <header className="sticky top-0 z-30 bg-gradient-to-r from-ink via-[#0b3a4c] to-[#0e7490] text-white shadow-[0_8px_30px_-12px_rgb(15_23_42/0.4)]">
         <div className="flex items-center justify-between gap-4 px-4 py-2.5 lg:px-6">
           <div className="flex items-center gap-3">
             <button
@@ -147,7 +147,7 @@ export default function AdminLayout() {
         </nav>
       </header>
       <div className="lg:grid lg:grid-cols-[232px_minmax(0,1fr)]">
-        <aside className="hidden min-h-[calc(100vh-52px)] border-r bg-card lg:block">
+        <aside className="hidden min-h-[calc(100vh-52px)] border-r border-slate-200/80 bg-white lg:block">
           <nav
             className="sticky top-[52px] max-h-[calc(100vh-52px)] space-y-5 overflow-y-auto px-3 py-5"
             aria-label="Admin sections"
