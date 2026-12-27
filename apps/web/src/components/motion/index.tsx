@@ -1,10 +1,8 @@
-import { animate, motion, MotionConfig, useInView, type HTMLMotionProps, type Variants } from "motion/react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { animate, motion, MotionConfig, useInView, type HTMLMotionProps } from "motion/react";
+import { forwardRef, useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
-
-// Shared motion vocabulary: one easing and a few durations, so every animation on the site feels related.
-export const EASE = [0.22, 1, 0.36, 1] as const;
+import { EASE, staggerChild, staggerParent } from "./tokens";
 
 // Honours the visitor's "reduce motion" setting for every animation below.
 export function MotionProvider({ children }: { children: ReactNode }) {
@@ -32,19 +30,14 @@ export function Reveal({ delay = 0, y = 24, once = true, children, ...rest }: Re
   );
 }
 
-const staggerParent: Variants = {
-  hidden: {},
-  show: { transition: { staggerChildren: 0.08, delayChildren: 0.05 } },
-};
-export const staggerChild: Variants = {
-  hidden: { opacity: 0, y: 20 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.6, ease: EASE } },
-};
-
 // Children wrapped in <StaggerItem> appear one after another when the group scrolls into view.
-export function Stagger({ children, className, ...rest }: HTMLMotionProps<"div">) {
+export const Stagger = forwardRef<HTMLDivElement, HTMLMotionProps<"div">>(function Stagger(
+  { children, className, ...rest },
+  ref,
+) {
   return (
     <motion.div
+      ref={ref}
       variants={staggerParent}
       initial="hidden"
       whileInView="show"
@@ -55,7 +48,7 @@ export function Stagger({ children, className, ...rest }: HTMLMotionProps<"div">
       {children}
     </motion.div>
   );
-}
+});
 
 export function StaggerItem({ children, className, ...rest }: HTMLMotionProps<"div">) {
   return (
@@ -67,7 +60,15 @@ export function StaggerItem({ children, className, ...rest }: HTMLMotionProps<"d
 
 // Counts up to a number when it comes into view ("56+" counts 0 → 56 and keeps the "+"). Text that is not a
 // number (like "DPIIT") is shown as it is.
-export function CountUp({ value, duration = 1.6, className }: { value: string; duration?: number; className?: string }) {
+export function CountUp({
+  value,
+  duration = 1.6,
+  className,
+}: {
+  value: string;
+  duration?: number;
+  className?: string;
+}) {
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true, margin: "-40px 0px" });
   const match = /^(\d+)(.*)$/.exec(value);

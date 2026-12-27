@@ -1,12 +1,24 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import { AnimatePresence, motion } from "motion/react";
 import { Menu, X, LogIn, ChevronDown, User as UserIcon } from "lucide-react";
 import cmritLogo from "@/assets/cmrit-logo.png";
 import { NotificationBell } from "@/features/notifications/components/NotificationBell";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { dashboardPathFor, isAdminUser, isMsmeOwner } from "@/features/auth/user-helpers";
 import { startupsAPI } from "@/features/startups/api";
+import { cn } from "@/lib/utils";
+
+const dropdownMotion = {
+  initial: { opacity: 0, y: -6, scale: 0.97 },
+  animate: { opacity: 1, y: 0, scale: 1 },
+  exit: { opacity: 0, y: -6, scale: 0.97 },
+  transition: { duration: 0.18 },
+} as const;
+
+const menuItemClass =
+  "w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-foreground transition-colors hover:bg-accent hover:text-accent-foreground";
 
 const Navbar = () => {
   const [open, setOpen] = useState(false);
@@ -33,6 +45,16 @@ const Navbar = () => {
     };
   }, [loginMenuOpen, startupMenuOpen]);
   const navigate = useNavigate();
+  // On the home page the bar starts see-through over the hero photo and turns solid once the page scrolls.
+  const { pathname } = useLocation();
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  const overHero = pathname === "/" && !scrolled && !open;
   // Founders, team members and mentors get a link to each startup dashboard they can open.
   const myStartups = useQuery({
     queryKey: ["startups", "mine"],
@@ -116,29 +138,60 @@ const Navbar = () => {
     }
   };
 
+  const linkClass = cn(
+    "group relative flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 py-2 text-[14px] font-semibold transition-colors",
+    overHero
+      ? "text-white/85 hover:text-white hover:bg-white/10"
+      : "text-slate-700 hover:text-primary hover:bg-primary/5",
+  );
+  const mobileItemClass =
+    "flex w-full items-center justify-between rounded-lg px-2 py-3 text-sm font-semibold text-slate-700 hover:bg-primary/5 hover:text-primary";
+  const mobileSubClass =
+    "block w-full rounded-lg py-2 pl-4 text-left text-sm font-medium text-slate-600 hover:bg-primary/5 hover:text-primary";
+
   return (
-    // The full menu needs ~1440px; below that the compact (hamburger) menu is used so Login is always reachable.
-    <nav className="fixed top-0 left-0 right-0 z-50 border-b border-[#d4e9f3] bg-[#edf6fa]/95 text-[#1b4353] backdrop-blur-md shadow-sm">
-      <div className="mx-auto flex h-[74px] w-full max-w-[1480px] items-center px-4 sm:px-6 lg:px-8 xl:px-10">
+    // The full menu needs ~1280px; below that the compact (hamburger) menu is used so Login is always reachable.
+    <nav
+      className={cn(
+        "fixed left-0 right-0 top-0 z-50 transition-[background-color,box-shadow,border-color] duration-300",
+        overHero
+          ? "border-b border-transparent bg-transparent"
+          : "border-b border-slate-200/70 bg-white/80 shadow-[0_8px_30px_-12px_rgb(15_23_42/0.18)] backdrop-blur-xl",
+      )}
+    >
+      <div className="mx-auto flex h-[72px] w-full max-w-[1480px] items-center px-4 sm:px-6 lg:px-8">
         <button
           onClick={() => goToSection("#home")}
-          className="flex shrink-0 items-center gap-3 pr-8 text-left"
+          className="group flex shrink-0 items-center gap-3 pr-6 text-left"
           aria-label="Go to home"
         >
-          <img src={cmritLogo} alt="CMRIT Logo" className="h-9 w-9 object-contain" />
-          <span className="whitespace-nowrap text-sm font-semibold tracking-wide text-[#1b4353] sm:text-xl">
-            CMRIT INCUBATION CENTER
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white shadow-sm ring-1 ring-slate-200/80 transition-transform duration-300 group-hover:scale-105">
+            <img src={cmritLogo} alt="CMRIT Logo" className="h-8 w-8 object-contain" />
+          </span>
+          <span className="leading-tight">
+            <span
+              className={cn(
+                "block font-display text-[15px] font-extrabold tracking-tight sm:text-lg",
+                overHero ? "text-white" : "text-slate-900",
+              )}
+            >
+              CMRIT
+            </span>
+            <span
+              className={cn(
+                "block text-[11px] font-semibold uppercase tracking-[0.18em] sm:text-xs",
+                overHero ? "text-cyan-200" : "text-primary",
+              )}
+            >
+              Incubation Center
+            </span>
           </span>
         </button>
 
-        <div ref={menusRef} className="hidden min-w-0 flex-1 items-center min-[1440px]:flex">
-          <div className="flex w-full items-center justify-between gap-5 xl:gap-7">
+        <div ref={menusRef} className="hidden min-w-0 flex-1 items-center justify-end xl:flex">
+          <div className="flex items-center gap-0.5">
             {links.map((item) => (
-              <button
-                key={item.label}
-                onClick={() => goToSection(item.href)}
-                className="flex shrink-0 items-center gap-1 whitespace-nowrap text-[14px] font-semibold text-[#1b4353]/90 transition-colors hover:text-primary xl:text-[15px]"
-              >
+              <button key={item.label} onClick={() => goToSection(item.href)} className={linkClass}>
                 {item.label}
               </button>
             ))}
@@ -149,242 +202,214 @@ const Navbar = () => {
                   setLoginMenuOpen(false);
                   setStartupMenuOpen((prev) => !prev);
                 }}
-                className="flex items-center gap-1 whitespace-nowrap text-[14px] font-semibold text-[#1b4353]/90 transition-colors hover:text-primary xl:text-[15px]"
+                className={linkClass}
                 aria-label="Startups menu"
+                aria-expanded={startupMenuOpen}
               >
                 Our Startups
-                <ChevronDown size={16} className={`transition-transform ${startupMenuOpen ? "rotate-180" : ""}`} />
+                <ChevronDown
+                  size={15}
+                  className={cn("transition-transform duration-200", startupMenuOpen && "rotate-180")}
+                />
               </button>
-              {startupMenuOpen && (
-                <div className="absolute right-0 top-full mt-2 w-48 rounded-md border border-border bg-card p-1 shadow-lg text-foreground">
-                  <button
-                    onClick={() => {
-                      setStartupMenuOpen(false);
-                      navigate("/startups/feed");
-                    }}
-                    className="w-full rounded px-3 py-2 text-left text-sm font-medium text-foreground transition-colors hover:bg-accent"
+              <AnimatePresence>
+                {startupMenuOpen && (
+                  <motion.div
+                    {...dropdownMotion}
+                    className="absolute right-0 top-full mt-2 w-52 origin-top-right rounded-xl border border-slate-200 bg-white/95 p-1.5 text-foreground shadow-lift backdrop-blur-xl"
                   >
-                    Startup feed
-                  </button>
-                  <button
-                    onClick={() => {
-                      setStartupMenuOpen(false);
-                      navigate("/startups");
-                    }}
-                    className="w-full rounded px-3 py-2 text-left text-sm font-medium text-foreground transition-colors hover:bg-accent"
-                  >
-                    All startups
-                  </button>
-                </div>
-              )}
+                    <button
+                      onClick={() => {
+                        setStartupMenuOpen(false);
+                        navigate("/startups/feed");
+                      }}
+                      className={menuItemClass}
+                    >
+                      Startup feed
+                    </button>
+                    <button
+                      onClick={() => {
+                        setStartupMenuOpen(false);
+                        navigate("/startups");
+                      }}
+                      className={menuItemClass}
+                    >
+                      All startups
+                    </button>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
 
-            <NotificationBell className="text-[#1b4353]/90 hover:text-primary" />
-            <div className="relative shrink-0">
-              {user ? (
-                <>
-                  <button
-                    onClick={() => {
-                      setStartupMenuOpen(false);
-                      setLoginMenuOpen((prev) => !prev);
-                    }}
-                    className="flex items-center gap-1.5 whitespace-nowrap text-[14px] font-semibold text-[#1b4353]/90 transition-colors hover:text-primary xl:text-[15px]"
-                    aria-label="Profile menu"
+            <NotificationBell
+              className={cn("mx-1", overHero ? "text-white/85 hover:text-white" : "text-slate-700 hover:text-primary")}
+            />
+            <div className="relative shrink-0 pl-1">
+              <button
+                onClick={() => {
+                  setStartupMenuOpen(false);
+                  setLoginMenuOpen((prev) => !prev);
+                }}
+                className={cn(
+                  "flex items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-[14px] font-semibold shadow-sm transition-all duration-200 hover:-translate-y-px active:translate-y-0",
+                  overHero ? "bg-white text-slate-900 hover:bg-cyan-50" : "bg-slate-900 text-white hover:bg-slate-800",
+                )}
+                aria-label={user ? "Profile menu" : "Login menu"}
+                aria-expanded={loginMenuOpen}
+              >
+                {user ? <UserIcon size={15} /> : <LogIn size={15} />}
+                {user ? (
+                  <span className="max-w-[7rem] truncate" title={user.name}>
+                    {user.name.split(" ")[0]}
+                  </span>
+                ) : (
+                  "Login"
+                )}
+                <ChevronDown
+                  size={15}
+                  className={cn("transition-transform duration-200", loginMenuOpen && "rotate-180")}
+                />
+              </button>
+              <AnimatePresence>
+                {loginMenuOpen && (
+                  <motion.div
+                    {...dropdownMotion}
+                    className={cn(
+                      "absolute right-0 top-full mt-2 origin-top-right rounded-xl border border-slate-200 bg-white/95 p-1.5 text-foreground shadow-lift backdrop-blur-xl",
+                      user ? "w-56" : "w-44",
+                    )}
                   >
-                    <UserIcon size={16} />
-                    <span className="max-w-[7rem] truncate" title={user.name}>
-                      {user.name.split(" ")[0]}
-                    </span>
-                    <ChevronDown size={16} className={`transition-transform ${loginMenuOpen ? "rotate-180" : ""}`} />
-                  </button>
-                  {loginMenuOpen && (
-                    <div className="absolute right-0 top-full mt-2 w-52 rounded-md border border-border bg-card p-1 shadow-lg text-foreground">
-                      {accountMenuItems.map((item) => (
-                        <button
-                          key={item.path}
-                          onClick={() => {
-                            setLoginMenuOpen(false);
-                            navigate(item.path);
-                          }}
-                          className="w-full rounded px-3 py-2 text-left text-sm font-medium text-foreground transition-colors hover:bg-accent"
-                        >
-                          {item.label}
-                        </button>
-                      ))}
+                    {accountMenuItems.map((item) => (
                       <button
-                        onClick={handleLogout}
-                        className="w-full rounded px-3 py-2 text-left text-sm font-medium text-destructive transition-colors hover:bg-accent"
+                        key={item.path}
+                        onClick={() => {
+                          setLoginMenuOpen(false);
+                          navigate(item.path);
+                        }}
+                        className={menuItemClass}
                       >
-                        Logout
+                        {item.label}
                       </button>
-                    </div>
-                  )}
-                </>
-              ) : (
-                <>
-                  <button
-                    onClick={() => {
-                      setStartupMenuOpen(false);
-                      setLoginMenuOpen((prev) => !prev);
-                    }}
-                    className="flex items-center gap-1.5 whitespace-nowrap text-[14px] font-semibold text-[#1b4353]/90 transition-colors hover:text-primary xl:text-[15px]"
-                    aria-label="Login menu"
-                  >
-                    <LogIn size={16} />
-                    Login
-                    <ChevronDown size={16} className={`transition-transform ${loginMenuOpen ? "rotate-180" : ""}`} />
-                  </button>
-                  {loginMenuOpen && (
-                    <div className="absolute right-0 top-full mt-2 w-44 rounded-md border border-border bg-card p-1 shadow-lg text-foreground">
-                      {accountMenuItems.map((item) => (
+                    ))}
+                    {user && (
+                      <>
+                        <div className="my-1 h-px bg-slate-100" />
                         <button
-                          key={item.path}
-                          onClick={() => {
-                            setLoginMenuOpen(false);
-                            navigate(item.path);
-                          }}
-                          className="w-full rounded px-3 py-2 text-left text-sm font-medium text-foreground transition-colors hover:bg-accent"
+                          onClick={handleLogout}
+                          className="w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-destructive transition-colors hover:bg-red-50"
                         >
-                          {item.label}
+                          Logout
                         </button>
-                      ))}
-                    </div>
-                  )}
-                </>
-              )}
+                      </>
+                    )}
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
           </div>
         </div>
 
-        <div className="ml-auto flex items-center gap-1 min-[1440px]:hidden">
-          <NotificationBell className="text-[#1b4353]" />
+        <div className="ml-auto flex items-center gap-1 xl:hidden">
+          <NotificationBell className={overHero ? "text-white" : "text-slate-800"} />
           <button
             onClick={() => {
               setOpen((prev) => !prev);
               setMobileLoginOpen(false);
             }}
-            className="p-2 text-[#1b4353]"
+            className={cn(
+              "rounded-lg p-2 transition-colors",
+              overHero ? "text-white hover:bg-white/10" : "text-slate-800 hover:bg-slate-100",
+            )}
             aria-label="Toggle navigation"
+            aria-expanded={open}
           >
             {open ? <X size={24} /> : <Menu size={24} />}
           </button>
         </div>
       </div>
 
-      {open && (
-        <div className="border-t border-[#d4e9f3] bg-[#edf6fa] px-4 pb-4 min-[1440px]:hidden text-[#1b4353] shadow-inner">
-          {links.map((item) => (
-            <button
-              key={item.label}
-              onClick={() => goToSection(item.href)}
-              className="flex w-full items-center justify-between py-3 text-sm font-medium text-[#1b4353]/90 hover:text-primary"
-            >
-              <span>{item.label}</span>
-            </button>
-          ))}
-
-          <button
-            onClick={() => setMobileStartupOpen((prev) => !prev)}
-            className="flex w-full items-center justify-between py-3 text-sm font-medium text-[#1b4353]/90 hover:text-primary"
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.28 }}
+            className="overflow-hidden border-t border-slate-200/70 bg-white/95 backdrop-blur-xl xl:hidden"
           >
-            <span>Our Startups</span>
-            <ChevronDown size={16} className={`transition-transform ${mobileStartupOpen ? "rotate-180" : ""}`} />
-          </button>
+            <div className="max-h-[calc(100vh-72px)] overflow-y-auto px-4 pb-5 pt-2">
+              {links.map((item) => (
+                <button key={item.label} onClick={() => goToSection(item.href)} className={mobileItemClass}>
+                  <span>{item.label}</span>
+                </button>
+              ))}
 
-          {mobileStartupOpen && (
-            <div className="pl-6 space-y-1">
-              <button
-                onClick={() => {
-                  setOpen(false);
-                  setMobileStartupOpen(false);
-                  navigate("/startups/feed");
-                }}
-                className="block w-full py-2 text-left text-sm font-medium text-[#1b4353]/80 hover:text-primary pl-4"
-              >
-                Startup feed
+              <button onClick={() => setMobileStartupOpen((prev) => !prev)} className={mobileItemClass}>
+                <span>Our Startups</span>
+                <ChevronDown size={16} className={cn("transition-transform", mobileStartupOpen && "rotate-180")} />
               </button>
-              <button
-                onClick={() => {
-                  setOpen(false);
-                  setMobileStartupOpen(false);
-                  navigate("/startups");
-                }}
-                className="block w-full py-2 text-left text-sm font-medium text-[#1b4353]/80 hover:text-primary pl-4"
-              >
-                All startups
-              </button>
-            </div>
-          )}
-
-          {user ? (
-            <>
-              <button
-                onClick={() => setMobileLoginOpen((prev) => !prev)}
-                className="flex w-full items-center justify-between py-3 text-sm font-medium text-[#1b4353]/90 hover:text-primary"
-              >
-                <span className="flex items-center gap-1.5">
-                  <UserIcon size={16} /> {user.name}
-                </span>
-                <ChevronDown size={16} className={`transition-transform ${mobileLoginOpen ? "rotate-180" : ""}`} />
-              </button>
-
-              {mobileLoginOpen && (
-                <div className="pl-6 space-y-1">
-                  {accountMenuItems.map((item) => (
-                    <button
-                      key={item.path}
-                      onClick={() => {
-                        setOpen(false);
-                        setMobileLoginOpen(false);
-                        navigate(item.path);
-                      }}
-                      className="block w-full py-2 text-left text-sm font-medium text-[#1b4353]/80 hover:text-primary pl-4"
-                    >
-                      {item.label}
-                    </button>
-                  ))}
+              {mobileStartupOpen && (
+                <div className="space-y-1 pl-4">
                   <button
-                    onClick={handleLogout}
-                    className="block w-full py-2 text-left text-sm font-medium text-red-500 hover:text-red-400 pl-4"
+                    onClick={() => {
+                      setOpen(false);
+                      setMobileStartupOpen(false);
+                      navigate("/startups/feed");
+                    }}
+                    className={mobileSubClass}
                   >
-                    Logout
+                    Startup feed
+                  </button>
+                  <button
+                    onClick={() => {
+                      setOpen(false);
+                      setMobileStartupOpen(false);
+                      navigate("/startups");
+                    }}
+                    className={mobileSubClass}
+                  >
+                    All startups
                   </button>
                 </div>
               )}
-            </>
-          ) : (
-            <>
-              <button
-                onClick={() => setMobileLoginOpen((prev) => !prev)}
-                className="flex w-full items-center justify-between py-3 text-sm font-medium text-[#1b4353]/90 hover:text-primary"
-              >
-                <span className="flex items-center gap-1.5">
-                  <LogIn size={16} /> Login
-                </span>
-                <ChevronDown size={16} className={`transition-transform ${mobileLoginOpen ? "rotate-180" : ""}`} />
-              </button>
 
-              {mobileLoginOpen && (
-                <div className="pl-6 space-y-1">
-                  {accountMenuItems.map((item) => (
-                    <button
-                      key={item.path}
-                      onClick={() => {
-                        setOpen(false);
-                        setMobileLoginOpen(false);
-                        navigate(item.path);
-                      }}
-                      className="block w-full py-2 text-left text-sm font-medium text-[#1b4353]/80 hover:text-primary pl-4"
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </>
-          )}
-        </div>
-      )}
+              <div className="mt-2 border-t border-slate-100 pt-2">
+                <button onClick={() => setMobileLoginOpen((prev) => !prev)} className={mobileItemClass}>
+                  <span className="flex items-center gap-1.5">
+                    {user ? <UserIcon size={16} /> : <LogIn size={16} />} {user ? user.name : "Login"}
+                  </span>
+                  <ChevronDown size={16} className={cn("transition-transform", mobileLoginOpen && "rotate-180")} />
+                </button>
+                {mobileLoginOpen && (
+                  <div className="space-y-1 pl-4">
+                    {accountMenuItems.map((item) => (
+                      <button
+                        key={item.path}
+                        onClick={() => {
+                          setOpen(false);
+                          setMobileLoginOpen(false);
+                          navigate(item.path);
+                        }}
+                        className={mobileSubClass}
+                      >
+                        {item.label}
+                      </button>
+                    ))}
+                    {user && (
+                      <button
+                        onClick={handleLogout}
+                        className="block w-full rounded-lg py-2 pl-4 text-left text-sm font-medium text-red-600 hover:bg-red-50"
+                      >
+                        Logout
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </nav>
   );
 };
