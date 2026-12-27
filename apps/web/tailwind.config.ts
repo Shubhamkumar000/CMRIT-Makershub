@@ -14,7 +14,16 @@ export default {
       },
     },
     extend: {
+      fontFamily: {
+        sans: ['"Inter Variable"', "Inter", "system-ui", "sans-serif"],
+        display: ['"Plus Jakarta Sans Variable"', '"Plus Jakarta Sans"', "system-ui", "sans-serif"],
+      },
       colors: {
+        // Deep navy used for hero, footer and dark bands.
+        ink: {
+          DEFAULT: "hsl(var(--ink))",
+          soft: "hsl(var(--ink-soft))",
+        },
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
@@ -65,6 +74,27 @@ export default {
         sm: "calc(var(--radius) - 4px)",
       },
       keyframes: {
+        marquee: {
+          from: { transform: "translateX(0)" },
+          to: { transform: "translateX(-50%)" },
+        },
+        float: {
+          "0%, 100%": { transform: "translate3d(0, 0, 0)" },
+          "50%": { transform: "translate3d(0, -24px, 0)" },
+        },
+        "pulse-dot": {
+          "0%": { boxShadow: "0 0 0 0 hsl(var(--secondary) / 0.6)" },
+          "70%": { boxShadow: "0 0 0 10px hsl(var(--secondary) / 0)" },
+          "100%": { boxShadow: "0 0 0 0 hsl(var(--secondary) / 0)" },
+        },
+        "gradient-pan": {
+          "0%, 100%": { backgroundPosition: "0% 50%" },
+          "50%": { backgroundPosition: "100% 50%" },
+        },
+        shimmer: {
+          "0%": { transform: "translateX(-120%) skewX(-20deg)" },
+          "60%, 100%": { transform: "translateX(220%) skewX(-20deg)" },
+        },
         "accordion-down": {
           from: {
             height: "0",
@@ -85,6 +115,17 @@ export default {
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
+        marquee: "marquee var(--marquee-duration, 40s) linear infinite",
+        "float-slow": "float 9s ease-in-out infinite",
+        "float-slower": "float 13s ease-in-out infinite reverse",
+        "pulse-dot": "pulse-dot 2s ease-out infinite",
+        "gradient-pan": "gradient-pan 8s ease infinite",
+        shimmer: "shimmer 2.4s ease-in-out infinite",
+      },
+      boxShadow: {
+        soft: "0 1px 2px rgb(15 23 42 / 0.04), 0 8px 24px -12px rgb(15 23 42 / 0.12)",
+        lift: "0 2px 4px rgb(15 23 42 / 0.04), 0 24px 48px -20px rgb(15 23 42 / 0.25)",
+        glow: "0 0 0 1px hsl(var(--primary) / 0.15), 0 12px 40px -12px hsl(var(--primary) / 0.45)",
       },
     },
   },
