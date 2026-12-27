@@ -16,8 +16,11 @@ const HomePage = () => {
     <div className="relative min-h-screen">
       <CampusBackdrop />
       <Navbar />
-      <HeroSection />
-      <SectorsMarquee />
+      {/* On laptops the hero and the sectors strip fill exactly the first screen. */}
+      <div className="lg:flex lg:h-[100svh] lg:min-h-[640px] lg:flex-col">
+        <HeroSection />
+        <SectorsMarquee />
+      </div>
       <AboutHighlightsSection />
       <OfferSection />
       <FindServiceSection />
