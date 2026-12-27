@@ -2,46 +2,53 @@ import { ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Stagger, StaggerItem } from "@/components/motion";
 import { Panel } from "@/components/layout/Panel";
-import { photos } from "@/lib/photos";
+import {
+  BooksIcon,
+  CalendarStarIcon,
+  ChalkboardTeacherIcon,
+  RocketLaunchIcon,
+  StorefrontIcon,
+  ToolboxIcon,
+} from "@phosphor-icons/react";
 
 const offers = [
   {
-    photo: photos.startupTeam,
+    icon: RocketLaunchIcon,
     title: "Incubation",
     text: "Apply with a startup or an idea and get incubated at CMRIT.",
     to: "/apply",
     cta: "Apply now",
   },
   {
-    photo: photos.campusLab,
+    icon: ToolboxIcon,
     title: "Makerspace & labs",
     text: "3D printers, laser cutting, CNC, electronics and rooms, by the hour.",
     to: "/book",
     cta: "Book a slot",
   },
   {
-    photo: photos.mentoring,
+    icon: ChalkboardTeacherIcon,
     title: "Faculty mentors",
     text: "Incubated founders are matched with CMRIT faculty mentors.",
     to: "/startups",
     cta: "Meet our startups",
   },
   {
-    photo: photos.business,
+    icon: StorefrontIcon,
     title: "MSME support",
     text: "We help businesses connect with and use the centre's resources.",
     to: "/msme-hi",
     cta: "Connect your business",
   },
   {
-    photo: photos.campusSeminar,
+    icon: CalendarStarIcon,
     title: "Events & hackathons",
     text: "Workshops, talks, competitions and hackathons that bring builders together.",
     to: "/#events",
     cta: "See what's on",
   },
   {
-    photo: photos.resources,
+    icon: BooksIcon,
     title: "Resources",
     text: "Guides, templates and know-how for founders, from first prototype to funding.",
     to: "/resources",
@@ -63,23 +70,18 @@ export default function OfferSection() {
           Space, machines, mentors and a community, from the first sketch to a registered company.
         </p>
       </div>
-      {/* Compact cards: a small photo beside a short description. */}
+      {/* Compact cards: an icon beside a short description. */}
       <Stagger className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {offers.map(({ photo, title, text, to, cta }) => (
+        {offers.map(({ icon: Icon, title, text, to, cta }) => (
           <StaggerItem key={title}>
             <Link
               to={to}
-              className="group flex h-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lift"
+              className="group flex h-full gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lift"
             >
-              <div className="w-28 shrink-0 overflow-hidden bg-slate-100 sm:w-32">
-                <img
-                  src={photo}
-                  alt=""
-                  loading="lazy"
-                  className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                />
-              </div>
-              <div className="flex min-w-0 flex-1 flex-col p-4">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-accent text-primary transition-colors duration-300 group-hover:bg-primary group-hover:text-white">
+                <Icon size={28} weight="duotone" />
+              </span>
+              <div className="flex min-w-0 flex-1 flex-col">
                 <h3 className="font-bold text-ink">{title}</h3>
                 <p className="mt-1 line-clamp-2 flex-1 text-[13px] leading-snug text-slate-700">{text}</p>
                 <span className="mt-2 inline-flex items-center gap-1 text-[13px] font-bold text-primary">

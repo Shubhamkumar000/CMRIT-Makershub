@@ -15,8 +15,9 @@ export default {
     },
     extend: {
       fontFamily: {
-        sans: ['"Inter Variable"', "Inter", "system-ui", "sans-serif"],
-        display: ['"Plus Jakarta Sans Variable"', '"Plus Jakarta Sans"', "system-ui", "sans-serif"],
+        // IBM Plex Sans for everything: professional, very legible, with an engineering character.
+        sans: ['"IBM Plex Sans Variable"', '"IBM Plex Sans"', "system-ui", "sans-serif"],
+        display: ['"IBM Plex Sans Variable"', '"IBM Plex Sans"', "system-ui", "sans-serif"],
       },
       colors: {
         // Deep navy used for hero, footer and dark bands.
