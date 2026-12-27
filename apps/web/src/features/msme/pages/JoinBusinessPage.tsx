@@ -3,6 +3,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { Building2, Loader2, LogIn, PartyPopper } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { CampusBackdrop } from "@/components/layout/CampusBackdrop";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -59,8 +60,9 @@ export default function JoinBusinessPage() {
   const signedInAsInvitee = user && data && user.email.toLowerCase() === data.email;
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-[#163a6b] via-primary to-sky-600 p-4">
-      <div className="w-full max-w-md rounded-3xl bg-card p-7 shadow-2xl sm:p-9">
+    <div className="relative flex min-h-screen items-center justify-center p-4">
+      <CampusBackdrop />
+      <div className="w-full max-w-md rounded-3xl bg-card p-7 shadow-lift sm:p-9">
         {!token || invite.isError ? (
           <div className="text-center">
             <h1 className="text-xl font-bold">This link can't be used</h1>

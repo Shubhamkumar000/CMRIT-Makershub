@@ -3,6 +3,7 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { ArrowLeft, LayoutGrid, Loader2, Rocket } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { CampusBackdrop } from "@/components/layout/CampusBackdrop";
 import cmritLogo from "@/assets/cmrit-logo.png";
 import { cn } from "@/lib/utils";
 import { startupsAPI } from "../api";
@@ -94,43 +95,46 @@ export default function FeedPage() {
   }, [activeIndex, startups.length, scrollToIndex]);
 
   return (
-    <div className="h-[100dvh] overflow-hidden bg-black lg:bg-gradient-to-br lg:from-slate-950 lg:via-[#0a2e3a] lg:to-[#163a6b]">
+    <div className="relative h-[100dvh] overflow-hidden bg-black lg:bg-transparent">
+      <div className="hidden lg:block">
+        <CampusBackdrop />
+      </div>
       {/* Desktop header */}
-      <header className="hidden h-16 items-center justify-between gap-6 border-b border-white/10 px-8 text-white lg:flex xl:px-12">
+      <header className="hidden h-16 items-center justify-between gap-6 border-b border-white/70 bg-white/85 px-8 text-ink backdrop-blur-xl lg:flex xl:px-12">
         <div className="flex items-center gap-4">
           <button
             onClick={() => navigate("/")}
-            className="rounded-full p-2 hover:bg-white/10"
+            className="rounded-full p-2 hover:bg-primary/10"
             aria-label="Back to home"
           >
             <ArrowLeft size={20} />
           </button>
-          <img src={cmritLogo} alt="CMRIT" className="h-8 w-auto rounded bg-white p-0.5" />
+          <img src={cmritLogo} alt="CMRIT" className="h-9 w-auto rounded" />
           <div>
             <p className="text-sm font-bold leading-tight">Our Startups</p>
-            <p className="text-xs text-white/60">CMRIT Incubation Centre</p>
+            <p className="text-xs text-primary">CMRIT Incubation Centre</p>
           </div>
         </div>
-        <p className="hidden text-sm text-white/60 xl:block">Scroll or use ↑ ↓ to move between startups</p>
+        <p className="hidden text-sm text-slate-500 xl:block">Scroll or use ↑ ↓ to move between startups</p>
         <Link
           to="/startups"
-          className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-white/80 hover:bg-white/10 hover:text-white"
+          className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-primary hover:bg-primary/10"
         >
           <LayoutGrid size={16} /> All startups
         </Link>
       </header>
 
       {/* Mobile overlay header */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-30 bg-gradient-to-b from-black/60 to-transparent px-3 pb-6 pt-[max(0.75rem,env(safe-area-inset-top))] lg:hidden">
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-30 px-3 pb-6 pt-[max(0.75rem,env(safe-area-inset-top))] lg:hidden">
         <div className="pointer-events-auto flex items-center gap-2">
           <button
             onClick={() => navigate("/")}
-            className="rounded-full bg-black/35 p-2 text-white backdrop-blur"
+            className="rounded-full bg-white/90 p-2 text-ink shadow-md backdrop-blur"
             aria-label="Back to home"
           >
             <ArrowLeft size={20} />
           </button>
-          <span className="rounded-full bg-black/35 px-3.5 py-1.5 text-sm font-semibold text-white backdrop-blur">
+          <span className="rounded-full bg-white/90 px-3.5 py-1.5 text-sm font-semibold text-ink shadow-md backdrop-blur">
             Our Startups
           </span>
         </div>
@@ -141,14 +145,14 @@ export default function FeedPage() {
         className="relative h-[100dvh] snap-y snap-mandatory overflow-y-auto overscroll-y-contain [scrollbar-width:none] lg:h-[calc(100dvh-4rem)] [&::-webkit-scrollbar]:hidden"
       >
         {feed.isLoading ? (
-          <div className="flex h-full items-center justify-center text-white">
+          <div className="flex h-full items-center justify-center text-white lg:text-primary">
             <Loader2 className="animate-spin" size={36} />
           </div>
         ) : startups.length === 0 ? (
-          <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center text-white">
-            <Rocket size={48} className="text-white/60" />
+          <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center text-white lg:text-ink">
+            <Rocket size={48} className="text-white/60 lg:text-primary/60" />
             <h2 className="text-xl font-bold">No startups here yet</h2>
-            <p className="max-w-sm text-white/70">
+            <p className="max-w-sm text-white/70 lg:text-slate-600">
               Incubated startups appear here once the incubation centre approves their profile.
             </p>
             <Link to="/apply" className="mt-2 rounded-full bg-white px-5 py-2 text-sm font-semibold text-slate-900">
@@ -172,7 +176,7 @@ export default function FeedPage() {
               </div>
             ))}
             {feed.isFetchingNextPage && (
-              <div className="flex h-24 items-center justify-center text-white">
+              <div className="flex h-24 items-center justify-center text-white lg:text-primary">
                 <Loader2 className="animate-spin" />
               </div>
             )}
@@ -190,7 +194,7 @@ export default function FeedPage() {
                 type="button"
                 onClick={() => scrollToIndex(i)}
                 className={cn(
-                  "pointer-events-auto w-1.5 rounded-full bg-white transition-all",
+                  "pointer-events-auto w-1.5 rounded-full bg-primary transition-all",
                   i === activeIndex ? "h-6 opacity-100" : "h-1.5 opacity-40 hover:opacity-80",
                 )}
                 aria-label={`Go to ${s.name}`}

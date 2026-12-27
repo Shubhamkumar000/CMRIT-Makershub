@@ -54,12 +54,12 @@ export function FeedCard({ startup, active, onConnect, next }: Props) {
         media={startup.media}
         active={active}
         label={`${startup.name} photos and videos`}
-        className="min-h-0 flex-[3] lg:flex-1 lg:rounded-3xl lg:shadow-2xl lg:shadow-black/40"
+        className="min-h-0 flex-[3] lg:flex-1 lg:rounded-3xl lg:shadow-lift"
         soundButtonClassName="top-16 lg:top-3"
         fallback={<StartupCover name={startup.name} tagline={startup.tagline} logo={startup.logo} />}
       />
 
-      <div className="relative flex min-h-[25%] flex-1 flex-col justify-between gap-3 bg-white px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 text-slate-900 lg:w-[400px] lg:flex-none lg:justify-center lg:gap-6 lg:rounded-3xl lg:p-8 lg:shadow-2xl xl:w-[440px]">
+      <div className="relative flex min-h-[25%] flex-1 flex-col justify-between gap-3 bg-white px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 text-ink lg:w-[400px] lg:flex-none lg:justify-center lg:gap-6 lg:rounded-3xl lg:p-8 lg:shadow-lift xl:w-[440px]">
         <div className="min-w-0 space-y-2 lg:space-y-4">
           <div className="flex items-center gap-3">
             {startup.logo ? (
@@ -109,7 +109,7 @@ export function FeedCard({ startup, active, onConnect, next }: Props) {
           <div className="flex justify-end">
             <Link
               to={`/startups/${startup.slug}`}
-              className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700"
+              className="inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary/90"
             >
               Take a look <ArrowRight size={16} />
             </Link>

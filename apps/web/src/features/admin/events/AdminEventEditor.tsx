@@ -535,7 +535,7 @@ export default function AdminEventEditor() {
         <aside className="space-y-3 xl:sticky xl:top-36 xl:self-start">
           <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Card preview</p>
           <div className="overflow-hidden rounded-3xl border bg-card shadow-lg">
-            <div className="relative aspect-[4/3] bg-gradient-to-br from-primary to-[#163a6b]">
+            <div className="relative aspect-[4/3] bg-primary">
               {form.posterUrl ? (
                 <img src={imageUrl(form.posterUrl, 600)} alt="" className="h-full w-full object-cover" />
               ) : (

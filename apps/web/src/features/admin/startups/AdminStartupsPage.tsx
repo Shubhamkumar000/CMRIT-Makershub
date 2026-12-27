@@ -138,7 +138,7 @@ export default function AdminStartupsPage() {
                 {s.logo ? (
                   <img src={imageUrl(s.logo, 96)} alt="" className="h-12 w-12 rounded-xl border object-cover" />
                 ) : (
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-sky-600 text-lg font-extrabold text-white">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-lg font-extrabold text-white">
                     {s.name.slice(0, 1)}
                   </div>
                 )}

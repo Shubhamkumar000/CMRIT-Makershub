@@ -100,7 +100,7 @@ export default function BusinessLayout() {
   return (
     <BusinessContext.Provider value={value}>
       <div className="min-h-screen bg-muted/30 lg:grid lg:grid-cols-[264px_minmax(0,1fr)]">
-        <aside className="bg-gradient-to-b from-[#1e293b] via-[#1f3a4d] to-[#1f5a9e] text-white lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto">
+        <aside className="bg-primary text-white lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto">
           <div className="flex items-center justify-between gap-3 px-4 pt-4 lg:block lg:px-5 lg:pt-6">
             <div className="flex min-w-0 items-center gap-3">
               <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/15">

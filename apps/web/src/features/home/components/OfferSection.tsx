@@ -58,7 +58,7 @@ const trackPointer = (event: MouseEvent<HTMLElement>) => {
 
 export default function OfferSection() {
   return (
-    <Panel id="services">
+    <Panel id="services" compact>
       <div>
         <SectionHeading
           align="center"
@@ -66,21 +66,23 @@ export default function OfferSection() {
           title="Everything a young venture needs, under one roof"
           description="From the first sketch to a registered company: space, machines, mentors and a community that has done it before."
         />
-        <Stagger className="mt-16 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <Stagger className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {offers.map(({ icon: Icon, title, text, to, cta }) => (
             <StaggerItem key={title}>
               <Link
                 to={to}
                 onMouseMove={trackPointer}
-                className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-7 shadow-soft transition-all duration-300 hover:-translate-y-1 hover:border-primary/30 hover:shadow-lift"
+                className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-primary/30 hover:shadow-lift"
               >
                 <span className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 [background:radial-gradient(420px_circle_at_var(--x)_var(--y),hsl(var(--primary)/0.10),transparent_45%)] group-hover:opacity-100" />
-                <span className="relative flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/15 transition-all duration-300 group-hover:bg-primary group-hover:text-white group-hover:scale-105">
-                  <Icon size={22} />
-                </span>
-                <h3 className="relative mt-6 text-xl font-bold text-ink">{title}</h3>
-                <p className="relative mt-2 flex-1 leading-relaxed text-slate-600">{text}</p>
-                <span className="relative mt-6 inline-flex items-center gap-1.5 text-sm font-bold text-primary">
+                <div className="relative flex items-center gap-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/15 transition-all duration-300 group-hover:bg-primary group-hover:text-white group-hover:scale-105">
+                    <Icon size={19} />
+                  </span>
+                  <h3 className="text-lg font-bold text-ink">{title}</h3>
+                </div>
+                <p className="relative mt-3 flex-1 text-sm leading-relaxed text-slate-600">{text}</p>
+                <span className="relative mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-primary">
                   {cta}
                   <ArrowUpRight
                     size={16}

@@ -91,7 +91,7 @@ export default function ResourcesPage() {
                       className="aspect-[16/9] w-full object-cover"
                     />
                   ) : (
-                    <div className="flex aspect-[16/9] items-center justify-center bg-gradient-to-br from-primary/15 to-sky-500/10">
+                    <div className="flex aspect-[16/9] items-center justify-center bg-accent">
                       <Icon size={44} className="text-primary/70" />
                     </div>
                   )}

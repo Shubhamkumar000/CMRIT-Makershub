@@ -33,7 +33,7 @@ export function MentorAvatar({ mentor, size = 48 }: { mentor: Pick<MentorView, "
   ) : (
     <div
       style={{ width: size, height: size }}
-      className="flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-indigo-500 font-bold text-white"
+      className="flex shrink-0 items-center justify-center rounded-full bg-primary font-bold text-white"
     >
       {mentor.name.replace(/^(Dr\.|Prof\.)\s*/i, "").slice(0, 1)}
     </div>
