@@ -33,9 +33,8 @@ Planned: a Content-Security-Policy and an access review (Phase 4).
 
 ## Accepted dependency advisories
 
-Reviewed on 2026-12-25. `npm audit` still reports these; none is exploitable in how this project uses the package. Review again at every dependency upgrade, and no later than Phase 4.
+Reviewed on 2026-12-25; React Router 7 (2026-12-28) cleared the `react-router` advisories, and `npm audit --omit=dev` (what is deployed) reports none. `npm audit` still reports these development-only ones; none is exploitable in how this project uses the package. Review again at every dependency upgrade, and no later than Phase 4.
 
 | Package | Advisory | Why it is accepted | Resolution |
 | --- | --- | --- | --- |
 | `vitest` 3, `@vitest/mocker`, `tinypool` | GHSA-82fw-gwwq-j7x9, GHSA-qxg6-89mg-rqv8, GHSA-5gmw-xhrv-c9v3, GHSA-85c8-ppgw-ccpr | Test tooling only: never deployed, and exploitable only through malicious test files or test-runner options | Vitest 5 (needs Vite 7) in the Phase 4 frontend upgrade |
-| `react-router` 6 | GHSA-wrjc-x8rr-h8h6, GHSA-7m2v-44vx-v55w, GHSA-x8j4-g9rr-8j87, GHSA-337j-9hxr-rhxg | The open-redirect issues need user-controlled paths passed to `navigate`/`<Link>`; this app only navigates to internal constants and API ids. The SSR issue doesn't apply (client-only app). The ReDoS issue can only slow the user's own browser. | React Router 7 in the Phase 4 frontend upgrade |

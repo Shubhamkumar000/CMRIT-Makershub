@@ -60,7 +60,7 @@ const SchoolsSection = () => {
                   src={image.src}
                   alt={image.alt}
                   loading="lazy"
-                  className="absolute inset-0 h-full w-full object-cover transition-transform duration-[900ms] ease-out group-hover:scale-110"
+                  className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-110"
                 />
                 <span className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/0 to-transparent opacity-80 transition-opacity duration-500 group-hover:opacity-100" />
                 <span className="absolute bottom-4 left-4 right-4 flex items-center justify-between text-white">

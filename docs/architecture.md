@@ -101,13 +101,19 @@ src/
   main.tsx, app/          App shell, providers, routes, 404 page
   features/<area>/        pages/, components/, hooks/, api.ts (the area's API calls), types
   components/ui/          shadcn/ui primitives (generated; kept close to upstream)
-  components/layout/      Navbar, Footer, PageHeader
+  components/layout/      Navbar, Footer, PageHeader, Panel, CampusBackdrop, ScrollManager
+  components/motion/      Shared animations (reveal on scroll, count-up, page fade); honour "reduce motion"
   lib/http.ts             Shared HTTP client: base URL, auth header, error messages
+  lib/photos.ts           Fallback photos (campus and free stock, see assets/stock/SOURCES.md)
   hooks/                  Generic hooks (toast, mobile)
   styles/globals.css      Tailwind and theme variables
 ```
 
 Server data is loaded with TanStack Query (`useQuery`/`useMutation`) in the newer pages: bookings, tickets, inventory, settings and notifications. The admin area is a nested route with its own layout (`features/admin/layout`).
+
+Pages are loaded on demand (`app/lazyPage.tsx`): the first download holds the home, login and not-found pages, and each other page arrives when it is first opened. After a release, an old tab that asks for a removed file reloads once. `ScrollManager` opens new pages at the top, scrolls to `#section` links and restores the position on Back/Forward.
+
+Design: IBM Plex Sans, the CMRIT logo blue as the primary colour, the campus photo behind public pages with content on light panels, Fluent UI colour icons for menus and cards, and a generated typographic poster (`EventPoster`) for events without one.
 
 Auth state lives in one place: `AuthProvider` (`features/auth`) loads `/api/auth/me` once and is read through `useAuth()`. Routes are protected in `app/guards.tsx` (`RequireAuth`, `RequireMember`, `RequireAdmin`). The API is always called at `/api` on the same origin (`lib/http.ts`), and a 401 from any call resets the auth state.
 
