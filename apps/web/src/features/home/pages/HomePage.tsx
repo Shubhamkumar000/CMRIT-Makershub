@@ -4,10 +4,11 @@ import AboutHighlightsSection from "@/features/home/components/AboutHighlightsSe
 import IdeaJumpInCtaSection from "@/features/home/components/IdeaJumpInCtaSection";
 import FindServiceSection from "@/features/home/components/FindServiceSection";
 import SchoolsSection from "@/features/home/components/SchoolsSection";
+import SectorsMarquee from "@/features/home/components/SectorsMarquee";
+import OfferSection from "@/features/home/components/OfferSection";
 import EventsSection from "@/features/events/components/EventsSection";
 import Footer from "@/components/layout/Footer";
 import { FeedLauncher } from "@/features/startups/feed/FeedLauncher";
-import campusBg from "@/assets/campus-bg.jpg";
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 
@@ -29,19 +30,16 @@ const HomePage = () => {
   }, [hash]);
 
   return (
-    <div className="relative min-h-screen">
-      <div className="fixed inset-0 -z-10">
-        <img src={campusBg} alt="" className="w-full h-full object-cover" />
-        <div className="absolute inset-0 bg-background/60 backdrop-blur-[2px]" />
-      </div>
-
+    <div className="relative min-h-screen bg-white">
       <Navbar />
       <HeroSection />
+      <SectorsMarquee />
       <AboutHighlightsSection />
-      <IdeaJumpInCtaSection />
+      <OfferSection />
       <FindServiceSection />
       <SchoolsSection />
       <EventsSection />
+      <IdeaJumpInCtaSection />
       <Footer />
       <FeedLauncher />
     </div>
