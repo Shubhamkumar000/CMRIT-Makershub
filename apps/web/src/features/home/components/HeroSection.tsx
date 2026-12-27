@@ -5,10 +5,10 @@ import { EASE } from "@/components/motion/tokens";
 import campusBg from "@/assets/campus-bg.jpg";
 import slide1 from "@/assets/slide-1.jpg";
 import slide2 from "@/assets/slide-2.jpeg";
-import slide3 from "@/assets/slide-3.webp";
 import slide4 from "@/assets/slide-4.png";
 
-const slides = [campusBg, slide1, slide2, slide3, slide4];
+// The fourth slot repeats the first campus photo (the original fourth image file was empty).
+const slides = [campusBg, slide1, slide2, campusBg, slide4];
 const SLIDE_MS = 6000;
 
 // The campus photos across the whole hero, with a soft white glow behind a compact, high-contrast title block

@@ -6,6 +6,7 @@ import campusCollab from "@/assets/cmrit2.jpeg";
 import campusLab from "@/assets/cmrit3.jpeg";
 import campusSeminar from "@/assets/cmrit4.jpeg";
 import arduino from "@/assets/stock/arduino.jpg";
+import business from "@/assets/stock/business.jpg";
 import cnc from "@/assets/stock/cnc.jpg";
 import computers from "@/assets/stock/computers.jpg";
 import coworkers from "@/assets/stock/coworkers.jpg";
@@ -23,6 +24,7 @@ export const photos = {
   campusLab,
   campusSeminar,
   arduino,
+  business,
   cnc,
   computers,
   coworkers,
@@ -41,7 +43,8 @@ const CATEGORY_PHOTOS: Array<[RegExp, string]> = [
   [/laser|cut|engrav/i, campusLab],
   [/cnc|mill|lathe/i, cnc],
   [/oscillo|arduino|sensor|iot/i, arduino],
-  [/solder|electr|pcb/i, soldering],
+  [/solder|pcb/i, soldering],
+  [/electr/i, electronics],
   [/comput|\bpc\b|workstation|design|cad/i, computers],
   [/seminar|auditorium|hall/i, campusSeminar],
   [/meeting|board|room|cabin|space/i, campusLounge],
