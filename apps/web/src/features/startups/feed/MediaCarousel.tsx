@@ -77,7 +77,7 @@ export function MediaCarousel({
     return (
       <div
         className={cn(
-          "flex items-center justify-center bg-gradient-to-br from-slate-800 to-slate-900 text-white/50",
+          "flex items-center justify-center bg-accent text-primary/50",
           rounded && "rounded-2xl",
           className,
         )}

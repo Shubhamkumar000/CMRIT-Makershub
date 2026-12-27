@@ -20,7 +20,7 @@ const ROLE_STYLE: Record<string, string> = {
 
 function Avatar({ name }: { name: string }) {
   return (
-    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary to-sky-500 font-bold text-white">
+    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary font-bold text-white">
       {name.slice(0, 1).toUpperCase()}
     </div>
   );

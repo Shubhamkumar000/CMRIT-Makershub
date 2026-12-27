@@ -90,7 +90,7 @@ export default function StartupLayout() {
     <StartupContext.Provider value={contextValue}>
       <div className="min-h-screen bg-muted/30 lg:grid lg:grid-cols-[264px_minmax(0,1fr)]">
         {/* Sidebar (desktop) / header (mobile) */}
-        <aside className="bg-gradient-to-b from-[#163a6b] via-[#1a4a85] to-[#1f5a9e] text-white lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto">
+        <aside className="bg-primary text-white lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto">
           <div className="flex items-center justify-between gap-3 px-4 pt-4 lg:block lg:px-5 lg:pt-6">
             <div className="flex min-w-0 items-center gap-3">
               {startup.logo ? (

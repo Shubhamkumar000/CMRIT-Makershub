@@ -94,7 +94,7 @@ export function AiSummaryPanel({
   const s = summary.summary;
   return (
     <div className="space-y-4">
-      <div className="rounded-2xl border bg-gradient-to-br from-violet-50 to-card p-5 dark:from-violet-950/30">
+      <div className="rounded-2xl border bg-accent/60 p-5">
         <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-violet-700 dark:text-violet-300">
           <Sparkles size={13} /> AI summary
         </p>

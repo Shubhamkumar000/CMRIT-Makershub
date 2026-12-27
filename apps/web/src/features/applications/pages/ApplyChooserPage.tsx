@@ -7,13 +7,13 @@ const TRACKS: { track: ApplicationTrack; icon: typeof Rocket; points: string[]; 
   {
     track: "startup",
     icon: Rocket,
-    accent: "from-sky-500 to-sky-500",
+    accent: "bg-primary",
     points: ["You have a prototype, an MVP or a live product", "About 15 minutes", "Pitch deck and screenshots help"],
   },
   {
     track: "idea",
     icon: Lightbulb,
-    accent: "from-amber-500 to-orange-500",
+    accent: "bg-secondary",
     points: ["You have an idea but nothing built yet", "About 8 minutes", "We help you validate it and find a team"],
   },
 ];
@@ -41,7 +41,7 @@ export default function ApplyChooserPage() {
               to={`/apply/${track}`}
               className="group relative overflow-hidden rounded-3xl border bg-card p-7 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-xl"
             >
-              <div className={`inline-flex rounded-2xl bg-gradient-to-br ${accent} p-3 text-white shadow-lg`}>
+              <div className={`inline-flex rounded-2xl ${accent} p-3 text-white shadow-md`}>
                 <Icon size={28} />
               </div>
               <h2 className="mt-5 text-2xl font-bold">{APPLICATION_FORMS[track].title}</h2>

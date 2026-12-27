@@ -74,7 +74,7 @@ export function BusinessOverview() {
   ];
   return (
     <div className="space-y-6">
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#163a6b] via-primary to-sky-600 p-6 text-white shadow-lg sm:p-8">
+      <div className="relative overflow-hidden rounded-3xl bg-primary p-6 text-white shadow-md sm:p-8">
         <p className="text-sm font-semibold uppercase tracking-wider text-white/75">
           {side === "admin" ? "MSME partner" : "Welcome back"}
         </p>

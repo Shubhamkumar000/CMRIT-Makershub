@@ -151,7 +151,7 @@ function Composer({
   );
 
   return (
-    <Panel className="border-primary/20 bg-gradient-to-br from-primary/5 to-card">
+    <Panel className="border-primary/20 bg-primary/5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-bold">
           {current

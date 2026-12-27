@@ -89,7 +89,7 @@ function ApplicationCard({ application }: { application: ApplicationView }) {
         {application.status === "incubated" && application.startupSlug && (
           <Link
             to={`/startup/${application.startupSlug}`}
-            className="flex items-center justify-between gap-3 rounded-xl bg-gradient-to-r from-primary to-sky-500 p-4 text-white shadow-md transition hover:opacity-95"
+            className="flex items-center justify-between gap-3 rounded-xl bg-primary p-4 text-white shadow-md transition hover:opacity-95"
           >
             <span className="flex items-center gap-3">
               <Rocket size={22} />

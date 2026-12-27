@@ -1,19 +1,16 @@
-import { motion, useScroll, useTransform } from "motion/react";
-import { Award, Landmark } from "lucide-react";
-import { useRef } from "react";
-import { Reveal, SectionHeading } from "@/components/motion";
+import { AnimatePresence, motion } from "motion/react";
+import { ChevronDown } from "lucide-react";
+import { useState } from "react";
 import { Panel } from "@/components/layout/Panel";
+import { Reveal, SectionHeading } from "@/components/motion";
 import inaugurationImage from "@/assets/vicepresident.jpg";
 
 const AboutHighlightsSection = () => {
-  // The photo drifts a little slower than the page for a gentle sense of depth.
-  const photo = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({ target: photo, offset: ["start end", "end start"] });
-  const y = useTransform(scrollYProgress, [0, 1], ["-6%", "6%"]);
+  const [more, setMore] = useState(false);
 
   return (
-    <Panel id="about">
-      <div className="relative grid items-center gap-14 lg:grid-cols-[1.15fr_1fr] lg:gap-20">
+    <Panel id="about" compact>
+      <div className="grid items-center gap-8 lg:grid-cols-[1.35fr_1fr] lg:gap-12">
         <div>
           <SectionHeading
             eyebrow="About the centre"
@@ -23,7 +20,7 @@ const AboutHighlightsSection = () => {
               </>
             }
           />
-          <Reveal delay={0.1} className="mt-8 space-y-5 text-[17px] leading-relaxed text-slate-600">
+          <Reveal delay={0.1} className="mt-6 space-y-4 text-[15px] leading-relaxed text-slate-600 sm:text-base">
             <p>
               The CMRIT Incubation Center was inaugurated on 21st January 2026 by{" "}
               <strong className="font-semibold text-ink">
@@ -40,75 +37,61 @@ const AboutHighlightsSection = () => {
               </strong>
               ; along with other eminent dignitaries, trustees, and institutional leaders.
             </p>
-            <p>
-              The CMRIT Incubation Center at CMR Institute of Technology, Bengaluru, embodies the Institute's commitment
-              to nurturing and guiding young start-up ventures during their formative years. Recognized as a Host
-              Institute by the Ministry of Micro, Small and Medium Enterprises (MSME), Government of India, the center
-              consistently promotes society-oriented innovative start-ups - contributing to the nation's goals of
-              knowledge creation, wealth generation, skill development, and employment.
-            </p>
-            <p>
-              We encourage entrepreneurship among students, faculty, alumni, and external innovators alike, offering a
-              vibrant, collaborative, and resource-rich environment that supports ideation, prototyping,
-              commercialization, and scaling of ventures.
-            </p>
+            <AnimatePresence initial={false}>
+              {more && (
+                <motion.div
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: "auto", opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  transition={{ duration: 0.35 }}
+                  className="space-y-4 overflow-hidden"
+                >
+                  <p>
+                    The CMRIT Incubation Center at CMR Institute of Technology, Bengaluru, embodies the Institute's
+                    commitment to nurturing and guiding young start-up ventures during their formative years. Recognized
+                    as a Host Institute by the Ministry of Micro, Small and Medium Enterprises (MSME), Government of
+                    India, the center consistently promotes society-oriented innovative start-ups - contributing to the
+                    nation's goals of knowledge creation, wealth generation, skill development, and employment.
+                  </p>
+                  <p>
+                    We encourage entrepreneurship among students, faculty, alumni, and external innovators alike,
+                    offering a vibrant, collaborative, and resource-rich environment that supports ideation,
+                    prototyping, commercialization, and scaling of ventures.
+                  </p>
+                </motion.div>
+              )}
+            </AnimatePresence>
+            <button
+              onClick={() => setMore((value) => !value)}
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
+              aria-expanded={more}
+            >
+              {more ? "Show less" : "Read more about the centre"}
+              <ChevronDown size={16} className={`transition-transform duration-300 ${more ? "rotate-180" : ""}`} />
+            </button>
           </Reveal>
         </div>
 
-        <Reveal delay={0.15} className="relative">
-          <div
-            ref={photo}
-            className="relative aspect-[4/5] overflow-hidden rounded-[2rem] shadow-lift ring-1 ring-slate-900/5"
-          >
-            <motion.img
+        <Reveal delay={0.15}>
+          <div className="relative aspect-[4/3] overflow-hidden rounded-2xl shadow-lift ring-1 ring-slate-900/5">
+            <img
               src={inaugurationImage}
               alt="CMRIT Incubation Center inauguration"
-              style={{ y }}
-              className="absolute inset-x-0 -top-[6%] h-[112%] w-full object-cover"
+              loading="lazy"
+              className="absolute inset-0 h-full w-full object-cover object-top"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
-            <div className="absolute inset-x-5 bottom-5 rounded-2xl bg-white/95 p-4 shadow-lift">
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">Inaugurated</p>
-              <p className="mt-1 font-display text-lg font-bold leading-snug text-ink">
+            <div className="absolute inset-x-3 bottom-3 rounded-xl bg-white/95 px-4 py-3 shadow-md">
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">Inaugurated</p>
+              <p className="font-display text-sm font-bold leading-snug text-ink sm:text-base">
                 21 January 2026, by the Hon'ble Vice-President of India
               </p>
             </div>
           </div>
-          <motion.div
-            initial={{ opacity: 0, x: 20 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.7, delay: 0.4 }}
-            className="absolute -left-4 top-8 hidden items-center gap-3 rounded-2xl border border-slate-200 bg-white/95 p-3 pr-5 shadow-lift backdrop-blur sm:flex lg:-left-10"
-          >
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary text-white">
-              <Landmark size={20} />
-            </span>
-            <span className="text-sm leading-tight">
-              <span className="block font-bold text-slate-900">MSME Host Institute</span>
-              <span className="text-slate-500">Government of India</span>
-            </span>
-          </motion.div>
-          <motion.div
-            initial={{ opacity: 0, x: -20 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.7, delay: 0.55 }}
-            className="absolute -right-3 top-1/2 hidden items-center gap-3 rounded-2xl border border-slate-200 bg-white/95 p-3 pr-5 shadow-lift backdrop-blur sm:flex lg:-right-8"
-          >
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-secondary text-white">
-              <Award size={20} />
-            </span>
-            <span className="text-sm leading-tight">
-              <span className="block font-bold text-slate-900">56+ startups</span>
-              <span className="text-slate-500">incubated since 2019</span>
-            </span>
-          </motion.div>
         </Reveal>
       </div>
 
-      <Reveal className="relative mx-auto mt-16 max-w-5xl border-t border-slate-200 pt-12 text-center">
-        <p className="font-display text-2xl font-semibold leading-snug text-slate-800 sm:text-3xl lg:text-[2.1rem]">
+      <Reveal className="mx-auto mt-10 max-w-4xl border-t border-slate-200 pt-8 text-center">
+        <p className="font-display text-lg font-semibold leading-snug text-ink sm:text-xl lg:text-2xl">
           Between 2019 and 2026, the CMRIT ecosystem has incubated <span className="text-primary">56 startups</span> -
           many DPIIT-recognized, MSME-registered, and building across healthcare, agriculture, sustainability, robotics,
           and education.
