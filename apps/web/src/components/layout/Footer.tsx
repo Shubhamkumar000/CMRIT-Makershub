@@ -55,9 +55,9 @@ const Footer = () => (
               <li key={link.label}>
                 <Link
                   to={link.to}
-                  className="group inline-flex items-center gap-2 text-sm text-slate-400 transition-colors hover:text-white"
+                  className="group inline-flex items-center text-sm text-slate-400 transition-colors hover:text-white"
                 >
-                  <span className="h-px w-0 bg-cyan-300 transition-all duration-300 group-hover:w-3" />
+                  <span className="h-px w-0 bg-cyan-300 transition-all duration-300 group-hover:mr-2 group-hover:w-3" />
                   {link.label}
                 </Link>
               </li>

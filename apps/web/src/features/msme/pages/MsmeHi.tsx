@@ -1,10 +1,18 @@
 import { useNavigate } from "react-router-dom";
-import { ArrowRight, Microscope, Laptop, GraduationCap, Users, CircleDollarSign, Share2, Scale } from "lucide-react";
+import {
+  ArrowRight,
+  Landmark,
+  Microscope,
+  Laptop,
+  GraduationCap,
+  Users,
+  CircleDollarSign,
+  Share2,
+  Scale,
+} from "lucide-react";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
-import campusBg from "@/assets/campus-bg.jpg";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Reveal, SectionHeading, Stagger, StaggerItem } from "@/components/motion";
 
 const supportCategories = [
   {
@@ -55,121 +63,126 @@ const MsmeHi = () => {
   };
 
   return (
-    <div className="relative min-h-screen pt-[74px]">
-      {/* Background Image Banner */}
-      <div className="fixed inset-0 -z-10">
-        <img src={campusBg} alt="" className="w-full h-full object-cover" />
-        <div className="absolute inset-0 bg-background/70 backdrop-blur-[3px]" />
-      </div>
-
+    <div className="relative min-h-screen bg-white">
       <Navbar />
 
-      {/* Hero Section */}
-      <div className="max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24 text-center">
-        <div className="max-w-3xl mx-auto space-y-6">
-          <Badge className="bg-primary/20 text-primary border border-primary/30 text-sm px-3 py-1 font-semibold rounded-full mx-auto w-fit block">
-            MSME Host Institute
-          </Badge>
-          <h1 className="text-4xl md:text-6xl font-extrabold text-foreground tracking-tight">MSME – HI</h1>
-          <p className="text-lg md:text-xl text-muted-foreground font-medium leading-relaxed">
+      {/* Hero */}
+      <header className="relative isolate overflow-hidden bg-ink pb-24 pt-40 text-white">
+        <div className="bg-grid pointer-events-none absolute inset-0 -z-10 [mask-image:radial-gradient(ellipse_at_center,black,transparent_75%)]" />
+        <div className="pointer-events-none absolute -left-24 top-16 -z-10 h-96 w-96 animate-float-slow rounded-full bg-cyan-500/25 blur-[110px]" />
+        <div className="pointer-events-none absolute -right-24 bottom-0 -z-10 h-80 w-80 animate-float-slower rounded-full bg-lime-400/15 blur-[110px]" />
+        <Reveal className="mx-auto max-w-3xl px-4 text-center sm:px-6">
+          <p className="glass mx-auto inline-flex w-fit items-center gap-2 rounded-full px-3.5 py-1.5 text-sm font-semibold text-cyan-200">
+            <Landmark size={15} /> MSME Host Institute
+          </p>
+          <h1 className="mt-6 text-5xl font-extrabold md:text-7xl">
+            MSME <span className="text-gradient">– HI</span>
+          </h1>
+          <p className="mt-6 text-lg leading-relaxed text-slate-300 md:text-xl">
             Connect your MSME with CMRIT Makerspace and access technical expertise, mentorship, infrastructure, student
             talent and incubation support.
           </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
-            <Button
+          <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
+            <button
               onClick={() => navigate("/msme/connect")}
-              size="lg"
-              className="w-full sm:w-auto px-8 py-6 text-base font-semibold rounded-xl gap-2 shadow-lg shadow-primary/20"
+              className="group inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-cyan-500 to-cyan-400 px-8 py-3.5 font-bold text-ink shadow-[0_10px_40px_-10px_rgb(34_211_238/0.7)] transition-transform hover:-translate-y-0.5 sm:w-auto"
             >
-              Connect Your MSME <ArrowRight size={18} />
-            </Button>
-            <Button
+              Connect Your MSME
+              <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" />
+            </button>
+            <button
               onClick={handleExploreClick}
-              variant="outline"
-              size="lg"
-              className="w-full sm:w-auto px-8 py-6 text-base font-semibold rounded-xl border-border bg-card/50 hover:bg-card text-foreground"
+              className="glass w-full rounded-full px-8 py-3.5 font-bold text-white transition-colors hover:bg-white/20 sm:w-auto"
             >
               Explore Support
-            </Button>
+            </button>
           </div>
-        </div>
-      </div>
+        </Reveal>
+      </header>
 
-      {/* Helper Cards Section */}
-      <div id="support-cards" className="max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-8 py-16 scroll-mt-20">
-        <div className="text-center max-w-2xl mx-auto mb-12">
-          <h2 className="text-2xl md:text-4xl font-bold text-foreground">How CMRIT Can Help MSMEs</h2>
-          <p className="text-muted-foreground mt-2 text-sm md:text-base">
-            Leverage our state-of-the-art Makerspace laboratory and experienced incubation team.
-          </p>
+      {/* What we help with */}
+      <section id="support-cards" className="scroll-mt-20 bg-slate-50 py-24">
+        <div className="mx-auto max-w-[1400px] px-5 sm:px-8 lg:px-12">
+          <SectionHeading
+            align="center"
+            eyebrow="Support"
+            title="How CMRIT Can Help MSMEs"
+            description="Leverage our state-of-the-art Makerspace laboratory and experienced incubation team."
+          />
+          <Stagger className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {supportCategories.map((item) => {
+              const Icon = item.icon;
+              return (
+                <StaggerItem key={item.title}>
+                  <div className="group flex h-full flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-soft transition-all duration-300 hover:-translate-y-1 hover:border-primary/30 hover:shadow-lift">
+                    <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-500 to-primary text-white shadow-glow transition-transform duration-300 group-hover:scale-110">
+                      <Icon size={22} />
+                    </span>
+                    <div className="space-y-1.5">
+                      <h3 className="text-lg font-bold leading-snug text-slate-900">{item.title}</h3>
+                      <p className="text-sm leading-relaxed text-slate-600">{item.desc}</p>
+                    </div>
+                  </div>
+                </StaggerItem>
+              );
+            })}
+          </Stagger>
         </div>
+      </section>
 
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {supportCategories.map((item, idx) => {
-            const Icon = item.icon;
-            return (
-              <div
-                key={idx}
-                className="bg-card/70 border border-border shadow-md rounded-2xl p-6 flex flex-col items-start gap-4 hover:shadow-xl hover:bg-card hover:-translate-y-1 transition-all duration-300"
-              >
-                <div className="w-12 h-12 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
-                  <Icon size={24} />
-                </div>
-                <div className="space-y-1.5">
-                  <h3 className="font-bold text-foreground text-lg leading-snug">{item.title}</h3>
-                  <p className="text-sm text-muted-foreground leading-relaxed">{item.desc}</p>
-                </div>
-              </div>
-            );
-          })}
+      {/* How it works */}
+      <section className="bg-white py-24">
+        <div className="mx-auto max-w-[1100px] px-5 sm:px-8">
+          <SectionHeading align="center" eyebrow="The process" title="How it works" />
+          <Stagger className="relative mt-14 grid grid-cols-1 gap-5 md:grid-cols-4">
+            <div className="pointer-events-none absolute left-0 right-0 top-6 hidden h-px bg-gradient-to-r from-transparent via-primary/30 to-transparent md:block" />
+            {[
+              ["Tell us about your business", "Fill in a short form with your Udyam details. No account needed."],
+              ["We get in touch", "The incubation team reviews it and talks to you about your needs."],
+              ["You're onboarded", "We email you an invitation to set up your business account."],
+              ["Get support", "Request lab access, experts or interns and track everything in your dashboard."],
+            ].map(([title, text], i) => (
+              <StaggerItem key={title} className="relative">
+                <span className="relative z-10 flex h-12 w-12 items-center justify-center rounded-2xl bg-ink font-display text-lg font-bold text-white shadow-lift ring-4 ring-white">
+                  {i + 1}
+                </span>
+                <p className="mt-5 font-display text-lg font-bold text-slate-900">{title}</p>
+                <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{text}</p>
+              </StaggerItem>
+            ))}
+          </Stagger>
         </div>
-      </div>
+      </section>
 
-      {/* Onboarding / Connect Registration Box */}
-      <div className="max-w-[1000px] mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <div className="bg-primary/5 border border-primary/15 rounded-3xl p-8 md:p-12 flex flex-col md:flex-row items-center justify-between gap-8 shadow-inner">
-          <div className="space-y-3 max-w-xl text-center md:text-left">
-            <h2 className="text-2xl md:text-3xl font-extrabold text-foreground">Already registered as an MSME?</h2>
-            <p className="text-sm md:text-base text-muted-foreground leading-relaxed">
+      {/* Already registered */}
+      <section className="bg-white px-5 pb-24 sm:px-8">
+        <Reveal className="relative mx-auto flex max-w-[1100px] flex-col items-center justify-between gap-8 overflow-hidden rounded-[2rem] bg-ink p-8 text-white md:flex-row md:p-12">
+          <div className="bg-grid pointer-events-none absolute inset-0 opacity-70 [mask-image:radial-gradient(ellipse_at_left,black,transparent_70%)]" />
+          <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-cyan-500/25 blur-3xl" />
+          <div className="relative max-w-xl space-y-3 text-center md:text-left">
+            <h2 className="text-2xl font-extrabold md:text-3xl">Already registered as an MSME?</h2>
+            <p className="leading-relaxed text-slate-300">
               Connect your existing Udyam/MSME registration with CMRIT Makerspace to access support and track assistance
               provided by the institution.
             </p>
           </div>
-          <div className="flex w-full flex-col items-center gap-2 md:w-auto">
-            <Button
+          <div className="relative flex w-full flex-col items-center gap-3 md:w-auto">
+            <button
               onClick={() => navigate("/msme/connect")}
-              size="lg"
-              className="w-full md:w-auto px-8 py-6 text-base font-semibold rounded-xl shadow-md gap-2 shrink-0"
+              className="group inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-full bg-white px-8 py-3.5 font-bold text-ink transition-colors hover:bg-cyan-50 md:w-auto"
             >
-              Connect Your MSME <ArrowRight size={18} />
-            </Button>
-            <button onClick={() => navigate("/business")} className="text-sm font-medium text-primary hover:underline">
+              Connect Your MSME
+              <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" />
+            </button>
+            <button
+              onClick={() => navigate("/business")}
+              className="text-sm font-medium text-cyan-200 underline-offset-4 hover:underline"
+            >
               Already a partner? Open your business dashboard
             </button>
           </div>
-        </div>
-      </div>
-
-      {/* How it works */}
-      <div className="mx-auto max-w-[1000px] px-4 pb-16 sm:px-6 lg:px-8">
-        <h2 className="text-center text-2xl font-extrabold md:text-3xl">How it works</h2>
-        <ol className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-4">
-          {[
-            ["Tell us about your business", "Fill in a short form with your Udyam details. No account needed."],
-            ["We get in touch", "The incubation team reviews it and talks to you about your needs."],
-            ["You're onboarded", "We email you an invitation to set up your business account."],
-            ["Get support", "Request lab access, experts or interns and track everything in your dashboard."],
-          ].map(([title, text], i) => (
-            <li key={title} className="rounded-2xl border bg-card/90 p-5 shadow-sm backdrop-blur">
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
-                {i + 1}
-              </span>
-              <p className="mt-3 font-bold">{title}</p>
-              <p className="mt-1 text-sm text-muted-foreground">{text}</p>
-            </li>
-          ))}
-        </ol>
-      </div>
+        </Reveal>
+      </section>
 
       <Footer />
     </div>

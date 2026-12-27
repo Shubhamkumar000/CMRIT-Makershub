@@ -1,6 +1,8 @@
 import { makerspaceDateKey, type MeetingView } from "@makershub/shared";
 import { useQuery } from "@tanstack/react-query";
 import {
+  CalendarCheck,
+  Handshake,
   ArrowRight,
   Building2,
   CalendarClock,
@@ -18,6 +20,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { Link } from "react-router-dom";
+import { CountUp, Stagger, StaggerItem } from "@/components/motion";
 import { Button } from "@/components/ui/button";
 import { MeetingCard } from "@/features/meetings/components/MeetingCard";
 import { eventWhen } from "@/features/events/time";
@@ -163,10 +166,11 @@ export default function AdminOverviewPage() {
   ].filter((t) => t.count > 0);
 
   const stats = [
-    { label: "Open applications", value: data.applications.open, to: "/admin/applications" },
-    { label: "Startups incubating", value: data.startups.active, to: "/admin/startups" },
-    { label: "MSME partners", value: data.msme.active, to: "/admin/msme?tab=partners" },
+    { label: "Open applications", value: data.applications.open, to: "/admin/applications", icon: Inbox },
+    { label: "Startups incubating", value: data.startups.active, to: "/admin/startups", icon: Rocket },
+    { label: "MSME partners", value: data.msme.active, to: "/admin/msme?tab=partners", icon: Handshake },
     {
+      icon: CalendarCheck,
       label: "Bookings today",
       value: data.bookings.today,
       to: `/admin/bookings?from=${makerspaceDateKey(new Date())}&to=${makerspaceDateKey(new Date())}&state=any`,
@@ -176,19 +180,29 @@ export default function AdminOverviewPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">
+        <h1 className="text-2xl font-bold sm:text-3xl">
           Good {new Date().getHours() < 12 ? "morning" : new Date().getHours() < 17 ? "afternoon" : "evening"} 👋
         </h1>
         <p className="text-sm text-muted-foreground">Here's what needs your attention.</p>
       </div>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <Stagger className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {stats.map((s) => (
-          <Link key={s.label} to={s.to} className="rounded-2xl border bg-card p-4 shadow-sm transition hover:shadow-md">
-            <p className="text-3xl font-extrabold tabular-nums">{s.value}</p>
-            <p className="text-sm text-muted-foreground">{s.label}</p>
-          </Link>
+          <StaggerItem key={s.label}>
+            <Link
+              to={s.to}
+              className="group relative flex h-full items-start justify-between gap-3 overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-soft transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lift"
+            >
+              <span>
+                <CountUp value={String(s.value)} className="block font-display text-3xl font-extrabold" />
+                <span className="text-sm text-muted-foreground">{s.label}</span>
+              </span>
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-white">
+                <s.icon size={19} />
+              </span>
+            </Link>
+          </StaggerItem>
         ))}
-      </div>
+      </Stagger>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         <section className="rounded-2xl border bg-card shadow-sm">
           <h2 className="border-b px-5 py-3 font-bold">To do</h2>

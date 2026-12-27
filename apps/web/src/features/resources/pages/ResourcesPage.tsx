@@ -25,11 +25,14 @@ export default function ResourcesPage() {
   const resources = data ?? [];
 
   return (
-    <div className="min-h-screen bg-muted/30">
+    <div className="min-h-screen bg-slate-50">
       <Navbar />
-      <header className="bg-gradient-to-br from-[#0b3b4a] via-primary to-cyan-600 pb-16 pt-32 text-white">
-        <div className="mx-auto max-w-5xl px-4 text-center">
-          <p className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-bold uppercase tracking-wider">
+      <header className="relative overflow-hidden bg-ink pb-20 pt-36 text-white">
+        <div className="bg-grid pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_center,black,transparent_75%)]" />
+        <div className="pointer-events-none absolute -left-24 top-10 h-80 w-80 animate-float-slow rounded-full bg-cyan-500/25 blur-[100px]" />
+        <div className="pointer-events-none absolute -right-24 bottom-0 h-72 w-72 animate-float-slower rounded-full bg-lime-400/15 blur-[100px]" />
+        <div className="relative mx-auto max-w-5xl px-4 text-center">
+          <p className="glass inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider text-cyan-200">
             <BookOpen size={14} /> Resources
           </p>
           <h1 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-5xl">Everything you need to build</h1>
