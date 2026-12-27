@@ -1,8 +1,16 @@
+import { createHash } from "node:crypto";
 import "dotenv/config";
 import { z } from "zod";
 
-// Values that have been published (old README/SETUP, git history) and must never be accepted.
-const KNOWN_WEAK_ADMIN_PASSWORDS = new Set(["REDACTED_PASSWORD"]);
+// Admin passwords that have been published and must never be accepted: the old default from the
+// original README/SETUP, and the placeholder that replaced it when the history was cleaned.
+// Kept as SHA-256 digests so the leaked value itself never appears in the code again.
+const KNOWN_WEAK_ADMIN_PASSWORD_DIGESTS = new Set([
+  "49c6e29eacf7f6d0bcb070a2391f6f053035eb5cf72b9b606f33b83157eed1bc",
+  "668efd594ee4acc7cdf647645c31e934375de5034db41195dce59f6db1e38437",
+]);
+const isKnownWeakAdminPassword = (value: string) =>
+  KNOWN_WEAK_ADMIN_PASSWORD_DIGESTS.has(createHash("sha256").update(value).digest("hex"));
 
 export const MIN_ADMIN_PASSWORD_LENGTH = 12;
 
@@ -56,7 +64,7 @@ const envSchema = z
       .refine((value) => value.length >= MIN_ADMIN_PASSWORD_LENGTH, {
         message: `must be at least ${MIN_ADMIN_PASSWORD_LENGTH} characters`,
       })
-      .refine((value) => !KNOWN_WEAK_ADMIN_PASSWORDS.has(value), {
+      .refine((value) => !isKnownWeakAdminPassword(value), {
         message: "is a publicly known default. Choose a new one",
       }),
 
