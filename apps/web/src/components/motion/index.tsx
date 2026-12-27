@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, MotionConfig, useInView, type HTMLMotionProps } from "motion/react";
+import { motion, MotionConfig, useInView, type HTMLMotionProps } from "motion/react";
 import { forwardRef, useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
@@ -58,44 +58,39 @@ export function StaggerItem({ children, className, ...rest }: HTMLMotionProps<"d
   );
 }
 
-// Steps up to a number when it comes into view: "56+" shows 42 → 47 → 51 → 56+, each new value rolling in.
-// Years step up from a few years earlier; text that is not a number (like "DPIIT") is shown as it is.
-const STEP_MS = 420;
-
+// Counts a number up in place when it comes into view: "56+" ticks up from a random lower number
+// (e.g. 43, 44 … 56+), slowing down as it arrives. Years (like 2019) and words (like "DPIIT") are shown as they are.
 export function CountUp({ value, className }: { value: string; className?: string }) {
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true, margin: "-40px 0px" });
   const match = /^(\d+)(.*)$/.exec(value);
-  const target = match ? Number(match[1]) : null;
+  const target = match && Number(match[1]) < 1900 ? Number(match[1]) : null;
   const suffix = match?.[2] ?? "";
-  const steps =
-    target === null
-      ? [value]
-      : [0, 1, 2, 3].map((i) => {
-          const from = Math.max(0, target - Math.max(4, Math.round(target > 1900 ? 12 : target / 4)));
-          return `${Math.round(from + ((target - from) * i) / 3)}${i === 3 ? suffix : ""}`;
-        });
-  const [index, setIndex] = useState(0);
+  const [start] = useState(() => (target === null ? 0 : Math.max(0, target - 10 - Math.floor(Math.random() * 7))));
+  const [shown, setShown] = useState(start);
 
   useEffect(() => {
-    if (!inView || steps.length === 1 || index >= steps.length - 1) return;
-    const timer = window.setTimeout(() => setIndex((i) => i + 1), index === 0 ? 250 : STEP_MS);
+    if (!inView || target === null || start >= target) return;
+    let current = start;
+    let timer = 0;
+    const tick = () => {
+      current += 1;
+      setShown(current);
+      if (current >= target) return;
+      // Ease out: quick at first, slower for the last few numbers.
+      const remaining = target - current;
+      timer = window.setTimeout(tick, remaining > 4 ? 70 : 70 + (5 - remaining) * 60);
+    };
+    timer = window.setTimeout(tick, 300);
     return () => window.clearTimeout(timer);
-  }, [inView, index, steps.length]);
+  }, [inView, target, start]);
 
+  if (target === null) return <span className={className}>{value}</span>;
   return (
-    <span ref={ref} className={cn("relative inline-flex overflow-hidden tabular-nums", className)}>
-      <AnimatePresence mode="popLayout" initial={false}>
-        <motion.span
-          key={steps[index]}
-          initial={{ y: "70%", opacity: 0 }}
-          animate={{ y: "0%", opacity: 1 }}
-          exit={{ y: "-70%", opacity: 0 }}
-          transition={{ duration: 0.32, ease: EASE }}
-        >
-          {steps[index]}
-        </motion.span>
-      </AnimatePresence>
+    // Fixed width (the final value's) so the strip doesn't jiggle while counting.
+    <span ref={ref} className={cn("inline-block tabular-nums", className)} style={{ minWidth: `${value.length}ch` }}>
+      {shown}
+      {shown >= target ? suffix : ""}
     </span>
   );
 }
