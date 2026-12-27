@@ -81,8 +81,8 @@ export default function BusinessLayout() {
                 ? "bg-primary text-primary-foreground"
                 : "bg-card text-muted-foreground"
               : isActive
-                ? "bg-white/15 text-white"
-                : "text-white/75 hover:bg-white/10 hover:text-white",
+                ? "bg-white font-semibold text-primary shadow-sm"
+                : "text-white/85 hover:bg-white/10 hover:text-white",
           )
         }
       >
@@ -99,7 +99,7 @@ export default function BusinessLayout() {
 
   return (
     <BusinessContext.Provider value={value}>
-      <div className="min-h-screen bg-muted/30 lg:grid lg:grid-cols-[264px_minmax(0,1fr)]">
+      <div className="min-h-screen bg-slate-50 lg:grid lg:grid-cols-[264px_minmax(0,1fr)]">
         <aside className="bg-primary text-white lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto">
           <div className="flex items-center justify-between gap-3 px-4 pt-4 lg:block lg:px-5 lg:pt-6">
             <div className="flex min-w-0 items-center gap-3">
@@ -112,10 +112,10 @@ export default function BusinessLayout() {
                   className={cn(
                     "mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold",
                     business.status === "active"
-                      ? "bg-emerald-400/20 text-emerald-100"
+                      ? "bg-white text-primary"
                       : business.status === "paused"
-                        ? "bg-amber-400/25 text-amber-100"
-                        : "bg-white/15 text-white/80",
+                        ? "bg-amber-300 text-amber-950"
+                        : "bg-white/20 text-white",
                   )}
                 >
                   {BUSINESS_STATUS_LABELS[business.status]}
