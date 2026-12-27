@@ -14,14 +14,12 @@ type PageHeaderProps = {
   width?: "narrow" | "wide";
 };
 
-// The dark gradient bar at the top of member pages.
+// The CMRIT-blue bar at the top of member pages.
 export function PageHeader({ title, subtitle, icon: Icon, backTo, actions, width = "wide" }: PageHeaderProps) {
   const navigate = useNavigate();
   const goBack = useBack("/");
   return (
-    <header className="relative overflow-hidden bg-gradient-to-r from-ink via-[#0b3a4c] to-[#0e7490] text-white">
-      <div className="bg-grid pointer-events-none absolute inset-0 opacity-50 [mask-image:linear-gradient(to_right,transparent,black_40%)]" />
-      <div className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-cyan-400/25 blur-3xl" />
+    <header className="relative overflow-hidden bg-primary text-white shadow-sm">
       <div
         className={`relative mx-auto flex items-center justify-between gap-4 px-4 py-5 ${width === "narrow" ? "max-w-3xl" : "max-w-6xl"}`}
       >
@@ -39,13 +37,13 @@ export function PageHeader({ title, subtitle, icon: Icon, backTo, actions, width
             <ArrowLeft size={20} />
           </button>
           {Icon && (
-            <span className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cyan-400/15 text-cyan-200 ring-1 ring-cyan-300/25 sm:flex">
+            <span className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white ring-1 ring-white/25 sm:flex">
               <Icon size={20} />
             </span>
           )}
           <div className="min-w-0">
             <h1 className="truncate font-display text-xl font-bold sm:text-2xl">{title}</h1>
-            {subtitle && <p className="truncate text-sm text-slate-300">{subtitle}</p>}
+            {subtitle && <p className="truncate text-sm text-white/80">{subtitle}</p>}
           </div>
         </motion.div>
         {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}

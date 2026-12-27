@@ -7,7 +7,7 @@ const TRACKS: { track: ApplicationTrack; icon: typeof Rocket; points: string[]; 
   {
     track: "startup",
     icon: Rocket,
-    accent: "from-sky-500 to-cyan-500",
+    accent: "from-sky-500 to-sky-500",
     points: ["You have a prototype, an MVP or a live product", "About 15 minutes", "Pitch deck and screenshots help"],
   },
   {

@@ -3,7 +3,7 @@ import { imageUrl } from "@/lib/media";
 // A branded cover for a startup that has no photos or videos yet: its logo (or initial), name and tagline on a
 // gradient that is picked from the name, so each startup looks different.
 const GRADIENTS = [
-  "from-[#0e7490] via-[#0891b2] to-[#155e75]",
+  "from-[#1f6fb0] via-[#2b85c9] to-[#174f86]",
   "from-[#4338ca] via-[#6366f1] to-[#312e81]",
   "from-[#047857] via-[#10b981] to-[#064e3b]",
   "from-[#b45309] via-[#f59e0b] to-[#78350f]",

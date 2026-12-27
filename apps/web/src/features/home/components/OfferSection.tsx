@@ -2,6 +2,7 @@ import { ArrowUpRight, CalendarClock, Handshake, Lightbulb, LibraryBig, PartyPop
 import type { MouseEvent } from "react";
 import { Link } from "react-router-dom";
 import { SectionHeading, Stagger, StaggerItem } from "@/components/motion";
+import { Panel } from "@/components/layout/Panel";
 
 const offers = [
   {
@@ -57,8 +58,8 @@ const trackPointer = (event: MouseEvent<HTMLElement>) => {
 
 export default function OfferSection() {
   return (
-    <section id="services" className="relative scroll-mt-20 bg-slate-50 py-24 lg:py-32">
-      <div className="mx-auto max-w-[1400px] px-5 sm:px-8 lg:px-12">
+    <Panel id="services">
+      <div>
         <SectionHeading
           align="center"
           eyebrow="What we offer"
@@ -74,10 +75,10 @@ export default function OfferSection() {
                 className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-7 shadow-soft transition-all duration-300 hover:-translate-y-1 hover:border-primary/30 hover:shadow-lift"
               >
                 <span className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 [background:radial-gradient(420px_circle_at_var(--x)_var(--y),hsl(var(--primary)/0.10),transparent_45%)] group-hover:opacity-100" />
-                <span className="relative flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-500 to-primary text-white shadow-glow transition-transform duration-300 group-hover:scale-110 group-hover:rotate-[-4deg]">
+                <span className="relative flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/15 transition-all duration-300 group-hover:bg-primary group-hover:text-white group-hover:scale-105">
                   <Icon size={22} />
                 </span>
-                <h3 className="relative mt-6 text-xl font-bold text-slate-900">{title}</h3>
+                <h3 className="relative mt-6 text-xl font-bold text-ink">{title}</h3>
                 <p className="relative mt-2 flex-1 leading-relaxed text-slate-600">{text}</p>
                 <span className="relative mt-6 inline-flex items-center gap-1.5 text-sm font-bold text-primary">
                   {cta}
@@ -91,6 +92,6 @@ export default function OfferSection() {
           ))}
         </Stagger>
       </div>
-    </section>
+    </Panel>
   );
 }

@@ -16,7 +16,10 @@ const sectors = [
 export default function SectorsMarquee() {
   const row = [...sectors, ...sectors];
   return (
-    <section aria-label="Sectors our startups build in" className="relative border-b border-slate-200/70 bg-white py-6">
+    <section
+      aria-label="Sectors our startups build in"
+      className="relative border-y border-white/70 bg-white/80 py-5 backdrop-blur-md"
+    >
       <div className="mx-auto flex max-w-[1400px] items-center gap-8 px-5 sm:px-8 lg:px-12">
         <p className="hidden shrink-0 text-xs font-bold uppercase tracking-[0.2em] text-slate-500 md:block">
           Building across
@@ -27,7 +30,7 @@ export default function SectorsMarquee() {
               <span
                 key={`${label}-${i}`}
                 aria-hidden={i >= sectors.length}
-                className="inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-semibold text-slate-700"
+                className="inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-ink shadow-sm"
               >
                 <Icon size={16} className="text-primary" />
                 {label}

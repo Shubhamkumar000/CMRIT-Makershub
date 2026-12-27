@@ -59,7 +59,7 @@ export default function JoinBusinessPage() {
   const signedInAsInvitee = user && data && user.email.toLowerCase() === data.email;
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-[#0b3b4a] via-primary to-cyan-600 p-4">
+    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-[#163a6b] via-primary to-sky-600 p-4">
       <div className="w-full max-w-md rounded-3xl bg-card p-7 shadow-2xl sm:p-9">
         {!token || invite.isError ? (
           <div className="text-center">

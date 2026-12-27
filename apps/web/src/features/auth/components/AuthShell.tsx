@@ -26,11 +26,9 @@ export function AuthShell({
   const navigate = useNavigate();
   return (
     <div className="min-h-screen bg-slate-50 lg:grid lg:grid-cols-[1fr_1.1fr]">
-      <aside className="relative hidden overflow-hidden bg-ink text-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:justify-between lg:p-12">
-        <img src={campusBg} alt="" className="absolute inset-0 h-full w-full object-cover opacity-25" />
-        <div className="absolute inset-0 bg-gradient-to-br from-ink via-ink/90 to-[#0b3a4c]/80" />
-        <div className="bg-grid absolute inset-0 opacity-60 [mask-image:radial-gradient(ellipse_at_top_left,black,transparent_70%)]" />
-        <div className="pointer-events-none absolute -bottom-32 -right-20 h-96 w-96 animate-float-slow rounded-full bg-cyan-500/25 blur-[110px]" />
+      <aside className="relative hidden overflow-hidden bg-primary text-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:justify-between lg:p-12">
+        <img src={campusBg} alt="" className="absolute inset-0 h-full w-full object-cover" />
+        <div className="absolute inset-0 bg-[hsl(207_68%_30%/0.72)]" />
 
         <button
           onClick={() => navigate("/")}
@@ -42,7 +40,7 @@ export function AuthShell({
           </span>
           <span className="text-left leading-tight">
             <span className="block font-display text-lg font-extrabold">CMRIT</span>
-            <span className="block text-xs font-semibold uppercase tracking-[0.18em] text-cyan-300">
+            <span className="block text-xs font-semibold uppercase tracking-[0.18em] text-sky-200">
               Incubation Center
             </span>
           </span>
@@ -55,7 +53,7 @@ export function AuthShell({
           className="relative max-w-md"
         >
           <h2 className="font-display text-4xl font-extrabold leading-[1.1] xl:text-5xl">{title}</h2>
-          <p className="mt-4 text-lg text-slate-300">{subtitle}</p>
+          <p className="mt-4 text-lg text-white/85">{subtitle}</p>
           <ul className="mt-10 space-y-4">
             {points.map(({ icon: Icon, text }, i) => (
               <motion.li
@@ -63,9 +61,9 @@ export function AuthShell({
                 initial={{ opacity: 0, x: -12 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ duration: 0.5, delay: 0.3 + i * 0.1 }}
-                className="flex items-center gap-3 text-slate-200"
+                className="flex items-center gap-3 text-white"
               >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-cyan-300 ring-1 ring-white/15">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white ring-1 ring-white/25">
                   <Icon size={18} />
                 </span>
                 {text}
@@ -74,7 +72,7 @@ export function AuthShell({
           </ul>
         </motion.div>
 
-        <p className="relative text-sm text-slate-400">MSME Host Institute · Government of India</p>
+        <p className="relative text-sm text-white/70">MSME Host Institute · Government of India</p>
       </aside>
 
       <main className="flex min-h-screen flex-col px-4 py-8 sm:px-8 lg:py-12">
@@ -87,7 +85,7 @@ export function AuthShell({
           </button>
           <span className="flex items-center gap-2 lg:hidden">
             <img src={cmritLogo} alt="" className="h-8 w-8 object-contain" />
-            <span className="font-display text-sm font-extrabold text-slate-900">CMRIT</span>
+            <span className="font-display text-sm font-extrabold text-ink">CMRIT</span>
           </span>
         </div>
         <motion.div

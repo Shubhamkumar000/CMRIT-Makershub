@@ -96,7 +96,7 @@ export default function AdminEventsPage() {
                 to={`/admin/events/${event.id}`}
                 className="group overflow-hidden rounded-2xl border bg-card shadow-sm transition hover:shadow-lg"
               >
-                <div className="relative aspect-[16/9] bg-gradient-to-br from-primary to-[#0b3b4a]">
+                <div className="relative aspect-[16/9] bg-gradient-to-br from-primary to-[#163a6b]">
                   {event.posterUrl && (
                     <img src={imageUrl(event.posterUrl, 600)} alt="" className="h-full w-full object-cover" />
                   )}

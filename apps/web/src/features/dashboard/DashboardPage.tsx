@@ -120,7 +120,7 @@ export default function DashboardPage() {
               <Link
                 key={s.id}
                 to={`/startup/${s.slug}`}
-                className="flex items-center gap-4 rounded-2xl bg-gradient-to-r from-[#0b3b4a] to-primary p-4 text-white shadow-md transition hover:shadow-lg"
+                className="flex items-center gap-4 rounded-2xl bg-gradient-to-r from-[#163a6b] to-primary p-4 text-white shadow-md transition hover:shadow-lg"
               >
                 {s.logo ? (
                   <img src={imageUrl(s.logo, 96)} alt="" className="h-12 w-12 rounded-xl bg-white object-cover" />
