@@ -1,5 +1,6 @@
 // DEVELOPMENT ONLY: deletes every user, event, inventory item and mentor, then inserts sample data.
 // Usage: npm run seed --workspace @makershub/api [-- --allow-remote]
+import { guessFaultType, type FaultType } from "@makershub/shared";
 import bcrypt from "bcryptjs";
 import mongoose from "mongoose";
 import { config } from "../src/config/env.js";
@@ -34,29 +35,45 @@ function assertSafeToSeed() {
   }
 }
 
-const sampleEvents = [
-  {
-    title: "ICNI Conference 2026",
-    description: "Networking + poster sessions",
-    date: "Aug 18 2026",
-    time: "09:00 AM - 06:00 PM",
-    venue: "Main Auditorium",
-  },
-  {
-    title: "Hackathon: Build the Future",
-    description: "24-hour maker challenge",
-    date: "Sep 5 2026",
-    time: "10:00 AM - 10:00 AM",
-    venue: "Makerspace Lab",
-  },
-  {
-    title: "IoT Workshop Series",
-    description: "Hands-on with sensors & microcontrollers",
-    date: "Oct 12 2026",
-    time: "02:00 PM - 05:00 PM",
-    venue: "Electronics Lab",
-  },
-];
+// Upcoming, published events, dated relative to today so the site always has something to show.
+const daysFromNow = (days: number, hour: number, minute = 0) => {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  date.setHours(hour, minute, 0, 0);
+  return date;
+};
+const sampleEvents = () => {
+  const events = [
+    {
+      slug: "icni-conference",
+      title: "ICNI Conference",
+      type: "Talk",
+      summary: "Networking and poster sessions",
+      startsAt: daysFromNow(10, 9),
+      endsAt: daysFromNow(10, 18),
+      venue: "Main Auditorium",
+    },
+    {
+      slug: "hackathon-build-the-future",
+      title: "Hackathon: Build the Future",
+      type: "Hackathon",
+      summary: "24-hour maker challenge",
+      startsAt: daysFromNow(20, 10),
+      endsAt: daysFromNow(21, 10),
+      venue: "Makerspace Lab",
+    },
+    {
+      slug: "iot-workshop-series",
+      title: "IoT Workshop Series",
+      type: "Workshop",
+      summary: "Hands-on with sensors and microcontrollers",
+      startsAt: daysFromNow(30, 14),
+      endsAt: daysFromNow(30, 17),
+      venue: "Electronics Lab",
+    },
+  ];
+  return events.map((event) => ({ ...event, mode: "in_person", status: "published", publishedAt: new Date() }));
+};
 
 // Bookable machines and spaces, and fixtures that can only be reported. Projectors sit inside the seminar room.
 const sampleInventory = [
@@ -127,10 +144,37 @@ const sampleInventory = [
     name: "Seminar Room A",
     category: "Rooms",
     location: "Incubation centre, 1st floor",
+    kind: "room",
+    seats: 40,
+    floor: 1,
     quantity: 1,
     bookable: true,
     pricePerHour: 200,
-    description: "40 seats, projector, whiteboard",
+    description: "Projector and whiteboard",
+  },
+  {
+    name: "Meeting Room B",
+    category: "Rooms",
+    location: "Incubation centre, 1st floor",
+    kind: "room",
+    seats: 12,
+    floor: 1,
+    quantity: 1,
+    bookable: true,
+    pricePerHour: 100,
+    description: "Wall display for small team meetings",
+  },
+  {
+    name: "Board Room",
+    category: "Rooms",
+    location: "Incubation centre, 2nd floor",
+    kind: "room",
+    seats: 24,
+    floor: 2,
+    quantity: 1,
+    bookable: true,
+    pricePerHour: 250,
+    description: "Projector and video conferencing",
   },
   {
     name: "Office chair",
@@ -211,17 +255,34 @@ async function seed() {
     accountType: "admin",
     emailVerified: true,
   });
-  await EventModel.insertMany(sampleEvents);
-  await InventoryModel.insertMany(sampleInventory);
-  const room = await InventoryModel.findOne({ name: "Seminar Room A" });
-  await InventoryModel.create({
-    name: "Projector",
-    category: "AV equipment",
-    location: "Seminar Room A",
-    quantity: 1,
-    parentId: room!._id,
-    description: "Ceiling projector",
-  });
+  await EventModel.insertMany(sampleEvents());
+  await InventoryModel.insertMany(
+    sampleInventory.map((item) => ({ ...item, equipmentType: guessFaultType(item.name, item.category) })),
+  );
+  // Equipment that sits inside the rooms, so a fault in it puts the room's bookings at risk.
+  const roomEquipment: Array<{ name: string; room: string; equipmentType: FaultType; description: string }> = [
+    { name: "Projector", room: "Seminar Room A", equipmentType: "PROJECTOR", description: "Ceiling projector" },
+    { name: "Wall display", room: "Meeting Room B", equipmentType: "DISPLAY", description: "55-inch screen" },
+    { name: "Projector", room: "Board Room", equipmentType: "PROJECTOR", description: "Ceiling projector" },
+    {
+      name: "Video conference kit",
+      room: "Board Room",
+      equipmentType: "VIDEO_CONFERENCE",
+      description: "Camera and speakerphone",
+    },
+  ];
+  for (const item of roomEquipment) {
+    const room = await InventoryModel.findOne({ name: item.room });
+    await InventoryModel.create({
+      name: item.name,
+      category: "AV equipment",
+      location: item.room,
+      quantity: 1,
+      parentId: room!._id,
+      equipmentType: item.equipmentType,
+      description: item.description,
+    });
+  }
   await MentorModel.insertMany(sampleMentors);
   console.log("Seeded admin user, events, inventory and mentors");
 }
