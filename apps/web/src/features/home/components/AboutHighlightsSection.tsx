@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { Panel } from "@/components/layout/Panel";
-import { Reveal, SectionHeading } from "@/components/motion";
+import { CountUp, Reveal, SectionHeading } from "@/components/motion";
 import inaugurationImage from "@/assets/vicepresident.jpg";
 
 const AboutHighlightsSection = () => {
@@ -10,8 +10,8 @@ const AboutHighlightsSection = () => {
 
   return (
     <Panel id="about" compact>
-      <div className="grid items-center gap-8 lg:grid-cols-[1fr_auto] lg:gap-14">
-        <div>
+      <div className="grid items-center gap-8 md:grid-cols-2 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,0.9fr)_auto] xl:gap-10">
+        <div className="md:col-span-2 xl:col-span-1">
           <SectionHeading
             eyebrow="About the centre"
             title={
@@ -75,6 +75,30 @@ const AboutHighlightsSection = () => {
           </Reveal>
         </div>
 
+        <Reveal delay={0.1} className="h-full">
+          <div className="flex h-full flex-col justify-center rounded-2xl border border-primary/10 bg-accent p-6 sm:p-7">
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">Since 2019</p>
+            <p className="mt-2 font-display text-5xl font-extrabold text-ink">
+              <CountUp value="56+" />
+              <span className="ml-1 align-middle text-base font-semibold text-slate-600">startups incubated</span>
+            </p>
+            <p className="mt-4 text-[15px] leading-relaxed text-slate-700">
+              Between 2019 and 2026, the CMRIT ecosystem has incubated 56 startups - many DPIIT-recognized,
+              MSME-registered, and building across healthcare, agriculture, sustainability, robotics, and education.
+            </p>
+            <div className="mt-5 flex flex-wrap gap-2">
+              {["MSME Host Institute", "DPIIT-recognized startups"].map((tag) => (
+                <span
+                  key={tag}
+                  className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-primary shadow-sm"
+                >
+                  {tag}
+                </span>
+              ))}
+            </div>
+          </div>
+        </Reveal>
+
         <Reveal delay={0.15} className="mx-auto">
           {/* The whole photo at its own (portrait) shape, sized to sit beside the text. */}
           <figure className="w-fit">
@@ -82,9 +106,9 @@ const AboutHighlightsSection = () => {
               src={inaugurationImage}
               alt="CMRIT Incubation Center inauguration"
               loading="lazy"
-              className="h-[340px] w-auto rounded-2xl object-contain shadow-lift ring-1 ring-slate-900/5 sm:h-[400px]"
+              className="h-[340px] w-auto rounded-2xl object-contain shadow-lift ring-1 ring-slate-900/5 sm:h-[380px]"
             />
-            <figcaption className="mx-auto mt-3 max-w-[227px] text-center sm:max-w-[267px]">
+            <figcaption className="mx-auto mt-3 max-w-[227px] text-center sm:max-w-[253px]">
               <span className="block text-[11px] font-bold uppercase tracking-[0.16em] text-primary">Inaugurated</span>
               <span className="block font-display text-sm font-bold leading-snug text-ink">
                 21 January 2026, by the Hon'ble Vice-President of India
@@ -93,14 +117,6 @@ const AboutHighlightsSection = () => {
           </figure>
         </Reveal>
       </div>
-
-      <Reveal className="mx-auto mt-10 max-w-4xl border-t border-slate-200 pt-8 text-center">
-        <p className="font-display text-lg font-semibold leading-snug text-ink sm:text-xl lg:text-2xl">
-          Between 2019 and 2026, the CMRIT ecosystem has incubated <span className="text-primary">56 startups</span> -
-          many DPIIT-recognized, MSME-registered, and building across healthcare, agriculture, sustainability, robotics,
-          and education.
-        </p>
-      </Reveal>
     </Panel>
   );
 };
