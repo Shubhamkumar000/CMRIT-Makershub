@@ -1,12 +1,19 @@
 import type { BusinessView } from "@makershub/shared";
-import { Building2, CalendarClock, LayoutDashboard, MessagesSquare, PackageCheck, type LucideIcon } from "lucide-react";
+import {
+  AppsColor,
+  BuildingStoreColor,
+  CalendarPeopleColor,
+  ChatMultipleColor,
+  ClipboardTaskColor,
+} from "@fluentui/react-icons";
+import type { NavIcon } from "@/components/nav-icon";
 
 // The business dashboard's sections, in menu order.
-export type Section = { path: string; label: string; icon: LucideIcon; badge?: (b: BusinessView) => number | null };
+export type Section = { path: string; label: string; icon: NavIcon; badge?: (b: BusinessView) => number | null };
 export const BUSINESS_SECTIONS: Section[] = [
-  { path: "", label: "Overview", icon: LayoutDashboard },
-  { path: "requests", label: "Support requests", icon: PackageCheck },
-  { path: "meetings", label: "Meetings", icon: CalendarClock },
-  { path: "messages", label: "Incubation centre", icon: MessagesSquare, badge: (b) => b.unreadMessages || null },
-  { path: "profile", label: "Business details", icon: Building2 },
+  { path: "", label: "Overview", icon: AppsColor },
+  { path: "requests", label: "Support requests", icon: ClipboardTaskColor },
+  { path: "meetings", label: "Meetings", icon: CalendarPeopleColor },
+  { path: "messages", label: "Incubation centre", icon: ChatMultipleColor, badge: (b) => b.unreadMessages || null },
+  { path: "profile", label: "Business details", icon: BuildingStoreColor },
 ];

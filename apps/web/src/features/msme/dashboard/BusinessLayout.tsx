@@ -81,12 +81,13 @@ export default function BusinessLayout() {
                 ? "bg-primary text-primary-foreground"
                 : "bg-card text-muted-foreground"
               : isActive
-                ? "bg-white font-semibold text-primary shadow-sm"
-                : "text-white/85 hover:bg-white/10 hover:text-white",
+                ? "bg-accent font-semibold text-ink"
+                : "text-slate-700 hover:bg-slate-100 hover:text-ink",
           )
         }
       >
-        <s.icon size={17} />
+        {/* Icons only in the side menu: the colour icons share gradient ids, and a hidden copy would blank them. */}
+        {!mobile && <s.icon className="shrink-0 text-[20px]" />}
         <span className="truncate">{s.label}</span>
         {badge ? (
           <span className="ml-auto rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold leading-none text-amber-950">
@@ -100,10 +101,10 @@ export default function BusinessLayout() {
   return (
     <BusinessContext.Provider value={value}>
       <div className="min-h-screen bg-slate-50 lg:grid lg:grid-cols-[264px_minmax(0,1fr)]">
-        <aside className="bg-primary text-white lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto">
+        <aside className="border-b border-slate-200 bg-white text-ink lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto lg:border-b-0 lg:border-r">
           <div className="flex items-center justify-between gap-3 px-4 pt-4 lg:block lg:px-5 lg:pt-6">
             <div className="flex min-w-0 items-center gap-3">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/15">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent text-primary">
                 <Building2 size={22} />
               </div>
               <div className="min-w-0">
@@ -112,10 +113,10 @@ export default function BusinessLayout() {
                   className={cn(
                     "mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold",
                     business.status === "active"
-                      ? "bg-white text-primary"
+                      ? "bg-accent text-primary"
                       : business.status === "paused"
                         ? "bg-amber-300 text-amber-950"
-                        : "bg-white/20 text-white",
+                        : "bg-slate-100 text-slate-600",
                   )}
                 >
                   {BUSINESS_STATUS_LABELS[business.status]}
@@ -123,13 +124,17 @@ export default function BusinessLayout() {
               </div>
             </div>
             <div className="flex items-center gap-1 lg:mt-4">
-              <NotificationBell className="text-white hover:bg-white/10" />
-              <button onClick={() => navigate("/")} className="rounded-lg p-2 hover:bg-white/10" aria-label="Home">
+              <NotificationBell className="text-slate-600 hover:bg-slate-100" />
+              <button
+                onClick={() => navigate("/")}
+                className="rounded-lg p-2 text-slate-600 hover:bg-slate-100"
+                aria-label="Home"
+              >
                 <Home size={19} />
               </button>
               <button
                 onClick={() => void logout().then(() => navigate("/"))}
-                className="rounded-lg p-2 hover:bg-white/10"
+                className="rounded-lg p-2 text-slate-600 hover:bg-slate-100"
                 aria-label="Log out"
                 title="Log out"
               >
@@ -140,7 +145,7 @@ export default function BusinessLayout() {
           <nav className="hidden space-y-0.5 px-3 py-5 lg:block" aria-label="Business sections">
             {BUSINESS_SECTIONS.map((s) => link(s))}
           </nav>
-          <p className="hidden px-5 pb-6 text-xs text-white/50 lg:block">MSME partner · CMRIT Incubation Centre</p>
+          <p className="hidden px-5 pb-6 text-xs text-slate-500 lg:block">MSME partner · CMRIT Incubation Centre</p>
           <div className="h-4 lg:hidden" />
         </aside>
         <div className="min-w-0">

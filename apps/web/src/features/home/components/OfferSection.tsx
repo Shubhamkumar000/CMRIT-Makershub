@@ -3,52 +3,52 @@ import { Link } from "react-router-dom";
 import { Stagger, StaggerItem } from "@/components/motion";
 import { Panel } from "@/components/layout/Panel";
 import {
-  BooksIcon,
-  CalendarStarIcon,
-  ChalkboardTeacherIcon,
-  RocketLaunchIcon,
-  StorefrontIcon,
-  ToolboxIcon,
-} from "@phosphor-icons/react";
+  BookOpenLightbulbColor,
+  BuildingStoreColor,
+  LightbulbFilamentColor,
+  PeopleChatColor,
+  TrophyColor,
+  WrenchScrewdriverColor,
+} from "@fluentui/react-icons";
 
 const offers = [
   {
-    icon: RocketLaunchIcon,
+    icon: LightbulbFilamentColor,
     title: "Incubation",
     text: "Apply with a startup or an idea and get incubated at CMRIT.",
     to: "/apply",
     cta: "Apply now",
   },
   {
-    icon: ToolboxIcon,
+    icon: WrenchScrewdriverColor,
     title: "Makerspace & labs",
     text: "3D printers, laser cutting, CNC, electronics and rooms, by the hour.",
     to: "/book",
     cta: "Book a slot",
   },
   {
-    icon: ChalkboardTeacherIcon,
+    icon: PeopleChatColor,
     title: "Faculty mentors",
     text: "Incubated founders are matched with CMRIT faculty mentors.",
     to: "/startups",
     cta: "Meet our startups",
   },
   {
-    icon: StorefrontIcon,
+    icon: BuildingStoreColor,
     title: "MSME support",
     text: "We help businesses connect with and use the centre's resources.",
     to: "/msme-hi",
     cta: "Connect your business",
   },
   {
-    icon: CalendarStarIcon,
+    icon: TrophyColor,
     title: "Events & hackathons",
     text: "Workshops, talks, competitions and hackathons that bring builders together.",
     to: "/#events",
     cta: "See what's on",
   },
   {
-    icon: BooksIcon,
+    icon: BookOpenLightbulbColor,
     title: "Resources",
     text: "Guides, templates and know-how for founders, from first prototype to funding.",
     to: "/resources",
@@ -78,8 +78,8 @@ export default function OfferSection() {
               to={to}
               className="group flex h-full gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lift"
             >
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-accent text-primary transition-colors duration-300 group-hover:bg-primary group-hover:text-white">
-                <Icon size={28} weight="duotone" />
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-slate-50 ring-1 ring-slate-200/70 transition-transform duration-300 group-hover:scale-105">
+                <Icon className="text-[30px]" />
               </span>
               <div className="flex min-w-0 flex-1 flex-col">
                 <h3 className="font-bold text-ink">{title}</h3>
