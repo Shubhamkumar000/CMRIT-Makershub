@@ -84,6 +84,7 @@ Run from the repository root.
 ## Documentation
 
 - [Architecture](docs/architecture.md): how the system is put together
+- [Releasing version 2](docs/release-v2.md): the release-day checklist (Render settings, migrations, smoke test)
 - [Deployment](docs/deployment.md): hosting, environment variables, releasing, rollback, secret rotation
 - [Security](docs/security.md): how secrets are handled, accepted dependency advisories
 - [Known issues](docs/known-issues.md): the bugs still being fixed, and the phase each one belongs to

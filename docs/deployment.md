@@ -66,6 +66,8 @@ The API validates these at startup and **refuses to start** with a clear message
 
 ## Releasing
 
+The first release of version 2 (from the old app) has its own checklist: [release-v2.md](release-v2.md).
+
 1. Merge the pull request into `main` once CI is green.
 2. Vercel and Render build and deploy automatically. Render waits for `/api/health` before switching traffic, and the old instance finishes in-flight requests (graceful shutdown on `SIGTERM`).
 3. Check `https://cmrit-makershub.onrender.com/api/health` and log in on the live site.
