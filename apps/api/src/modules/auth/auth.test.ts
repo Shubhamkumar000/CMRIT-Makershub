@@ -205,12 +205,15 @@ describe("login and sessions", () => {
 });
 
 describe("admin login", () => {
+  // Stands in for the password the original code seeded every admin with.
+  const OLD_DEFAULT_PASSWORD = "old-default-password";
+
   it("handles an admin record still holding the old default password", async () => {
     await ctx.db.collection("users").deleteMany({ email: TEST_ADMIN.email });
     await ctx.db.collection("users").insertOne({
       name: "Administrator",
       email: TEST_ADMIN.email,
-      password: await bcrypt.hash("REDACTED_PASSWORD", 10),
+      password: await bcrypt.hash(OLD_DEFAULT_PASSWORD, 10),
       role: "admin",
       createdAt: new Date(),
       updatedAt: new Date(),
@@ -218,13 +221,13 @@ describe("admin login", () => {
 
     const viaStudentLogin = await ctx.api
       .post("/api/auth/login")
-      .send({ email: TEST_ADMIN.email, password: "REDACTED_PASSWORD" });
+      .send({ email: TEST_ADMIN.email, password: OLD_DEFAULT_PASSWORD });
     expect(viaStudentLogin.status).toBe(403);
     expect(viaStudentLogin.headers["set-cookie"]).toBeUndefined();
 
     const oldDefault = await ctx.api
       .post("/api/auth/admin-login")
-      .send({ username: "admin", password: "REDACTED_PASSWORD" });
+      .send({ username: "admin", password: OLD_DEFAULT_PASSWORD });
     expect(oldDefault.status).toBe(401);
 
     const ok = await ctx
@@ -237,7 +240,7 @@ describe("admin login", () => {
     const stored = await ctx.db.collection("users").findOne({ email: TEST_ADMIN.email });
     expect(stored!.accountType).toBe("admin");
     expect(await bcrypt.compare(TEST_ADMIN.password, stored!.password)).toBe(true);
-    expect(await bcrypt.compare("REDACTED_PASSWORD", stored!.password)).toBe(false);
+    expect(await bcrypt.compare(OLD_DEFAULT_PASSWORD, stored!.password)).toBe(false);
   });
 
   it("accepts the admin email as the username and rejects anything else", async () => {
