@@ -11,8 +11,8 @@ import slide4 from "@/assets/slide-4.png";
 const slides = [campusBg, slide1, slide2, slide3, slide4];
 const SLIDE_MS = 6000;
 
-// White text area on the left, the campus photos at full clarity on the right (fading into the white),
-// and a compact, high-contrast title block at the bottom left.
+// The campus photos across the whole hero, with a soft white glow behind a compact, high-contrast title block
+// at the bottom left.
 const HeroSection = () => {
   const [current, setCurrent] = useState(0);
 
@@ -25,7 +25,7 @@ const HeroSection = () => {
     <section id="home" className="relative bg-white pt-[72px]">
       <div className="relative flex min-h-[560px] flex-col lg:block lg:h-[min(80svh,720px)]">
         {/* Photos: top of the screen on phones, the right two-thirds on laptops. */}
-        <div className="relative h-[46svh] min-h-[280px] overflow-hidden lg:absolute lg:inset-y-0 lg:right-0 lg:h-auto lg:w-[68%] lg:[mask-image:linear-gradient(to_right,transparent,black_28%)]">
+        <div className="relative h-[46svh] min-h-[280px] overflow-hidden lg:absolute lg:inset-0 lg:h-auto">
           <AnimatePresence initial={false}>
             <motion.img
               key={current}
@@ -40,6 +40,8 @@ const HeroSection = () => {
           </AnimatePresence>
           {/* Phones: fade the photo's bottom edge into the white text area. */}
           <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-white to-transparent lg:hidden" />
+          {/* Laptops: a soft white glow behind the title at the bottom left; the rest of the photo stays clear. */}
+          <div className="absolute inset-0 hidden bg-[radial-gradient(ellipse_68%_120%_at_0%_100%,rgb(255_255_255/0.97)_0%,rgb(255_255_255/0.93)_42%,rgb(255_255_255/0.7)_58%,transparent_78%)] lg:block" />
           <div className="absolute bottom-5 right-5 flex items-center gap-1.5" aria-label="Choose photo">
             {slides.map((_, i) => (
               <button
