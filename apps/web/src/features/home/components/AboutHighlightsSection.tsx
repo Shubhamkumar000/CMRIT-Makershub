@@ -10,7 +10,7 @@ const AboutHighlightsSection = () => {
 
   return (
     <Panel id="about" compact>
-      <div className="grid items-center gap-8 lg:grid-cols-[1.35fr_1fr] lg:gap-12">
+      <div className="grid items-center gap-8 lg:grid-cols-[1fr_auto] lg:gap-14">
         <div>
           <SectionHeading
             eyebrow="About the centre"
@@ -20,7 +20,7 @@ const AboutHighlightsSection = () => {
               </>
             }
           />
-          <Reveal delay={0.1} className="mt-6 space-y-4 text-[15px] leading-relaxed text-slate-600 sm:text-base">
+          <Reveal delay={0.1} className="mt-6 max-w-3xl space-y-4 text-[15px] leading-relaxed text-slate-600 sm:text-base">
             <p>
               The CMRIT Incubation Center was inaugurated on 21st January 2026 by{" "}
               <strong className="font-semibold text-ink">
@@ -72,21 +72,22 @@ const AboutHighlightsSection = () => {
           </Reveal>
         </div>
 
-        <Reveal delay={0.15}>
-          <div className="relative aspect-[4/3] overflow-hidden rounded-2xl shadow-lift ring-1 ring-slate-900/5">
+        <Reveal delay={0.15} className="mx-auto">
+          {/* The whole photo at its own (portrait) shape, sized to sit beside the text. */}
+          <figure className="w-fit">
             <img
               src={inaugurationImage}
               alt="CMRIT Incubation Center inauguration"
               loading="lazy"
-              className="absolute inset-0 h-full w-full object-cover object-top"
+              className="h-[340px] w-auto rounded-2xl object-contain shadow-lift ring-1 ring-slate-900/5 sm:h-[400px]"
             />
-            <div className="absolute inset-x-3 bottom-3 rounded-xl bg-white/95 px-4 py-3 shadow-md">
-              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">Inaugurated</p>
-              <p className="font-display text-sm font-bold leading-snug text-ink sm:text-base">
+            <figcaption className="mx-auto mt-3 max-w-[227px] text-center sm:max-w-[267px]">
+              <span className="block text-[11px] font-bold uppercase tracking-[0.16em] text-primary">Inaugurated</span>
+              <span className="block font-display text-sm font-bold leading-snug text-ink">
                 21 January 2026, by the Hon'ble Vice-President of India
-              </p>
-            </div>
-          </div>
+              </span>
+            </figcaption>
+          </figure>
         </Reveal>
       </div>
 
