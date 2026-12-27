@@ -1,4 +1,4 @@
-import { animate, motion, MotionConfig, useInView, type HTMLMotionProps } from "motion/react";
+import { AnimatePresence, motion, MotionConfig, useInView, type HTMLMotionProps } from "motion/react";
 import { forwardRef, useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
@@ -58,39 +58,44 @@ export function StaggerItem({ children, className, ...rest }: HTMLMotionProps<"d
   );
 }
 
-// Counts up to a number when it comes into view ("56+" counts 0 → 56 and keeps the "+"). Text that is not a
-// number (like "DPIIT") is shown as it is.
-export function CountUp({
-  value,
-  duration = 1.6,
-  className,
-}: {
-  value: string;
-  duration?: number;
-  className?: string;
-}) {
+// Steps up to a number when it comes into view: "56+" shows 42 → 47 → 51 → 56+, each new value rolling in.
+// Years step up from a few years earlier; text that is not a number (like "DPIIT") is shown as it is.
+const STEP_MS = 420;
+
+export function CountUp({ value, className }: { value: string; className?: string }) {
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true, margin: "-40px 0px" });
   const match = /^(\d+)(.*)$/.exec(value);
   const target = match ? Number(match[1]) : null;
-  // Years read better counting up from a few years earlier than from zero.
-  const from = target !== null && target > 1900 ? target - 12 : 0;
-  const [shown, setShown] = useState(target === null ? value : `${from}${match![2]}`);
+  const suffix = match?.[2] ?? "";
+  const steps =
+    target === null
+      ? [value]
+      : [0, 1, 2, 3].map((i) => {
+          const from = Math.max(0, target - Math.max(4, Math.round(target > 1900 ? 12 : target / 4)));
+          return `${Math.round(from + ((target - from) * i) / 3)}${i === 3 ? suffix : ""}`;
+        });
+  const [index, setIndex] = useState(0);
 
   useEffect(() => {
-    if (!inView || target === null) return;
-    const controls = animate(from, target, {
-      duration,
-      ease: EASE,
-      onUpdate: (latest) => setShown(`${Math.round(latest)}${match![2]}`),
-    });
-    return () => controls.stop();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [inView]);
+    if (!inView || steps.length === 1 || index >= steps.length - 1) return;
+    const timer = window.setTimeout(() => setIndex((i) => i + 1), index === 0 ? 250 : STEP_MS);
+    return () => window.clearTimeout(timer);
+  }, [inView, index, steps.length]);
 
   return (
-    <span ref={ref} className={cn("tabular-nums", className)}>
-      {shown}
+    <span ref={ref} className={cn("relative inline-flex overflow-hidden tabular-nums", className)}>
+      <AnimatePresence mode="popLayout" initial={false}>
+        <motion.span
+          key={steps[index]}
+          initial={{ y: "70%", opacity: 0 }}
+          animate={{ y: "0%", opacity: 1 }}
+          exit={{ y: "-70%", opacity: 0 }}
+          transition={{ duration: 0.32, ease: EASE }}
+        >
+          {steps[index]}
+        </motion.span>
+      </AnimatePresence>
     </span>
   );
 }
