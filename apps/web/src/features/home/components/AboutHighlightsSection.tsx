@@ -20,7 +20,10 @@ const AboutHighlightsSection = () => {
               </>
             }
           />
-          <Reveal delay={0.1} className="mt-6 max-w-3xl space-y-4 text-[15px] leading-relaxed text-slate-600 sm:text-base">
+          <Reveal
+            delay={0.1}
+            className="mt-6 max-w-3xl space-y-4 text-[15px] leading-relaxed text-slate-600 sm:text-base"
+          >
             <p>
               The CMRIT Incubation Center was inaugurated on 21st January 2026 by{" "}
               <strong className="font-semibold text-ink">
