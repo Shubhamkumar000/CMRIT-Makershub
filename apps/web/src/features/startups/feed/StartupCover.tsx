@@ -16,16 +16,19 @@ export function StartupCover({
   tagline,
   logo,
   sector,
+  compact = false,
 }: {
   name: string;
   tagline?: string;
   logo?: string;
   sector?: string;
+  // For small cards (the directory grid): a smaller badge and the name only, which the card repeats below anyway.
+  compact?: boolean;
 }) {
   const pick = [...name].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % GRADIENTS.length;
   return (
     <div
-      className={`relative flex h-full w-full flex-col items-center justify-center gap-4 bg-gradient-to-br p-8 text-center text-white ${GRADIENTS[pick]}`}
+      className={`relative flex h-full w-full flex-col items-center justify-center overflow-hidden bg-gradient-to-br text-center text-white ${compact ? "gap-3 p-5" : "gap-4 p-8"} ${GRADIENTS[pick]}`}
     >
       <div className="pointer-events-none absolute -left-16 -top-16 h-64 w-64 rounded-full bg-white/10 blur-2xl" />
       <div className="pointer-events-none absolute -bottom-20 -right-10 h-72 w-72 rounded-full bg-black/10 blur-2xl" />
@@ -33,17 +36,27 @@ export function StartupCover({
         <img
           src={imageUrl(logo, 300)}
           alt=""
-          className="relative h-24 w-24 rounded-3xl bg-white object-cover shadow-xl"
+          className={`relative rounded-3xl bg-white object-cover shadow-xl ${compact ? "h-16 w-16 rounded-2xl" : "h-24 w-24"}`}
         />
       ) : (
-        <div className="relative flex h-24 w-24 items-center justify-center rounded-3xl bg-white/15 text-5xl font-extrabold shadow-xl ring-1 ring-white/30 backdrop-blur">
+        <div
+          className={`relative flex items-center justify-center bg-white/15 font-extrabold shadow-xl ring-1 ring-white/30 backdrop-blur ${compact ? "h-16 w-16 rounded-2xl text-3xl" : "h-24 w-24 rounded-3xl text-5xl"}`}
+        >
           {name.slice(0, 1).toUpperCase()}
         </div>
       )}
       <div className="relative max-w-md">
-        <p className="text-3xl font-extrabold tracking-tight drop-shadow sm:text-4xl">{name}</p>
-        {tagline && <p className="mt-2 text-base text-white/85 sm:text-lg">{tagline}</p>}
-        {sector && (
+        <p
+          className={
+            compact
+              ? "line-clamp-2 text-2xl font-extrabold leading-tight tracking-tight drop-shadow"
+              : "line-clamp-3 text-3xl font-extrabold tracking-tight drop-shadow sm:text-4xl"
+          }
+        >
+          {name}
+        </p>
+        {tagline && !compact && <p className="mt-2 line-clamp-3 text-base text-white/85 sm:text-lg">{tagline}</p>}
+        {sector && !compact && (
           <p className="mt-4 inline-block rounded-full bg-white/15 px-3 py-1 text-xs font-bold uppercase tracking-wider">
             {sector}
           </p>
