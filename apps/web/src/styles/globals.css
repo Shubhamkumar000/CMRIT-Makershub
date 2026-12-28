@@ -1,0 +1,154 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 210 30% 97%;
+    --foreground: 222 35% 11%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 210 24% 14%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 210 24% 14%;
+
+    --primary: 207 68% 42%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 80 58% 42%;
+    --secondary-foreground: 210 24% 12%;
+
+    --muted: 210 25% 92%;
+    --muted-foreground: 215 16% 32%;
+
+    --accent: 207 70% 94%;
+    --accent-foreground: 210 70% 28%;
+
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 210 20% 85%;
+    --input: 210 20% 85%;
+    --ring: 207 68% 42%;
+
+    --radius: 0.75rem;
+
+    /* CMRIT navy, from the logo lettering: footer and strong text. */
+    --ink: 222 40% 11%;
+    --ink-soft: 216 30% 24%;
+
+    --sidebar-background: 0 0% 98%;
+    --sidebar-foreground: 240 5.3% 26.1%;
+    --sidebar-primary: 240 5.9% 10%;
+    --sidebar-primary-foreground: 0 0% 98%;
+    --sidebar-accent: 240 4.8% 95.9%;
+    --sidebar-accent-foreground: 240 5.9% 10%;
+    --sidebar-border: 220 13% 91%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+  }
+
+  .dark {
+    --background: 210 28% 10%;
+    --foreground: 190 18% 92%;
+
+    --card: 210 24% 13%;
+    --card-foreground: 190 18% 92%;
+
+    --popover: 210 24% 13%;
+    --popover-foreground: 190 18% 92%;
+
+    --primary: 190 88% 47%;
+    --primary-foreground: 210 30% 10%;
+
+    --secondary: 82 72% 48%;
+    --secondary-foreground: 210 30% 10%;
+
+    --muted: 210 16% 20%;
+    --muted-foreground: 190 10% 66%;
+
+    --accent: 190 32% 21%;
+    --accent-foreground: 190 70% 82%;
+
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 210 14% 24%;
+    --input: 210 14% 24%;
+    --ring: 190 88% 47%;
+
+    --ink: 222 47% 6%;
+    --ink-soft: 214 42% 12%;
+
+    --sidebar-background: 240 5.9% 10%;
+    --sidebar-foreground: 240 4.8% 95.9%;
+    --sidebar-primary: 224.3 76.3% 48%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 240 3.7% 15.9%;
+    --sidebar-accent-foreground: 240 4.8% 95.9%;
+    --sidebar-border: 240 3.7% 15.9%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply font-display;
+    letter-spacing: -0.012em;
+  }
+
+  ::selection {
+    background: hsl(var(--primary) / 0.22);
+  }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+
+  /* People who ask their device for less motion get none: animations end at once, smooth scrolling is off. */
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer utilities {
+  .mask-fade-y {
+    mask-image: linear-gradient(to bottom, transparent, black 15%, black 85%, transparent);
+  }
+  .mask-fade-x {
+    mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
+  }
+  /* Frosted light panel that lets the campus photo show through. */
+  .frost {
+    @apply border border-white/70 bg-white/80 backdrop-blur-md;
+  }
+}

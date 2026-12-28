@@ -14,9 +14,6 @@ dist-ssr
 .env
 .env.*
 !.env.example
-backend/.env
-backend/.env.*
-!backend/.env.example
 
 # Editor directories and files
 .vscode/*
@@ -28,3 +25,14 @@ backend/.env.*
 *.njsproj
 *.sln
 *.sw?
+
+# Stray screenshots from local tooling
+/*.png
+
+# The research paper and its build stay outside the repository (kept privately until publication)
+research/**/*.pdf
+research/**/*.tex
+research/**/*.bib
+research/**/paper/
+research/**/scripts/*paper*
+research/**/docs/research_mapping.md

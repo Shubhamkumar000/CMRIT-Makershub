@@ -1,0 +1,536 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "recommendation-engine/reevaluation_request.schema.json",
+  "$defs": {
+    "ActionType": {
+      "enum": [
+        "REPAIR",
+        "RELOCATE",
+        "RESCHEDULE",
+        "PROCEED_DEGRADED"
+      ],
+      "title": "ActionType",
+      "type": "string"
+    },
+    "Booking": {
+      "additionalProperties": false,
+      "description": "The upcoming booking in the affected room.",
+      "properties": {
+        "booking_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Booking Id",
+          "type": "string"
+        },
+        "room_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Room Id",
+          "type": "string"
+        },
+        "start_time": {
+          "format": "date-time",
+          "title": "Start Time",
+          "type": "string"
+        },
+        "end_time": {
+          "format": "date-time",
+          "title": "End Time",
+          "type": "string"
+        },
+        "event_type": {
+          "description": "e.g. INVESTOR_PITCH.",
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Event Type",
+          "type": "string"
+        },
+        "importance": {
+          "anyOf": [
+            {
+              "maximum": 5,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Explicit importance. If omitted, it is looked up from event_type in config.",
+          "title": "Importance"
+        },
+        "attendees": {
+          "maximum": 10000,
+          "minimum": 1,
+          "title": "Attendees",
+          "type": "integer"
+        },
+        "required_equipment": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 50,
+          "title": "Required Equipment",
+          "type": "array"
+        }
+      },
+      "required": [
+        "booking_id",
+        "room_id",
+        "start_time",
+        "end_time",
+        "event_type",
+        "attendees"
+      ],
+      "title": "Booking",
+      "type": "object"
+    },
+    "Facility": {
+      "additionalProperties": false,
+      "description": "A room that may host the booking (the affected room may also be listed).",
+      "properties": {
+        "room_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Room Id",
+          "type": "string"
+        },
+        "capacity": {
+          "maximum": 10000,
+          "minimum": 1,
+          "title": "Capacity",
+          "type": "integer"
+        },
+        "floor": {
+          "anyOf": [
+            {
+              "maximum": 200,
+              "minimum": -10,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Floor"
+        },
+        "equipment": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 100,
+          "title": "Equipment",
+          "type": "array"
+        },
+        "status": {
+          "$ref": "#/$defs/FacilityStatus",
+          "default": "ACTIVE"
+        },
+        "available": {
+          "default": true,
+          "description": "Coarse availability flag supplied by the caller.",
+          "title": "Available",
+          "type": "boolean"
+        },
+        "busy_intervals": {
+          "description": "Existing reservations. A room is unavailable if any overlaps the booking.",
+          "items": {
+            "$ref": "#/$defs/TimeInterval"
+          },
+          "maxItems": 500,
+          "title": "Busy Intervals",
+          "type": "array"
+        },
+        "distance_m": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Walking distance from the affected room, if known.",
+          "title": "Distance M"
+        },
+        "building": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Building"
+        }
+      },
+      "required": [
+        "room_id",
+        "capacity"
+      ],
+      "title": "Facility",
+      "type": "object"
+    },
+    "FacilityStatus": {
+      "enum": [
+        "ACTIVE",
+        "INACTIVE",
+        "MAINTENANCE"
+      ],
+      "title": "FacilityStatus",
+      "type": "string"
+    },
+    "FaultTicket": {
+      "additionalProperties": false,
+      "description": "A fault reported against a room.",
+      "properties": {
+        "ticket_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Ticket Id",
+          "type": "string"
+        },
+        "category": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Fault category code, e.g. PROJECTOR. Optional: if missing, the auxiliary description classifier (M7) may infer it; the response reports the source.",
+          "title": "Category"
+        },
+        "subcategory": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Subcategory"
+        },
+        "severity": {
+          "description": "1 = cosmetic ... 5 = room unusable.",
+          "maximum": 5,
+          "minimum": 1,
+          "title": "Severity",
+          "type": "integer"
+        },
+        "priority": {
+          "description": "1 = most urgent ... 5 = least urgent.",
+          "maximum": 5,
+          "minimum": 1,
+          "title": "Priority",
+          "type": "integer"
+        },
+        "description": {
+          "default": "",
+          "maxLength": 2000,
+          "title": "Description",
+          "type": "string"
+        },
+        "room_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Room Id",
+          "type": "string"
+        },
+        "created_at": {
+          "description": "When the fault was reported (repair clock start).",
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/TicketStatus",
+          "default": "OPEN",
+          "description": "Current repair status. RESOLVED means the room is ready (p = 1)."
+        }
+      },
+      "required": [
+        "ticket_id",
+        "severity",
+        "priority",
+        "room_id",
+        "created_at"
+      ],
+      "title": "FaultTicket",
+      "type": "object"
+    },
+    "OperationalContext": {
+      "additionalProperties": false,
+      "description": "Operational state at evaluation time. All fields optional.",
+      "properties": {
+        "open_ticket_count": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Open Ticket Count"
+        },
+        "technicians_available": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Technicians Available"
+        },
+        "evaluation_time": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Logical 'now'. Defaults to the server clock; pass it for reproducibility.",
+          "title": "Evaluation Time"
+        }
+      },
+      "title": "OperationalContext",
+      "type": "object"
+    },
+    "PreviousAction": {
+      "properties": {
+        "action": {
+          "$ref": "#/$defs/ActionType"
+        },
+        "room_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Room Id"
+        },
+        "expected_cost": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expected Cost"
+        }
+      },
+      "required": [
+        "action"
+      ],
+      "title": "PreviousAction",
+      "type": "object"
+    },
+    "PreviousCandidates": {
+      "properties": {
+        "feasible": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Feasible",
+          "type": "array"
+        }
+      },
+      "title": "PreviousCandidates",
+      "type": "object"
+    },
+    "PreviousPrediction": {
+      "properties": {
+        "probability_ready": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Probability Ready"
+        }
+      },
+      "title": "PreviousPrediction",
+      "type": "object"
+    },
+    "PreviousRecommendation": {
+      "description": "The earlier recommendation being re-evaluated.\n\nExtra fields are ignored, so the caller can echo back the full previous response or send\nonly these fields.",
+      "properties": {
+        "recommendation_id": {
+          "title": "Recommendation Id",
+          "type": "string"
+        },
+        "evaluated_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Evaluated At"
+        },
+        "recommended_action": {
+          "$ref": "#/$defs/PreviousAction"
+        },
+        "repair_prediction": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PreviousPrediction"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "candidate_rooms": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PreviousCandidates"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "recommendation_id",
+        "recommended_action"
+      ],
+      "title": "PreviousRecommendation",
+      "type": "object"
+    },
+    "RecommendationRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "ticket": {
+          "$ref": "#/$defs/FaultTicket"
+        },
+        "booking": {
+          "$ref": "#/$defs/Booking"
+        },
+        "facilities": {
+          "description": "Candidate rooms. May include the affected room (used for its floor).",
+          "items": {
+            "$ref": "#/$defs/Facility"
+          },
+          "maxItems": 500,
+          "title": "Facilities",
+          "type": "array"
+        },
+        "operational_context": {
+          "$ref": "#/$defs/OperationalContext"
+        }
+      },
+      "required": [
+        "ticket",
+        "booking"
+      ],
+      "title": "RecommendationRequest",
+      "type": "object"
+    },
+    "TicketStatus": {
+      "enum": [
+        "OPEN",
+        "IN_PROGRESS",
+        "RESOLVED"
+      ],
+      "title": "TicketStatus",
+      "type": "string"
+    },
+    "TimeInterval": {
+      "additionalProperties": false,
+      "description": "Half-open interval ``[start, end)``.",
+      "properties": {
+        "start": {
+          "format": "date-time",
+          "title": "Start",
+          "type": "string"
+        },
+        "end": {
+          "format": "date-time",
+          "title": "End",
+          "type": "string"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "title": "TimeInterval",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "request": {
+      "$ref": "#/$defs/RecommendationRequest",
+      "description": "The CURRENT state (not the old one)."
+    },
+    "current_time": {
+      "description": "Logical 'now'; overrides request.operational_context.evaluation_time.",
+      "format": "date-time",
+      "title": "Current Time",
+      "type": "string"
+    },
+    "previous_recommendation": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PreviousRecommendation"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "request",
+    "current_time"
+  ],
+  "title": "ReevaluationRequest",
+  "type": "object"
+}

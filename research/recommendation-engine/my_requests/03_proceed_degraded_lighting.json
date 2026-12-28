@@ -1,0 +1,30 @@
+{
+  "ticket": {
+    "ticket_id": "S03",
+    "category": "LIGHTING",
+    "subcategory": "FLICKERING",
+    "severity": 2,
+    "priority": 3,
+    "description": "Two ceiling lights flickering",
+    "room_id": "ROOM_A",
+    "created_at": "2026-09-24T09:30:00"
+  },
+  "booking": {
+    "booking_id": "B03",
+    "room_id": "ROOM_A",
+    "start_time": "2026-09-24T11:00:00",
+    "end_time": "2026-09-24T12:00:00",
+    "event_type": "TEAM_MEETING",
+    "attendees": 6,
+    "required_equipment": ["WHITEBOARD"]
+  },
+  "facilities": [
+    {"room_id": "ROOM_A", "capacity": 50, "floor": 1, "equipment": ["WHITEBOARD"]},
+    {"room_id": "ROOM_F", "capacity": 20, "floor": 2, "equipment": ["WHITEBOARD"]}
+  ],
+  "operational_context": {
+    "open_ticket_count": 3,
+    "technicians_available": 2,
+    "evaluation_time": "2026-09-24T10:00:00"
+  }
+}

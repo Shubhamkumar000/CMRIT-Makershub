@@ -1,0 +1,279 @@
+# =============================================================================
+# Recommendation Engine configuration
+# =============================================================================
+# Every tunable number used by the engine lives in this file. Code must not
+# hard-code any of these values.
+#
+# Provenance tags used below:
+#   [SPEC]        Value taken from the research prototype specification.
+#   [ASSUMPTION]  Engineering placeholder agreed during architecture review.
+#                 NOT derived from data. Requires calibration.
+#   [ENGINEERING] Implementation setting (paths, seeds, hyper-parameters).
+#
+# IMPORTANT: all cost weights are PROTOTYPE assumptions, not universal
+# real-world costs. They require calibration against real operational data.
+# =============================================================================
+
+[meta]
+config_version = "prototype-v1"
+description = "Research prototype cost weights and rules (uncalibrated)."
+
+[reproducibility]
+# [ENGINEERING] Seed for every stochastic component (data generation, model training).
+random_seed = 42
+
+[time]
+# [SPEC] A booking starting in less than this many hours is "short notice".
+short_notice_threshold_hours = 1.0
+# [ENGINEERING] Bookings further away than this are still evaluated, but a
+# warning is attached (repair-time predictions are less meaningful far ahead).
+booking_horizon_hours = 72.0
+# [ASSUMPTION] IANA timezone of the facility. Naive timestamps are already local time;
+# timezone-aware timestamps are converted to this zone before calendar features
+# (hour of day, weekday) are computed, so they match the naive-local training data.
+facility_timezone = "UTC"
+
+[reevaluation]
+# [ENGINEERING] Suggested interval returned to the caller as next_reevaluation_at.
+# The engine does NOT schedule anything itself.
+recommended_interval_minutes = 30
+
+# -----------------------------------------------------------------------------
+# Event importance
+# -----------------------------------------------------------------------------
+[event_importance]
+# [SPEC] Prototype mapping. booking.importance, when supplied, takes precedence.
+TEAM_MEETING = 1
+MENTOR_SESSION = 2
+WORKSHOP = 2
+INVESTOR_PITCH = 4
+
+# -----------------------------------------------------------------------------
+# Which booking equipment a fault category disables
+# -----------------------------------------------------------------------------
+[category_equipment]
+# [ASSUMPTION] Used to decide whether a fault affects equipment the booking
+# requires (which blocks PROCEED_DEGRADED).
+PROJECTOR = ["PROJECTOR"]
+DISPLAY = ["DISPLAY_SCREEN"]
+AUDIO = ["SPEAKERS", "MICROPHONE"]
+VIDEO_CONFERENCE = ["VIDEO_CONFERENCE"]
+NETWORK = ["WIFI", "VIDEO_CONFERENCE"]
+HVAC = []
+LIGHTING = []
+FURNITURE = []
+POWER = ["PROJECTOR", "DISPLAY_SCREEN", "SPEAKERS", "MICROPHONE", "VIDEO_CONFERENCE", "WIFI"]
+
+# -----------------------------------------------------------------------------
+# Cost model
+# -----------------------------------------------------------------------------
+[costs.failure]
+# [SPEC] C_fail = base * importance * (1 + attendees / attendee_scale)
+base = 10.0
+attendee_scale = 20.0
+
+[costs.reschedule]
+# [SPEC] C_reschedule = importance_weight * importance + attendee_weight * attendees
+importance_weight = 4.0
+attendee_weight = 0.1
+
+[costs.relocation]
+# [SPEC] C_relocate = base + attendee_weight * attendees
+#                   + spare_capacity_weight * spare_capacity_share
+#                   + floor_difference_weight * |floor difference|
+#                   + short_notice_penalty * short_notice
+# [ASSUMPTION] spare_capacity_share = (capacity - attendees) / capacity   (decision D3)
+# [ASSUMPTION] distance term is an optional extension; weight 0 keeps the SPEC formula exact.
+base = 1.0
+attendee_weight = 0.02
+spare_capacity_weight = 2.0
+floor_difference_weight = 0.5
+short_notice_penalty = 1.5
+distance_weight_per_100m = 0.0
+
+[costs.emergency]
+# [SPEC] C_emergency = base + attendee_weight * attendees
+base = 3.0
+attendee_weight = 0.05
+
+[costs.fallback]
+# [SPEC] C_fallback = q * (C_reloc + C_emergency) + (1 - q) * C_fail
+# [ASSUMPTION] q = probability an emergency fallback relocation succeeds (decision D1).
+#              0.8 is a PLACEHOLDER, not an estimate.
+emergency_success_probability = 0.8
+# [ASSUMPTION] A fallback relocation happens at the last minute, so C_reloc in the
+# fallback term is evaluated with short_notice = 1.
+fallback_relocation_is_short_notice = true
+
+# -----------------------------------------------------------------------------
+# Proceed-degraded rules   (decision D2, all [ASSUMPTION])
+# -----------------------------------------------------------------------------
+# PROCEED_DEGRADED is eligible only when:
+#   rule.allowed = true
+#   AND ticket.severity <= rule.max_severity
+#   AND none of the equipment disabled by the category (see [category_equipment])
+#       is in booking.required_equipment
+# Expected cost = (1 - p) * impact_factor * C_fail
+#   (if the repair completes in time there is no degradation).
+[degraded.default_rule]
+allowed = false
+max_severity = 1
+impact_factor = 1.0
+
+[degraded.rules.LIGHTING]
+allowed = true
+max_severity = 3
+impact_factor = 0.15
+
+[degraded.rules.FURNITURE]
+allowed = true
+max_severity = 3
+impact_factor = 0.10
+
+[degraded.rules.HVAC]
+allowed = true
+max_severity = 2
+impact_factor = 0.30
+
+[degraded.rules.AUDIO]
+allowed = true
+max_severity = 3
+impact_factor = 0.40
+
+[degraded.rules.NETWORK]
+allowed = true
+max_severity = 3
+impact_factor = 0.35
+
+[degraded.rules.VIDEO_CONFERENCE]
+allowed = true
+max_severity = 3
+impact_factor = 0.50
+
+[degraded.rules.DISPLAY]
+allowed = true
+max_severity = 3
+impact_factor = 0.50
+
+[degraded.rules.PROJECTOR]
+allowed = true
+max_severity = 3
+impact_factor = 0.60
+
+[degraded.rules.POWER]
+allowed = false
+max_severity = 1
+impact_factor = 1.0
+
+# -----------------------------------------------------------------------------
+# Decision
+# -----------------------------------------------------------------------------
+[decision]
+# [ENGINEERING] Deterministic tie-breaking when expected costs are equal:
+# earlier in this list wins; relocation ties are then broken by room_id.
+tie_break_order = ["REPAIR", "PROCEED_DEGRADED", "RELOCATE", "RESCHEDULE"]
+# [ENGINEERING] Rounding applied to costs in API output only (ranking uses full precision).
+cost_decimals = 4
+
+# -----------------------------------------------------------------------------
+# Prediction
+# -----------------------------------------------------------------------------
+[prediction]
+# [ENGINEERING] Requested model; the chain is tried in order until one is available.
+# The response always reports model_requested, model_used and fallback_used.
+primary_model = "lightgbm_quantile"
+fallback_chain = ["lightgbm_quantile", "ngboost", "per_category_baseline"]
+# Apply MAPIE conformal calibration (M4) when its artifact exists.
+use_calibration = true
+# [SPEC] tau in {0.05, 0.10, ..., 0.95} (research model); the reported interval is the central 90 %.
+quantile_levels = [0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50,
+                   0.55, 0.60, 0.65, 0.70, 0.75, 0.80, 0.85, 0.90, 0.95]
+interval_lower = 0.05
+interval_upper = 0.95
+# Readiness = P(T <= e + L | T > e) when true; P(T <= e + L) when false.
+# (e = hours the ticket has already been open, L = hours until booking start.)
+condition_on_elapsed = true
+# Floor applied to repair durations before the log transform during training.
+min_repair_hours = 0.05
+
+[classifier]
+# M7: auxiliary TF-IDF + logistic-regression category classifier.
+# Used ONLY to fill a missing ticket category, never to choose an action.
+enabled = true
+min_confidence = 0.6
+
+[features]
+# [ENGINEERING] Features available at prediction time (no post-creation leakage).
+categorical = ["category", "subcategory"]
+numeric = [
+    "severity",
+    "priority",
+    "hour_of_day",
+    "day_of_week",
+    "is_weekend",
+    "open_ticket_count",
+    "technicians_available",
+    "workload_ratio",
+]
+
+[split]
+# [SPEC] Temporal split by ticket created_at: oldest 60% train, next 15% calibration,
+# newest 25% test. No random shuffling (avoids temporal leakage).
+train_fraction = 0.60
+calibration_fraction = 0.15
+test_fraction = 0.25
+
+[evaluation]
+# [ENGINEERING] Horizons (hours) at which readiness Brier scores are computed.
+readiness_horizons_hours = [1.0, 2.0, 4.0, 8.0]
+
+[paths]
+# [ENGINEERING] Relative paths are resolved against the project root.
+models_dir = "models"
+results_dir = "results"
+sample_data_dir = "data/sample"
+examples_dir = "examples"
+training_data_file = "data/sample/historical_tickets.csv"
+feedback_log = "results/feedback.jsonl"
+
+[feedback]
+# Append validated admin feedback to paths.feedback_log (JSON Lines). No database.
+enabled = true
+
+# -----------------------------------------------------------------------------
+# Model hyper-parameters   [ENGINEERING]
+# -----------------------------------------------------------------------------
+[models.baseline]
+# M1: categories with fewer observed repairs than this use the global quantiles.
+min_category_samples = 20
+
+[models.decision_tree]
+max_depth = 3
+min_samples_leaf = 20
+
+[models.lightgbm]
+n_estimators = 300
+learning_rate = 0.05
+num_leaves = 15
+min_child_samples = 20
+
+[models.ngboost]
+n_estimators = 500
+learning_rate = 0.03
+minibatch_frac = 1.0
+
+[models.random_survival_forest]
+n_estimators = 100
+min_samples_leaf = 15
+max_depth = 8
+# Durations are rounded UP to this grid before fitting (bounds artifact size; conservative).
+time_resolution_hours = 0.25
+
+[models.category_classifier]
+max_features = 5000
+ngram_max = 2
+c = 1.0
+max_iter = 1000
+
+[logging]
+level = "INFO"

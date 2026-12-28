@@ -1,0 +1,10 @@
+{
+  "ticket_id": "T001",
+  "category": "PROJECTOR",
+  "subcategory": "DISPLAY_FAILURE",
+  "severity": 3,
+  "priority": 2,
+  "description": "Projector is not displaying",
+  "room_id": "ROOM_A",
+  "created_at": "2026-09-24T09:00:00"
+}

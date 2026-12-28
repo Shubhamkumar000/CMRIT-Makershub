@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "recommendation-engine/models_response.schema.json",
+  "$defs": {
+    "ModelStatus": {
+      "additionalProperties": false,
+      "description": "Availability of one model, for ``GET /models``.",
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "primary",
+            "fallback",
+            "comparison",
+            "experimental",
+            "auxiliary",
+            "calibration"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "available": {
+          "title": "Available",
+          "type": "boolean"
+        },
+        "in_fallback_chain": {
+          "title": "In Fallback Chain",
+          "type": "boolean"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Why the model is unavailable.",
+          "title": "Reason"
+        },
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "role",
+        "available",
+        "in_fallback_chain"
+      ],
+      "title": "ModelStatus",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "primary_model": {
+      "title": "Primary Model",
+      "type": "string"
+    },
+    "fallback_chain": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Fallback Chain",
+      "type": "array"
+    },
+    "calibration_enabled": {
+      "title": "Calibration Enabled",
+      "type": "boolean"
+    },
+    "models": {
+      "items": {
+        "$ref": "#/$defs/ModelStatus"
+      },
+      "title": "Models",
+      "type": "array"
+    }
+  },
+  "required": [
+    "primary_model",
+    "fallback_chain",
+    "calibration_enabled",
+    "models"
+  ],
+  "title": "ModelsResponse",
+  "type": "object"
+}

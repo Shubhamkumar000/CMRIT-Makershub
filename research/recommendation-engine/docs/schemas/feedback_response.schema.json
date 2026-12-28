@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "recommendation-engine/feedback_response.schema.json",
+  "additionalProperties": false,
+  "properties": {
+    "status": {
+      "default": "RECORDED",
+      "title": "Status",
+      "type": "string"
+    },
+    "recommendation_id": {
+      "title": "Recommendation Id",
+      "type": "string"
+    },
+    "stored": {
+      "description": "False when feedback storage is disabled in config.",
+      "title": "Stored",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "recommendation_id",
+    "stored"
+  ],
+  "title": "FeedbackAck",
+  "type": "object"
+}

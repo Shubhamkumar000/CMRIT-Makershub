@@ -1,0 +1,31 @@
+{
+  "ticket": {
+    "ticket_id": "S07",
+    "category": "DISPLAY",
+    "subcategory": "NO_SIGNAL",
+    "severity": 3,
+    "priority": 1,
+    "description": "Display says no signal",
+    "room_id": "ROOM_C",
+    "created_at": "2026-09-24T13:10:00"
+  },
+  "booking": {
+    "booking_id": "B07",
+    "room_id": "ROOM_C",
+    "start_time": "2026-09-24T14:00:00",
+    "end_time": "2026-09-24T15:00:00",
+    "event_type": "INVESTOR_PITCH",
+    "attendees": 12,
+    "required_equipment": ["DISPLAY_SCREEN"]
+  },
+  "facilities": [
+    {"room_id": "ROOM_C", "capacity": 45, "floor": 1, "equipment": ["DISPLAY_SCREEN", "WHITEBOARD"]},
+    {"room_id": "ROOM_F", "capacity": 20, "floor": 2, "equipment": ["DISPLAY_SCREEN", "WHITEBOARD"]},
+    {"room_id": "ROOM_G", "capacity": 12, "floor": 2, "equipment": ["DISPLAY_SCREEN", "VIDEO_CONFERENCE"]}
+  ],
+  "operational_context": {
+    "open_ticket_count": 6,
+    "technicians_available": 2,
+    "evaluation_time": "2026-09-24T13:30:00"
+  }
+}
