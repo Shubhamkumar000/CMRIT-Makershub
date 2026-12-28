@@ -1,7 +1,7 @@
 import { ndtr, ndtri } from "./normal.js";
 
 // Repair-time distributions, in working hours, and the readiness probability built on them. A line-by-line port of
-// the research engine's prediction/distribution.py (paper eq. 1, 3 and 8); engine.parity.test.ts checks the two
+// the research engine's prediction/distribution.py (research model, eq. 1, 3 and 8); engine.parity.test.ts checks the two
 // agree.
 
 export interface RepairDistribution {
@@ -50,7 +50,7 @@ function interp(x: number, xs: readonly number[], ys: readonly number[]): number
   return ys[lo]! + ((ys[hi]! - ys[lo]!) * (x - x0)) / (x1 - x0);
 }
 
-// A continuous distribution rebuilt from predicted quantiles (paper eq. 3): sorted (rearrangement), log-linear
+// A continuous distribution rebuilt from predicted quantiles (research model, eq. 3): sorted (rearrangement), log-linear
 // between neighbouring quantiles, log-normal tails matched at the outermost levels.
 export class InterpolatedQuantiles implements RepairDistribution {
   readonly levels: number[];

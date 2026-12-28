@@ -1,7 +1,7 @@
-"""Train the paper's repair-time predictor on Makershub tickets and export it for the Makershub API.
+"""Train the repair-time predictor on Makershub tickets and export it for the Makershub API.
 
 M3: one LightGBM quantile regressor per level tau in {0.05, ..., 0.95} on ln(repair working hours), pinball loss
-(paper eq. 2, Table III settings). M4: conformalized quantile regression (Romano et al.) on a later calibration
+(eq. 2, Table III settings). M4: conformalized quantile regression (Romano et al.) on a later calibration
 block, applied to each pair (tau, 1 - tau) as a constant correction in log space (the same correction MAPIE's split
 CQR computes). The split is by creation time, never random: oldest 60 % train, next 15 % calibrate, newest 25 % test.
 
@@ -9,7 +9,7 @@ Input: the CSV from `npm run export:repair-history` (columns: ticket_id, created
 hour_of_day, day_of_week, is_weekend, open_ticket_count, arrivals_24h, repair_hours, observed).
 Output: JSON the API's repair-model.ts walks (schema makershub-repair-model/1), plus a report on the test block.
 
-Only resolved tickets (observed = 1) train the quantiles (as in the paper's M3); the API keeps using the
+Only resolved tickets (observed = 1) train the quantiles (as in M3); the API keeps using the
 censoring-aware learned estimate until the model is trained on MIN_MODEL_TICKETS (200) resolved tickets.
 
 Usage:

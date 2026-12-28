@@ -327,7 +327,7 @@ async function updateTicketPriority(ticketId: Types.ObjectId) {
 }
 
 // Once a booking has started: was the repair done in time? Recorded for every recommendation, whatever was decided,
-// so decisions can later be compared with what would have happened (paper, future work (i) and (v)).
+// so decisions can later be compared with what would have happened (research, future work (i) and (v)).
 async function recordOutcomes(at: Date) {
   const due = await RecommendationModel.find({ outcome: null, "subject.startsAt": { $lte: at } }).limit(200);
   for (const rec of due) {

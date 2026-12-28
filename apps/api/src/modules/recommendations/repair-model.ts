@@ -4,14 +4,14 @@ import { fileURLToPath } from "node:url";
 import { makerspaceDateKey, makerspaceTime, type FaultType, type Severity } from "@makershub/shared";
 import { InterpolatedQuantiles, type RepairDistribution } from "./engine/distribution.js";
 
-// The paper's predictor (M3 LightGBM quantile regression on ln T, 19 levels, + M4 conformalized quantile regression)
+// The research model's predictor (M3 LightGBM quantile regression on ln T, 19 levels, + M4 conformalized quantile regression)
 // for the MakerSpace's own tickets. It is trained offline in Python on an export of the tickets
 // (npm run export:repair-history → research/recommendation-engine/scripts/export_makershub_model.py) and saved as
 // JSON next to the API. This file walks those trees in TypeScript; repair-model.test.ts checks the predictions equal
 // LightGBM's own. With no artifact (or one trained on too few tickets) the engine uses the learned log-normal.
 
 export const REPAIR_MODEL_SCHEMA = "makershub-repair-model/1";
-// Below this many training tickets the per-type log-normal is the better predictor (paper: learning helps only
+// Below this many training tickets the per-type log-normal is the better predictor (research: learning helps only
 // with enough data; a small MakerSpace sees tens of tickets a month).
 export const MIN_MODEL_TICKETS = 200;
 

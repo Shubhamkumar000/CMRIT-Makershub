@@ -23,7 +23,7 @@ import { withAncestors, withDescendants } from "../inventory/inventory.service.j
 import { TicketModel, type TicketDocument } from "../tickets/ticket.model.js";
 import type { Candidate } from "./engine/decide.js";
 
-// Which bookings and events a fault puts at risk, and where each could go instead (the paper's hard room
+// Which bookings and events a fault puts at risk, and where each could go instead (the research model's hard room
 // constraints: active, free for the whole booking, big enough, equipped, and not faulty itself).
 
 const HOUR = 3_600_000;

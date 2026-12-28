@@ -151,10 +151,10 @@ Field definitions live in each module's `*.model.ts`. Known data-shape problems 
 
 - **Bookings**: members pick an item from the inventory, a date and one run of one-hour slots. The API checks the calendar rules (`packages/shared/src/schedule.ts`), computes the price, and writes the booking with its slot claims in one transaction. See [decision 0007](decisions/0007-time-slot-bookings.md).
 - **Tickets**: raised against an inventory item or a described location; numbered, with comments, photos, a status history, a fault type and a severity. Resolved tickets close themselves after 7 days. This is checked when tickets are read, so no scheduler is needed. The engine sets the priority.
-- **Recommendation engine** (`modules/recommendations`, [decision 0011](decisions/0011-recommendation-engine.md)). Implements the research paper's decision support:
+- **Recommendation engine** (`modules/recommendations`, [decision 0011](decisions/0011-recommendation-engine.md)). Implements the research decision support:
   - it finds the bookings and events a fault puts at risk (`subjects.ts`);
   - it predicts the repair time in working hours (`predictor.ts`: starting guess, then learned log-normal with censoring, then the exported LightGBM M3+M4);
-  - it ranks wait / move / reschedule / go ahead by expected cost (`engine/decide.ts`, the paper's eq. 4–7);
+  - it ranks wait / move / reschedule / go ahead by expected cost (`engine/decide.ts`, the research model's eq. 4–7);
   - it stores each recommendation with the admin's decision and the outcome;
   - it carries out the decision (moving a booking's slots in one transaction, moving an event, or cancelling with a message).
 

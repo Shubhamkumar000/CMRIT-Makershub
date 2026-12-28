@@ -1,5 +1,5 @@
 // Exports the MakerSpace's repair history (one row per resolved or still-open ticket, creation-time features only)
-// as CSV, to train the paper's repair-time model:
+// as CSV, to train the research model's repair-time model:
 //
 //   npm run export:repair-history --workspace @makershub/api -- repair-history.csv
 //   cd research/recommendation-engine && python scripts/export_makershub_model.py repair-history.csv \

@@ -59,7 +59,7 @@ def test_prediction_defaults(config):
     p = config.prediction
     assert p.primary_model == "lightgbm_quantile"
     assert p.fallback_chain == ["lightgbm_quantile", "ngboost", "per_category_baseline"]
-    assert p.quantile_levels == [round(0.05 * k, 2) for k in range(1, 20)]  # paper: 0.05..0.95
+    assert p.quantile_levels == [round(0.05 * k, 2) for k in range(1, 20)]  # research: 0.05..0.95
     assert (p.interval_lower, p.interval_upper) == (0.05, 0.95)
     assert p.interval_level == pytest.approx(0.9)
 

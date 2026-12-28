@@ -74,7 +74,7 @@ engine returns `p = 0` (conservative) and attaches a warning.
 
 M1 per-category baseline · M2 decision tree (comparison) · M3 LightGBM quantile (primary) ·
 M4 MAPIE conformal calibration of M3 · M5 NGBoost (log-normal) · M6 random survival forest
-(experimental) · M7 TF-IDF category classifier (auxiliary). See `docs/research_mapping.md`.
+(experimental) · M7 TF-IDF category classifier (auxiliary).
 
 ## Model fallback
 

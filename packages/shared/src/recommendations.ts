@@ -225,7 +225,7 @@ export const severityRank = (s: Severity) => SEVERITIES.indexOf(s);
 
 // --- What a booking is for ------------------------------------------------------------------------------------------
 
-// Importance I in the cost model (5): meeting 1, mentor session or workshop 2, investor pitch 4 (paper). Events the
+// Importance I in the cost model (5): meeting 1, mentor session or workshop 2, investor pitch 4 (research model). Events the
 // admin runs (hackathons, talks) are public and planned weeks ahead, so they weigh like a pitch.
 export const BOOKING_PURPOSES = ["meeting", "mentor_session", "workshop", "pitch", "class", "other"] as const;
 export type BookingPurpose = (typeof BOOKING_PURPOSES)[number];
@@ -249,9 +249,9 @@ export const EVENT_IMPORTANCE = 4;
 // Someone using a machine on their own.
 export const MACHINE_USE_IMPORTANCE = 1;
 
-// --- Cost model (paper, eq. 5) --------------------------------------------------------------------------------------
+// --- Cost model (research model, eq. 5) --------------------------------------------------------------------------------------
 
-// Prototype weights from the paper, kept identical so the system matches the research. They are assumptions in
+// Prototype weights from the research model, kept identical so the system matches the research. They are assumptions in
 // "disruption points" (not money) and should be calibrated against the decision log over time.
 export const COST_WEIGHTS = {
   failure: { base: 10, attendeeScale: 20 }, // C_fail = 10 I (1 + A/20)

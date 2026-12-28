@@ -1,4 +1,4 @@
-"""Small, dependency-light statistics helpers used by the paper experiments."""
+"""Small, dependency-light statistics helpers used by the research experiments."""
 
 from __future__ import annotations
 

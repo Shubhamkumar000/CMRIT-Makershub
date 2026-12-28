@@ -1,4 +1,4 @@
-"""Paper-experiment code: statistics helpers, splits, censoring, and simulator invariants."""
+"""Research-experiment code: statistics helpers, splits, censoring, and simulator invariants."""
 
 from __future__ import annotations
 

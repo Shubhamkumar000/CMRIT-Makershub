@@ -5,7 +5,7 @@ same quantities with THIS (reference) implementation on random inputs and writes
 TypeScript tests compare against (|difference| < 1e-9, same action order):
 
   * scipy ndtr / ndtri,
-  * InterpolatedQuantileDistribution cdf / quantile and readiness_probability (paper eq. 1, 3, 8),
+  * InterpolatedQuantileDistribution cdf / quantile and readiness_probability (eq. 1, 3, 8),
   * ActionScorer + rank_actions: every expected cost, the ranking and the break-even probability (eq. 4-7).
 
 Degraded operation is excluded from the decision cases (category POWER, never allowed) because Makershub uses its

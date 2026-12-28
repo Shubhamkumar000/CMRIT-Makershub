@@ -127,7 +127,6 @@ recommendation-engine/
 ├── results/                        metrics, reports, plots, feedback log (generated; git-ignored)
 ├── docs/
 │   ├── integration.md              contract for the existing application  ← start here to integrate
-│   ├── research_mapping.md         research concept → code
 │   ├── cost_model.md               formulas, weights and every assumption
 │   ├── architecture.md
 │   └── schemas/*.schema.json       exact JSON Schemas of the API
@@ -360,5 +359,4 @@ its code. Exact JSON Schemas are in [`docs/schemas/`](docs/schemas/).
 * **Pinned dependencies** in `requirements.txt`.
 * **Fallbacks are always reported** (`model_requested`, `model_used`, `fallback_used`,
   `fallback_reason`) so every result can be attributed to the model that produced it.
-* Research concept ↔ code mapping: [`docs/research_mapping.md`](docs/research_mapping.md). The
-  discrete-event simulation is a separate phase; it can call `RecommendationService` directly.
+* The discrete-event simulation is a separate phase; it can call `RecommendationService` directly.

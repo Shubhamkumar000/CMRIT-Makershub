@@ -1,4 +1,4 @@
-"""Reproducible experiments for the research paper (Stage-1 benchmarks and policy simulation).
+"""Reproducible experiments for the research (Stage-1 benchmarks and policy simulation).
 
 Kept separate from the runtime engine: nothing in the engine imports this package.
 """

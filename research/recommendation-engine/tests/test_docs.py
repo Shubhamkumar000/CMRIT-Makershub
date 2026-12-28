@@ -99,21 +99,6 @@ def test_readme_states_required_caveats():
         assert f"## {n}. {heading}" in text, heading
 
 
-def test_research_mapping_covers_every_model():
-    text = (ROOT / "docs" / "research_mapping.md").read_text()
-    for model_id in ("M1", "M2", "M3", "M4", "M5", "M6", "M7"):
-        assert f"| {model_id} |" in text
-    for module in (
-        "candidate_finder.py",
-        "cost_model.py",
-        "decision_engine.py",
-        "reevaluation.py",
-        "explanation_generator.py",
-        "predictor.py",
-    ):
-        assert module in text
-
-
 def test_sample_requests_run(service):
     """Every file in my_requests/ is a valid request, except the deliberate error sample."""
     from pydantic import ValidationError

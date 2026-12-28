@@ -18,7 +18,7 @@ import { learnLogNormal, type RepairObservation } from "./engine/estimator.js";
 import { loadRepairModel, type RepairModelFeatures } from "./repair-model.js";
 
 // Repair-time prediction for one fault type, in working hours. Three tiers, best available first:
-//   model          – the paper's LightGBM quantile model + conformal calibration (M3+M4), once one has been trained
+//   model          – the research model's LightGBM quantile model + conformal calibration (M3+M4), once one has been trained
 //                    on enough of the MakerSpace's own tickets and exported (see repair-model.ts);
 //   learned        – a log-normal fitted to the MakerSpace's resolved and still-open tickets of that type, around the
 //                    starting guess (estimator.ts);

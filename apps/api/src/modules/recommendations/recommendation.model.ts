@@ -3,7 +3,7 @@ import { model, Schema, type HydratedDocument, type InferSchemaType } from "mong
 
 // One recommendation per (fault ticket, threatened booking or event). Its latest evaluation is kept in full; earlier
 // ones are kept in brief (when the advice changed), with the admin's decision and, afterwards, what happened. That log
-// is what the paper's future work asks for: real downtime, accepted vs overridden decisions and their outcomes.
+// is what the research's future work asks for: real downtime, accepted vs overridden decisions and their outcomes.
 
 const subjectSchema = new Schema(
   {

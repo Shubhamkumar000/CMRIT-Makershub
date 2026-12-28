@@ -5,7 +5,7 @@ import { TicketModel, type Ticket } from "../tickets/ticket.model.js";
 import { workingHoursBetween } from "./engine/clock.js";
 import type { RepairModelFeatures } from "./repair-model.js";
 
-// The MakerSpace's repair history as training data for the paper's model (M3+M4), and the creation-time features
+// The MakerSpace's repair history as training data for the research model's model (M3+M4), and the creation-time features
 // both training and prediction use. Only what is known when a ticket is reported is a feature (no leakage):
 // fault type, severity, hour, weekday, the backlog of open tickets and arrivals in the previous 24 hours.
 

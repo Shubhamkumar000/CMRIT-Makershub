@@ -4,7 +4,7 @@ import { normalPdf, ndtr } from "./normal.js";
 //
 // ln T ~ Normal(mu, sigma²), with a prior centred on the starting guess (the admin's typical hours and spread) worth
 // PRIOR_STRENGTH tickets. Resolved tickets are exact observations; tickets still open after e working hours only tell
-// us T > e. Ignoring them makes repairs look faster than they are (the paper's censoring result: readiness overstated
+// us T > e. Ignoring them makes repairs look faster than they are (the research model's censoring result: readiness overstated
 // by 15.7 points on D1), so they are used as right-censored observations through EM: each one is replaced by the
 // expected value of ln T given ln T > ln e under the current fit, then the posterior is updated, until it settles.
 //

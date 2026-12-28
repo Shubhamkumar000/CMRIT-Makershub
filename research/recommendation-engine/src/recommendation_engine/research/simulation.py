@@ -2,7 +2,7 @@
 
 Design (anti-circular by construction)
 --------------------------------------
-* Every episode is ONE fault threatening ONE booking (the paper's single-fault, next-booking
+* Every episode is ONE fault threatening ONE booking (the model's single-fault, next-booking
   scope). The fault is a REAL held-out test ticket from a Stage-1 dataset: its realised repair
   duration T_true and the Stage-1 model's prediction for it (M3+M4 quantiles, produced without
   ever seeing that ticket). Policies P1-P6 see the prediction; only the evaluator (and P7) see

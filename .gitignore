@@ -28,3 +28,11 @@ dist-ssr
 
 # Stray screenshots from local tooling
 /*.png
+
+# The research paper and its build stay outside the repository (kept privately until publication)
+research/**/*.pdf
+research/**/*.tex
+research/**/*.bib
+research/**/paper/
+research/**/scripts/*paper*
+research/**/docs/research_mapping.md

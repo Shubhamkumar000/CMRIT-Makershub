@@ -7,7 +7,7 @@ import {
   type ScoredAction,
 } from "@makershub/shared";
 
-// The explanation the admin reads, from fixed templates filled with computed values (paper Sec. III: readiness,
+// The explanation the admin reads, from fixed templates filled with computed values (research model: readiness,
 // slack, the best options and the break-even readiness). No model writes text.
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;

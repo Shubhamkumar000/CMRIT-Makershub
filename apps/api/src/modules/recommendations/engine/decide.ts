@@ -9,7 +9,7 @@ import {
   type Severity,
 } from "@makershub/shared";
 
-// The decision layer (paper Sec. IV-B): expected cost of each feasible action, the cheapest one recommended, and the
+// The decision layer (research model): expected cost of each feasible action, the cheapest one recommended, and the
 // break-even readiness. A port of the research engine's decision/cost_model.py and action_scorer.py with the same
 // weights (engine.parity.test.ts compares them). It never looks at a model: it only sees the readiness p.
 
