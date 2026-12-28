@@ -18,9 +18,10 @@ Plan about 45 minutes at a quiet time (evening). Two people: one with Render, Ve
 
 ## On the day
 
-### 1. Back up
+### 1. Back up (optional)
 
-- [ ] Atlas → cluster → **Backup** → take an on-demand snapshot (or `mongodump --uri "<production URI>"`).
+There is little live data so far, so the team decided a backup is optional. If wanted: Atlas → cluster → **Backup** →
+on-demand snapshot (paid tiers), or `mongodump --uri "<production URI>"` from a laptop.
 
 ### 2. Dry-run migration 001 (changes nothing)
 
@@ -71,8 +72,13 @@ npm run migrate:004 --workspace @makershub/api              # events, MSME, the 
 npm run migrate:004 --workspace @makershub/api -- --apply
 npm run migrate:005 --workspace @makershub/api              # rooms and equipment types
 npm run migrate:005 --workspace @makershub/api -- --apply
+npm run demo:content --workspace @makershub/api              # demo events, machines, rooms, resources
+npm run demo:content --workspace @makershub/api -- --apply
 unset MONGODB_URI ADMIN_PASSWORD
 ```
+
+`demo:content` only adds what is missing (it never deletes or changes anything). Everything it adds can be edited or
+deleted in the admin area: events (Delete or Archive), inventory and resources (Delete).
 
 ### 6. Smoke test (live site)
 

@@ -44,6 +44,16 @@ describe("events", () => {
     expect((await ctx.api.get(`/api/events/public/${draft.body.event.slug}`)).status).toBe(404);
   });
 
+  it("lets only the admin delete an event, for good", async () => {
+    const event = (await create({ title: "Delete me" })).body.event;
+    const student = await registerStudent(ctx);
+    expect((await student.agent.delete(`/api/events/${event.id}`)).status).toBe(403);
+    expect((await admin.delete(`/api/events/${event.id}`)).body.message).toBe("Event deleted");
+    expect((await ctx.api.get(`/api/events/public/${event.slug}`)).status).toBe(404);
+    expect((await admin.get(`/api/events/admin/${event.id}`)).status).toBe(404);
+    expect((await admin.delete(`/api/events/${event.id}`)).status).toBe(404);
+  });
+
   it("checks dates, links and uploads", async () => {
     expect((await create({ endsAt: "2027-01-14T09:00:00+05:30" })).body.message).toBe(
       "The event must end after it starts",
