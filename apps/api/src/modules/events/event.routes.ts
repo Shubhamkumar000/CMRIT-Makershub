@@ -36,6 +36,10 @@ eventRouter.post("/", ...admin, validateBody(eventSchema), async (req, res) => {
 eventRouter.patch("/:id", ...admin, validateBody(updateEventSchema), async (req: Request<Params>, res) => {
   res.json({ message: "Event saved", event: await events.updateEvent(req.params.id, req.body) });
 });
+eventRouter.delete("/:id", ...admin, async (req: Request<Params>, res) => {
+  await events.deleteEvent(req.params.id);
+  res.json({ message: "Event deleted" });
+});
 eventRouter.post("/:id/status", ...admin, validateBody(eventStatusSchema), async (req: Request<Params>, res) => {
   res.json({ event: await events.setEventStatus(req.params.id, req.body.status) });
 });

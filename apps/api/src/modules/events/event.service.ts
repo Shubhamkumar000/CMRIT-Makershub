@@ -14,6 +14,7 @@ import { containsInsensitive } from "../../lib/regex.js";
 import { isOwnStoredFileUrl } from "../../lib/storage.js";
 import { BookingModel } from "../bookings/booking.model.js";
 import { InventoryModel } from "../inventory/inventory.model.js";
+import { RecommendationModel } from "../recommendations/recommendation.model.js";
 import * as recommendationTriggers from "../recommendations/triggers.js";
 import { slugify } from "../startups/startup.service.js";
 import { EventModel, type Event, type EventDocument } from "./event.model.js";
@@ -232,6 +233,15 @@ export async function moveEventToRoom(id: Types.ObjectId | string, roomId: strin
 }
 
 // Draft ↔ published ↔ archived. Archived events leave the home page but stay for the admin (and can come back).
+// Deleting is permanent (archiving keeps the event out of sight but on record). Recommendations about the event go too,
+// and open tickets are looked at again, since the room it held is now free.
+export async function deleteEvent(id: string) {
+  const event = await findEvent(id);
+  await event.deleteOne();
+  await RecommendationModel.deleteMany({ "subject.kind": "event", "subject.id": event._id });
+  if (event.roomId) await recommendationTriggers.scheduleChanged({ kind: "event", id: event._id });
+}
+
 export async function setEventStatus(id: string, status: EventStatus) {
   const event = await findEvent(id);
   event.status = status;

@@ -186,6 +186,17 @@ export default function AdminEventEditor() {
     onError: (err) => toast({ title: "Could not change it", description: errorMessage(err), variant: "destructive" }),
   });
 
+  const remove = useMutation({
+    mutationFn: () => eventsAPI.remove(id!),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["admin", "events"] });
+      void queryClient.invalidateQueries({ queryKey: ["events"] });
+      toast({ title: "Event deleted" });
+      navigate("/admin/events", { replace: true });
+    },
+    onError: (err) => toast({ title: "Could not delete it", description: errorMessage(err), variant: "destructive" }),
+  });
+
   const upload = async (files: FileList | null, kind: "poster" | "photos") => {
     if (!files?.length) return;
     setUploading(kind);
@@ -252,6 +263,19 @@ export default function AdminEventEditor() {
                 <ArchiveRestore size={14} /> Restore as draft
               </Button>
             )}
+            <Button
+              variant="outline"
+              size="sm"
+              className="text-destructive hover:bg-red-50 hover:text-destructive"
+              disabled={remove.isPending}
+              onClick={() =>
+                window.confirm(
+                  `Delete "${event.title}" for good? This can't be undone. (To just take it off the site, use Archive.)`,
+                ) && remove.mutate()
+              }
+            >
+              <Trash2 size={14} /> Delete
+            </Button>
           </div>
         )}
       </div>

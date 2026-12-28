@@ -26,4 +26,5 @@ export const eventsAPI = {
   update: (id: string, input: UpdateEventInput): Promise<{ event: EventView }> => send(`/events/${id}`, "PATCH", input),
   setStatus: (id: string, status: EventStatus): Promise<{ event: EventView }> =>
     send(`/events/${id}/status`, "POST", { status }),
+  remove: (id: string): Promise<{ message: string }> => apiRequest(`/events/${id}`, { method: "DELETE" }),
 };
